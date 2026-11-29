@@ -204,7 +204,7 @@ try {
 
  // Capture additional static UI text without replacing controls or dynamic values.
  const excluded='#mh-shared-nav,#mh-brand-header,#daily-editor,#question-editor,#users,#content,#choices,#question,#message,#stats,#offers,#messages,#phrases,#editor,#rankEditor,#playerCard,#tasks,#personalTasks,#mhOrder,dialog,script,style,template';
- const staticNodes=[...document.querySelectorAll('h1,h2,h3,h4,h5,p,summary,legend,label,button,a,option,th,small,[data-static-text]')];
+ const staticNodes=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,summary,legend,label,button,a,option,th,small,caption,dt,figcaption,[data-static-text]')];
  const seenStatic=new Map();
  for(const host of staticNodes){
   if(host.closest(excluded)||host.closest('[data-text-key]')||fields.some(f=>f.node===host||f.node.contains?.(host)))continue;
@@ -224,6 +224,16 @@ try {
   const raw=host.getAttribute('placeholder');if(!/[\u0600-\u06ff]/.test(raw||''))continue;
   const proxy=document.createElement('span');proxy.textContent=raw;
   fields.push({node:proxy,key:page+':placeholder:'+(host.id||raw),apply:value=>host.setAttribute('placeholder',value)});
+ }
+ for(const host of document.querySelectorAll('[aria-label],[title]')){
+  if(host.closest(excluded))continue;
+  for(const attr of ['aria-label','title']){
+   const raw=host.getAttribute(attr);if(!raw||raw.length>500||!/[\u0600-\u06ff]/.test(raw))continue;
+   const base=attr+':'+host.tagName+':'+(host.id||raw);
+   const n=(seenStatic.get(base)||0)+1;seenStatic.set(base,n);
+   const proxy=document.createElement('span');proxy.textContent=raw;
+   fields.push({node:proxy,key:page+':attribute:'+base+':'+n,apply:value=>host.setAttribute(attr,value)});
+  }
  }
  for (const field of fields) field.defaultText = field.node.textContent;
 
@@ -357,6 +367,7 @@ const ai=button('إزالة الخلفية بـ AI',()=>{}),undo=button('ترا�
   dialog.dir = 'rtl';
   dialog.style.cssText = 'width:min(85vw,520px);border:1px solid #e6ad65;border-radius:12px';
   const form = document.createElement('form');
+  const search=document.createElement('input');search.type='search';search.placeholder='ابحث عن نص';search.style.cssText='width:100%;padding:10px;box-sizing:border-box;margin-bottom:12px';form.append(search);
   const entries = selection.map(({node, key, label: fieldLabel}) => {
    const label = document.createElement('label');
    label.textContent = fieldLabel || node.textContent;
@@ -369,8 +380,9 @@ const ai=button('إزالة الخلفية بـ AI',()=>{}),undo=button('ترا�
    input.oninput = () => input.setCustomValidity('');
    label.append(input);
    form.append(label);
-   return {key, node, input, original: input.value};
+   return {key, node, input, label, original: input.value};
   });
+  search.oninput=()=>{const q=search.value.trim();for(const e of entries)e.label.hidden=!!q&&!e.input.value.includes(q)&&!e.label.textContent.includes(q)};
   const save = button('حفظ', () => {});
   save.type = 'submit';
   const cancel = button('إلغاء', () => dialog.close());
