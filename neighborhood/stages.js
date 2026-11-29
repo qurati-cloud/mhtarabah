@@ -11,3 +11,16 @@ export function stageTheme(n){return n===1?0:Math.floor((normalizeStage(n)-2)/5)
 export function stageGoal(n){n=normalizeStage(n);if(n===1)return null;const step=n-2,tier=Math.floor(step/5),kind=['bridge','homes','roads','trees','rails'][step%5];const difficulty=tier/199;const count=kind==='bridge'?1+Math.floor(difficulty*11):kind==='homes'?1+Math.floor(difficulty*23):5+Math.floor(difficulty*79);return {kind,count,theme:stageThemes[stageTheme(n)]};}
 export function groundColor(theme,x,z){const palettes=[['#9caf77','#aabe85'],['#658b59','#729c60'],['#d4b47b','#e4c48b'],['#d5c299','#e4d5b3'],['#d9e7e9','#eef5f6'],['#919e9b','#a7b2ac']];const colors=palettes[theme]||palettes[0];return colors[(x+z)%2];}
 export const skies=['#a9d5d6','#a9c9d0','#ead2a6','#a7dceb','#c9dcea','#b6cddd'];
+
+// Keep original primary targets; add complementary tasks in later stages.
+export function stageObjectives(n){
+ const primary=stageGoal(n);if(!primary)return [];
+ const objectives=[primary];if(n<201)return objectives;
+ const kinds=['bridge','homes','roads','trees','rails'];
+ const i=kinds.indexOf(primary.kind),tier=Math.floor((n-201)/100);
+ const extra=kinds[(i+1+tier%4)%5];
+ const target=kind=>kind==='bridge'?1:kind==='homes'?1+Math.floor(tier/3):3+tier*2;
+ objectives.push({kind:extra,count:target(extra)});
+ if(n>=701){const third=kinds.find(k=>k!==primary.kind&&k!==extra&&k!=='bridge');objectives.push({kind:third,count:target(third)});}
+ return objectives;
+}
