@@ -1,5 +1,5 @@
 // Trusted worker only. Never load this module in the browser.
-import {initializeApp, cert} from 'firebase-admin/app';
+import {initializeApp, cert, deleteApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore, Timestamp} from 'firebase-admin/firestore';
 import {getDatabase} from 'firebase-admin/database';
@@ -57,4 +57,4 @@ async function main(){
  console.log('Deleted:',deleted,'Waiting:',waiting,'Failed:',failed);
  if(failed)process.exitCode=1;
 }
-try{await main();}finally{await app.delete();}
+try{await main();}finally{await deleteApp(app);}
