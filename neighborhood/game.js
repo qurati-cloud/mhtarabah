@@ -170,7 +170,7 @@ function apply({id,before,after,beforeRotation,afterRotation},reverse){
  if(type)board.set(id,type);else board.delete(id);
  const angle=reverse?beforeRotation:afterRotation;
  if(type&&angle)rotations[id]=angle;else delete rotations[id];
- if(surface(board,...player)===null)player=[...start];
+ if(surface(board,...player)===null){player=[...start];immersive?.reset();}
  route=[];
  syncHomes();
  update();
@@ -236,9 +236,10 @@ function walk(to){
 function candidate(cell,faceCell){
  if(!cell||ride||racing||island||markTool||!['build','remove'].includes(tool))return null;
  const [x,z]=tool==='build'&&faceCell?faceCell:cell;
- if(!valid(x,z,0)||scenery.has(x+','+z)||same([x,z],player)||same([x,z],start))return null;
+ if(!valid(x,z,0)||scenery.has(x+','+z)||same([x,z],start))return null;
  const y=height(board,x,z), roof=board.get(key(x,z,y-1));
  if(tool==='remove')return y?[x,z,y-1]:null;
+ if(same([x,z],player))return null;
  if(y>=levels||roof==='tree'||isRail(roof)||selected==='tree'&&water(x,z)||
     isRail(selected)&&water(x,z)&&!y)return null;
  return [x,z,y];
