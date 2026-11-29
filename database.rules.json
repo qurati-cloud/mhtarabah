@@ -126,7 +126,11 @@
         "mode": {
           ".validate": "newData.val() == 'team' || newData.val() == 'versus'"
         }
-      }
+      },
+      ".indexOn": [
+        "host",
+        "guest/uid"
+      ]
     },
     "challengeRanks": {
       ".read": "auth != null && auth.token.email_verified == true",
