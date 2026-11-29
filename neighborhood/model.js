@@ -61,7 +61,7 @@ export function path(board,from,to,at=(x,z)=>surface(board,x,z)){
  return [];
 }
 export function bridgeReady(board){
- return [7,8,9].every(x=>height(board,x,8)===1&&surface(board,x,8)===1);
+ return [7,8,9].every(x=>surface(board,x,8)===1);
 }
 export function gardenReady(board){
  return garden.filter(([x,z])=>board.get(key(x,z,0))==='tree').length>=3;
@@ -156,7 +156,8 @@ export function trainRoute(board,rotations){
    const bridge=bridgeReady(board)&&next[1]===8&&water(...next);
    if(!same(next,to)&&!other&&(!bridge||port%2!==0))continue;
    if(other&&!railPorts(other.type,rotations[other.id]).includes((port+2)%4))continue;
-   if(Math.abs((surface(board,...p)??0)-(surface(board,...next)??0))>1)continue;
+   const a=surface(board,...p),b=surface(board,...next);
+   if(a===null||b===null||Math.abs(a-b)>1)continue;
    previous.set(pointId(next),p);queue.push(next);
   }
  }
