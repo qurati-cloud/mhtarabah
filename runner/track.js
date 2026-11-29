@@ -45,11 +45,20 @@ export function openRoadSign(distance) {
 }
 
 export const adLines = ['Put you add here', '+1 514 446 5664'];
-export const nextSigns = distance => {
-  if (overTunnel(distance)) return [];
-  const spacing = 472;
-  const first = 38 + Math.max(0, Math.floor((distance - 26) / spacing)) * spacing;
-  return [first, first + spacing].map(openRoadSign).filter(at=>roadSignOpacity(distance,at)>0);
+// Two fixed safe slots per 925-unit terrain cycle, outside tunnel approaches.
+const adPeriod=stretch*sections.length;
+const adSlots=[150,650];
+export function adSignOpacity(distance,at){
+ const ramp=v=>{const t=Math.max(0,Math.min(1,v));return t*t*(3-2*t);};
+ return Math.min(ramp((125-(at-distance))/48),ramp((at+10-distance)/10));
+}
+export const nextSigns=distance=>{
+ const cycle=Math.max(0,Math.floor(distance/adPeriod));
+ const positions=[];
+ for(let n=Math.max(0,cycle-1);n<=cycle+1;n++)for(const slot of adSlots){
+ const at=n*adPeriod+slot;if(adSignOpacity(distance,at)>0)positions.push(at);
+ }
+ return positions;
 };
 
 export function railwayScene(distance) {
@@ -69,5 +78,5 @@ export function adForDistance(distance){
  if(Array.isArray(v.sequence)&&v.sequence.length)adCycle=v.sequence.map(n=>v.ads[n-1]).filter(x=>x&&x.enabled!==false);
  if(!adCycle.length){const weights=active.map(x=>Math.max(1,Math.min(100,Math.floor(Number(x.weight)||1))));const total=weights.reduce((a,b)=>a+b,0),scores=weights.map(()=>0);for(let j=0;j<total;j++){for(let i=0;i<weights.length;i++)scores[i]+=weights[i];let k=0;for(let i=1;i<scores.length;i++)if(scores[i]>scores[k])k=i;adCycle.push(active[k]);scores[k]-=total;}}
  }
- return adCycle.length?adCycle[Math.max(0,Math.round((distance-38)/472))%adCycle.length]:{line1:'',line2:'',image:null};
+ return adCycle.length?adCycle[(Math.max(0,Math.floor(distance/adPeriod))*adSlots.length+(distance%adPeriod>=adSlots[1]?1:0))%adCycle.length]:{line1:'',line2:'',image:null};
 }
