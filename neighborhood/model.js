@@ -114,7 +114,7 @@ export function households(board){
   const [x,z,y]=id.split(',').map(Number);
   if(y!==0||water(x,z)||terrainHeight(x,z)!==0||height(board,x,z)!==2||board.get(key(x,z,1))!=='roof')continue;
   const entrance=[x,z+1];
-  if(surface(board,...entrance)!==0)continue;
+  if(surface(board,...entrance)!==0||scenery.has(x+','+z))continue;
   homes.push({id,at:[x,z],entrance});
  }
  return homes;
