@@ -1,6 +1,6 @@
 import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations} from './model.js';
+import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight} from './model.js';
 
 export function createImmersive(canvas, state, enterCell, useCell){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -9,8 +9,9 @@ export function createImmersive(canvas, state, enterCell, useCell){
  const scene=new THREE.Scene();
  scene.background=new THREE.Color('#a9d5d6');
  scene.fog=new THREE.Fog('#a9d5d6',17,39);
- scene.add(new THREE.HemisphereLight('#fff9df','#72876a',2.1));
+ const ambient=new THREE.HemisphereLight('#fff9df','#72876a',2.1);scene.add(ambient);
  const sun=new THREE.DirectionalLight('#fff0bf',2);
+ const daySky=new THREE.Color(),nightSky=new THREE.Color('#182b49');
  sun.position.set(-12,18,8);scene.add(sun);
  const camera=new THREE.PerspectiveCamera(62,1,.045,50);
  camera.rotation.order='YXZ';
@@ -72,6 +73,17 @@ export function createImmersive(canvas, state, enterCell, useCell){
    mesh(roof,'#3e6054',x+.5,y+.76,z+.5,.43,.3,.43,cell);
    return;
   }
+  if(type==='bench'){
+   block(color,x+.5,y+.43,z+.5,.9,.12,.48,cell);
+   for(const dx of [-.32,.32])block('#63452d',x+.5+dx,y+.19,z+.5,.12,.38,.35,cell);
+   block(color,x+.5,y+.7,z+.72,.9,.42,.1,cell);return;
+  }
+  if(type==='fountain'){
+   block('#a0a5a0',x+.5,y+.12,z+.5,.94,.24,.94,cell);
+   block('#55b8d1',x+.5,y+.25,z+.5,.75,.07,.75,cell);
+   block('#b7c3bf',x+.5,y+.5,z+.5,.16,.5,.16,cell);
+   mesh(crown,'#68c8de',x+.5,y+.82,z+.5,.36,.25,.36,cell);return;
+  }
   if(type==='roof'){
    mesh(roof,color,x+.5,y+.45,z+.5,1,1,1,cell).rotation.y=rotation*Math.PI/2;return;
   }
@@ -99,10 +111,10 @@ export function createImmersive(canvas, state, enterCell, useCell){
   world.clear();pickables.length=0;
   scene.background.set(skies[data.theme]||skies[0]);scene.fog.color.copy(scene.background);
   for(let x=0;x<size;x++)for(let z=0;z<size;z++){
-   const cell=[x,z],land=isLand(data.island,x,z);
+   const cell=[x,z],land=isLand(data.island,x,z),base=data.island?0:terrainHeight(x,z);
    const color=land ? data.island ? ((x+z)%2?'#dcca98':'#e5d4a8') :
     groundColor(data.theme,x,z) : '#449cad';
-   block(color,x+.5,land?-.17:-.25,z+.5,1,.34,1,cell);
+   block(color,x+.5,land?base/2-.17:-.25,z+.5,1,land?base+.34:.34,1,cell);
    if(data.targets.some(([tx,tz])=>tx===x&&tz===z))block('#efd36a',x+.5,land?.01:-.075,z+.5,.86,.025,.86);
    if(data.island){
     if((x===14&&z===4)||(x===14&&z===12)||(x===9&&z===9))piece('tree',x,z,0);
@@ -110,7 +122,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
    }
    scenery.get(x+','+z)?.forEach((type,i)=>piece(type,x,z,i,cell));
    for(let level=0;level<height(data.board,x,z);level++){
-    const id=key(x,z,level);piece(data.board.get(id),x,z,level,cell,data.rotations[id]);
+    const id=key(x,z,level);piece(data.board.get(id),x,z,base+level,cell,data.rotations[id]);
    }
    if(stations.some(p=>p[0]===x&&p[1]===z))block('#3f8984',x+.5,.035,z+.5,.83,.07,.83,cell);
    const id=x+','+z, mark=data.marks[id], floor=data.ground(x,z);
@@ -152,6 +164,8 @@ export function createImmersive(canvas, state, enterCell, useCell){
  }
  function frame(time){
   const data=state();
+  const daylight=.15+.85*Math.max(0,Math.sin((time/240000)*Math.PI*2+Math.PI/2));
+  daySky.set(skies[data.theme]||skies[0]);scene.background.copy(nightSky).lerp(daySky,daylight);scene.fog.color.copy(scene.background);ambient.intensity=.65+1.45*daylight;sun.intensity=2*daylight;sun.position.set(Math.cos(time/240000*Math.PI*2)*18,5+15*daylight,8);
   const dt=last?Math.min(.045,Math.max(0,(time-last)/1000)):0;last=time;
   const fromX=Math.floor(x), fromZ=Math.floor(z), floor=data.ground(fromX,fromZ);
   if(floor===null){reset();return;}
@@ -209,20 +223,20 @@ export function createImmersive(canvas, state, enterCell, useCell){
   ghostBody.visible=Boolean(target);
   guide.visible=Boolean(target)&&['rail','curve','roof','arch','steps'].includes(data.selected);
   if(target){
-   ghostBody.position.set(target[0]+.5,target[2]+.5,target[1]+.5);
+   ghostBody.position.set(target[0]+.5,target[2]+terrainHeight(target[0],target[1])+.5,target[1]+.5);
    ghostBody.rotation.y=data.rotation*Math.PI/2;
    ghostBody.material.color.set(pieces[data.selected][1]);
    const isTrack=isRail(data.selected);
    ghostBody.scale.set(1,isTrack?.10:1,1);
-   if(isTrack)ghostBody.position.y=target[2]+.05;
+   if(isTrack)ghostBody.position.y=target[2]+terrainHeight(target[0],target[1])+.05;
    if(guide.visible){
     const angle=data.rotation*Math.PI/2;
-    guide.position.set(target[0]+.5,target[2]+(isTrack?.16:1.08),target[1]+.5);
+    guide.position.set(target[0]+.5,terrainHeight(target[0],target[1])+target[2]+(isTrack?.16:1.08),target[1]+.5);
     guide.setDirection(new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)));
    }
   }
   outline.visible=Boolean(aim)&&!target;
-  if(aim)outline.position.set(aim[0]+.5,(data.island?0:Math.max(0,height(data.board,...aim)-1))+.5,aim[1]+.5);
+  if(aim)outline.position.set(aim[0]+.5,(data.island?0:terrainHeight(...aim)+Math.max(0,height(data.board,...aim)-1))+.5,aim[1]+.5);
   renderer.render(scene,camera);
  }
  const turn=(dx,dy)=>{yaw-=dx*.005;pitch=Math.max(-1.41,Math.min(1.41,pitch-dy*.005));};
