@@ -1,6 +1,6 @@
 import {stageKey,stageGoal,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
 import {createImmersive} from './immersive.js';
-import {size,levels,pieces,key,water,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid} from './model.js';
+import {size,levels,pieces,key,water,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -8,6 +8,7 @@ const canvas=el('town-view'), ctx=canvas.getContext('2d');
 const stageNumber=(()=>{try{return Math.min(normalizeStage(Number(localStorage.getItem('mh-neighborhood-current')||1)),unlockedStage(localStorage));}catch{return 1;}})();
 const saveKey=stageKey(stageNumber);
 const goal=stageGoal(stageNumber),theme=stageTheme(stageNumber);
+setTerrainTheme(theme);
 let stageComplete=false;
 const goalText={bridge:'stageBridges',homes:'stageHomes',roads:'stageRoads',trees:'stageTrees',rails:'stageRails'};
 let harborReward=false;
@@ -139,7 +140,7 @@ function refreshStages(){
  el('stage-next').hidden=stageNumber>=stageCount||(!stageComplete&&stageNumber>=unlockedStage(localStorage));
  el('stage-prev').disabled=stageNumber===1;
  el('stage-select').max=unlockedStage(localStorage);
- el('stage-select').value=stageNumber;
+ if(document.activeElement!==el('stage-select'))el('stage-select').value=stageNumber;
 }
 function switchStage(n){
  if(ride||racing||island||!Number.isInteger(n)||n<1||n>stageCount)return;
@@ -425,7 +426,7 @@ function residentPositions(){
  return positions;
 }
 function drawResident({x,z,index,moving}){
- const [px,py]=project(x+.29,z+.29,height(board,Math.floor(x),Math.floor(z)));
+ const [px,py]=project(x+.29,z+.29,surface(board,Math.floor(x),Math.floor(z))??0);
  const bob=moving?Math.sin(lastResidentFrame/82+index)*unit*.035:0;
  dot(px,py,unit*.14,unit*.075,'#23403d4a');
  dot(px,py-unit*.19+bob,unit*.13,unit*.19,['#a9534e','#5a846c','#6e6490'][index%3]);
@@ -439,15 +440,16 @@ function draw(){
  const people=residentPositions();
  const targets=stageNumber===1&&mode==='missions'?[ [[7,8],[8,8],[9,8]],garden,square,[] ][mission]:[];
  for(let sum=0;sum<2*size-1;sum++)for(let x=Math.max(0,sum-size+1);x<=Math.min(size-1,sum);x++){
-  const z=sum-x, wet=water(x,z), y=height(board,x,z);
+  const z=sum-x, wet=water(x,z), base=terrainHeight(x,z), y=height(board,x,z)+base;
   const highlighted=targets.some(cell=>same(cell,[x,z]))||mission>=1&&!pierReady(board)&&pier.some(cell=>same(cell,[x,z]));
   const ground=wet?((x+z)%2?'#58aab9':'#64b4c0'):x>=10&&z>=6&&z<=9?'#d9bf8b':groundColor(theme,x,z);
-  poly(tile(x,z,0),ground,'#ffffff28');
-  if(!y&&highlighted)poly(tile(x,z,0),'#ffe0887c','#f8d56b');
+  if(base)for(let level=0;level<base;level++)box(x,z,level,ground);
+  poly(tile(x,z,base),ground,'#ffffff28');
+  if(y===base&&highlighted)poly(tile(x,z,0),'#ffe0887c','#f8d56b');
   const decor=scenery.get(x+','+z);
-  if(decor&&!y)decor.forEach((type,level)=>piece(x,z,level,type));
-  for(let level=0;level<y;level++){
-   const id=key(x,z,level);piece(x,z,level,board.get(id),rotations[id]);
+  if(decor&&y===base)decor.forEach((type,level)=>piece(x,z,base+level,type));
+  for(let level=0;level<y-base;level++){
+   const id=key(x,z,level);piece(x,z,base+level,board.get(id),rotations[id]);
   }
   if(stations.some(point=>same(point,[x,z]))){
    const [px,py]=project(x+.5,z+.5,.08);
