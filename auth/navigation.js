@@ -293,16 +293,23 @@ try {
  const adPage=['runner.html','runner-online.html'].includes(page);
  if(adPage)data.onSnapshot(adRef,s=>{window.mhRunnerAd=s.data()?.value||null;},()=>{});
  function openAdEditor(){
- const d=document.createElement('dialog');d.dir='rtl';d.style.cssText='width:min(90vw,520px);border:1px solid #e6ad65;border-radius:15px';
- const current=window.mhRunnerAd||{};const a=document.createElement('input'),b=document.createElement('input'),f=document.createElement('input'),img=document.createElement('img'),status=document.createElement('p');
- a.value=current.line1??'Put you add here';b.value=current.line2??'+1 514 446 5664';a.maxLength=b.maxLength=100;a.placeholder='السطر الأول';b.placeholder='السطر الثاني';f.type='file';f.accept='image/png,image/jpeg,image/webp';let image=current.image||null;let busy=false;
- for(const x of [a,b,f])x.style.cssText='display:block;width:100%;box-sizing:border-box;padding:10px;margin:8px 0';
- img.style.cssText='width:100%;max-height:140px;object-fit:contain';if(image)img.src=image;else img.hidden=true;
- f.onchange=async()=>{if(!f.files.length)return;busy=true;try{image=await prepareCardImage(f.files[0]);img.src=image;img.hidden=false;status.textContent='الصورة جاهزة'}catch(e){status.textContent=e.message}finally{busy=false}};
- const remove=button('استخدام النص بدل الصورة',()=>{image=null;img.hidden=true;f.value=''});
- const save=button('حفظ اللافتة',async()=>{if(busy)return;save.disabled=true;try{const value={line1:a.value,line2:b.value,image};await data.setDoc(adRef,{value});window.mhRunnerAd=value;d.close()}catch(e){status.textContent='تعذر الحفظ';save.disabled=false}});
- const reset=button('استعادة الأصل',()=>{a.value='Put you add here';b.value='+1 514 446 5664';image=null;img.hidden=true;f.value=''});
- d.append(a,b,f,img,remove,reset,save,button('إلغاء',()=>d.close()),status);document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+ const d=document.createElement('dialog');d.dir='rtl';d.style.cssText='width:min(92vw,600px);max-height:85vh;overflow:auto;border:1px solid #e6ad65;border-radius:15px';
+ const original={line1:'Put you add here',line2:'+1 514 446 5664',image:null,enabled:true};
+ const current=window.mhRunnerAd;let list=Array.isArray(current?.ads)?current.ads.map(x=>({...x})): [{...original,...current}];
+ const rows=document.createElement('div'),status=document.createElement('p');let busy=0;
+ function draw(){rows.replaceChildren();list.forEach((item,i)=>{
+ const row=document.createElement('section');row.style.cssText='display:grid;gap:8px;padding:12px 0;border-bottom:1px solid #ddd';
+ const title=document.createElement('strong');title.textContent='إعلان '+(i+1);
+ const a=document.createElement('input'),b=document.createElement('input'),f=document.createElement('input'),img=document.createElement('img'),enabled=document.createElement('label'),check=document.createElement('input');
+ a.value=item.line1||'';b.value=item.line2||'';a.maxLength=b.maxLength=100;a.placeholder='السطر الأول';b.placeholder='السطر الثاني';a.oninput=()=>item.line1=a.value;b.oninput=()=>item.line2=b.value;
+ check.type='checkbox';check.checked=item.enabled!==false;check.onchange=()=>item.enabled=check.checked;enabled.append(check,' تفعيل الإعلان');
+ f.type='file';f.accept='image/png,image/jpeg,image/webp';img.style.cssText='width:100%;max-height:110px;object-fit:contain';img.hidden=!item.image;if(item.image)img.src=item.image;
+ f.onchange=async()=>{if(!f.files.length)return;busy++;try{const value=await prepareCardImage(f.files[0]);const source=new Image();source.src=value;await source.decode();const cv=document.createElement('canvas');const k=Math.min(1,800/source.width,200/source.height);cv.width=Math.max(1,Math.round(source.width*k));cv.height=Math.max(1,Math.round(source.height*k));cv.getContext('2d').drawImage(source,0,0,cv.width,cv.height);item.image=cv.toDataURL('image/webp',.75);img.src=item.image;img.hidden=false}catch(e){status.textContent=e.message}finally{busy--}};
+ const move=step=>{const j=i+step;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];draw()};
+ row.append(title,a,b,enabled,f,img,button('استخدام النص',()=>{item.image=null;img.hidden=true;f.value=''}),button('↑',()=>move(-1)),button('↓',()=>move(1)),button('حذف',()=>{if(confirm('حذف الإعلان؟')){list.splice(i,1);draw()}}));rows.append(row);
+ })}
+ const save=button('حفظ الإعلانات',async()=>{if(busy)return;const value={ads:list};if(JSON.stringify(value).length>900000){status.textContent='حجم الصور كبير؛ قلل حجمها أو عددها';return}save.disabled=true;try{await data.setDoc(adRef,{value});window.mhRunnerAd=value;d.close()}catch(e){status.textContent='تعذر الحفظ';save.disabled=false}});
+ d.append(rows,button('إضافة إعلان',()=>{list.push({line1:'',line2:'',image:null,enabled:true});draw()}),button('استعادة الأصل',()=>{list=[{...original}];draw()}),save,button('إلغاء',()=>d.close()),status);draw();document.body.append(d);d.onclose=()=>d.remove();d.showModal();
  }
  const ref = data.doc(db, 'siteContent', 'texts');
  function showTexts(snapshot) {
