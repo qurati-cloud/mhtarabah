@@ -437,15 +437,19 @@ function drawIsland(){
 function residentPositions(){
  const positions=new Map();
  for(const {index,entrance,route} of residents){
+  // Residents spend time inside their homes, travel, and pause at their destination.
   const leg=Math.max(0,route.length-1);
-  const progress=(lastResidentFrame/1050+index*.63)%(leg*2||1);
-  const step=progress>leg?2*leg-progress:progress;
+  const homeStay=5, destinationStay=3;
+  const phase=(lastResidentFrame/1050+index*2.37)%(homeStay+leg*2+destinationStay);
+  if(phase<homeStay)continue;
+  const travel=phase-homeStay;
+  const step=travel<leg?travel:travel<leg+destinationStay?leg:Math.max(0,2*leg+destinationStay-travel);
   const a=route[Math.floor(step)]||entrance,b=route[Math.ceil(step)]||a;
   const fraction=step%1;
   const x=a[0]+(b[0]-a[0])*fraction,z=a[1]+(b[1]-a[1])*fraction;
   const cell=Math.floor(x)+','+Math.floor(z);
   const occupants=positions.get(cell)||[];
-  occupants.push({x,z,index,moving:leg>0});
+  occupants.push({x,z,index,moving:leg>0&&(travel<leg||travel>=leg+destinationStay)});
   positions.set(cell,occupants);
  }
  return positions;
