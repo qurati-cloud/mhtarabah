@@ -111,7 +111,7 @@ function makeAvatar(avatar) {
   }
   const trail = oval(body, 0x56d9f5, 0, .33, .33, .22, .32, .16);
   const aura = part(body, ringGeo, new THREE.MeshBasicMaterial({color:0x84e8af}), 0, .84, 0, 1.62, 1.96, 1);
-  return {group, body, torso, arms, ground, trail, aura};
+  const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth};
 }
 
 function makeHazard(kind) {
@@ -556,6 +556,7 @@ export function createWorld(canvas, context) {
     run.players.forEach((player,index) => {
       const model = racers[index];
       model.group.visible = !player.out;
+      for(const m of model.clothing)m.color.set(player.outfit||model.cloth);
       const offset = active.length === 1 ? 0 : index === 0 ? -.33 : .33;
       model.group.position.x = player.x + offset;
       model.ground.scale.set(.42/(1 + player.y*.3), .59/(1 + player.y*.3), 1);
