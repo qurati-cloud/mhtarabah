@@ -4,8 +4,8 @@ export const stageKey=n=>n===1?'mh-neighborhood-v1':'mh-neighborhood-stage-'+n;
 export function normalizeStage(n){return Number.isInteger(n)&&n>=1&&n<=stageCount?n:1;}
 export function readStage(storage,n){try{return JSON.parse(storage.getItem(stageKey(normalizeStage(n)))||'{}')||{};}catch{return {};}}
 export function unlockedStage(storage){try{return normalizeStage(Number(storage.getItem('mh-neighborhood-unlocked')||1));}catch{return 1;}}
-export function completeStage(storage,n){const next=Math.min(stageCount,normalizeStage(n)+1);storage.setItem('mh-neighborhood-unlocked',String(Math.max(unlockedStage(storage),next)));return next;}
-export function chooseStage(storage,n){n=normalizeStage(n);if(n>unlockedStage(storage))return false;storage.setItem('mh-neighborhood-current',String(n));return true;}
+export function completeStage(storage,n){n=normalizeStage(n);if(n>unlockedStage(storage))return unlockedStage(storage);const next=Math.min(stageCount,n+1);storage.setItem('mh-neighborhood-unlocked',String(Math.max(unlockedStage(storage),next)));return next;}
+export function chooseStage(storage,n){if(!Number.isInteger(n)||n<1||n>stageCount)return false;if(n>unlockedStage(storage))return false;storage.setItem('mh-neighborhood-current',String(n));return true;}
 export const stageThemes=['الحارة','الغابة','الصحراء','الساحل','الثلج','المدينة'];
 export function stageTheme(n){return n===1?0:Math.floor((normalizeStage(n)-2)/5)%stageThemes.length;}
 export function stageGoal(n){n=normalizeStage(n);if(n===1)return null;const step=n-2,tier=Math.floor(step/5),kind=['bridge','homes','roads','trees','rails'][step%5];const difficulty=tier/199;const count=kind==='bridge'?1+Math.floor(difficulty*11):kind==='homes'?1+Math.floor(difficulty*23):5+Math.floor(difficulty*79);return {kind,count,theme:stageThemes[stageTheme(n)]};}
