@@ -14,6 +14,14 @@ export const scenery = new Map([
 export const key=(x,z,y)=>[x,z,y].join(',');
 export const valid=(x,z,y)=>[x,z,y].every(Number.isInteger)&&x>=0&&x<size&&z>=0&&z<size&&y>=0&&y<levels;
 export const water=(x,z)=>x>=7&&x<=9;
+export let terrainTheme=0;
+export function setTerrainTheme(theme){terrainTheme=Number.isInteger(theme)&&theme>=0&&theme<=5?theme:0;}
+export function terrainHeight(x,z){
+ if(!valid(x,z,0)||water(x,z)||terrainTheme===0||terrainTheme===5||x<17||z<15)return 0;
+ // Hills occupy the outer corner, leaving the original village and transport routes intact.
+ const distance=Math.abs(x-22)+Math.abs(z-21);
+ return Math.max(0,Math.min(terrainTheme===2?2:3,Math.floor((9-distance)/2)));
+}
 export const start=[3,8];
 export const dock=[13,8];
 export const garden=[[12,11],[13,11],[14,11],[12,12],[13,12],[14,12]];
@@ -38,7 +46,7 @@ export function surface(board,x,z){
  const top=height(board,x,z);
  if(!valid(x,z,0)||scenery.has(x+','+z)||(!top&&water(x,z)))return null;
  const type=board.get(key(x,z,top-1));
- return type==='tree'?null:isRail(type)?(!water(x,z)||top>1?top-1:null):top;
+ return type==='tree'?null:isRail(type)?(!water(x,z)||top>1?terrainHeight(x,z)+top-1:null):terrainHeight(x,z)+top;
 }
 export function path(board,from,to,at=(x,z)=>surface(board,x,z)){
  if(at(...from)===null||at(...to)===null)return [];
@@ -99,7 +107,7 @@ export function households(board){
  for(const [id,type] of board){
   if(type!=='door')continue;
   const [x,z,y]=id.split(',').map(Number);
-  if(y!==0||water(x,z)||height(board,x,z)!==2||board.get(key(x,z,1))!=='roof')continue;
+  if(y!==0||water(x,z)||terrainHeight(x,z)!==0||height(board,x,z)!==2||board.get(key(x,z,1))!=='roof')continue;
   const entrance=[x,z+1];
   if(surface(board,...entrance)!==0)continue;
   homes.push({id,at:[x,z],entrance});
@@ -113,7 +121,7 @@ export function marketRoute(board,entrance){
  const route=path(board,entrance,goal,(x,z)=>{
   if(surface(board,x,z)===null)return null;
   return (x===entrance[0]&&z===entrance[1])||(x===goal[0]&&z===goal[1])||
-    board.get(key(x,z,0))==='road'&&height(board,x,z)===1 ? 0 : null;
+    board.get(key(x,z,0))==='road'&&height(board,x,z)===1 ? terrainHeight(x,z) : null;
  });
  return route.length?[entrance,...route]:[];
 }
