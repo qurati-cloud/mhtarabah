@@ -289,6 +289,21 @@ try {
    clearTimeout(fallback);item.resolve(snapshot.data()?.value);
   },error=>{clearTimeout(fallback);item.art.style.removeProperty('visibility');console.warn('Card image loading failed',error);});
  }
+ const adRef=data.doc(db,'siteContent','runner-ad-board');
+ const adPage=['runner.html','runner-online.html'].includes(page);
+ if(adPage)data.onSnapshot(adRef,s=>{window.mhRunnerAd=s.data()?.value||null;},()=>{});
+ function openAdEditor(){
+ const d=document.createElement('dialog');d.dir='rtl';d.style.cssText='width:min(90vw,520px);border:1px solid #e6ad65;border-radius:15px';
+ const current=window.mhRunnerAd||{};const a=document.createElement('input'),b=document.createElement('input'),f=document.createElement('input'),img=document.createElement('img'),status=document.createElement('p');
+ a.value=current.line1??'Put you add here';b.value=current.line2??'+1 514 446 5664';a.maxLength=b.maxLength=100;a.placeholder='السطر الأول';b.placeholder='السطر الثاني';f.type='file';f.accept='image/png,image/jpeg,image/webp';let image=current.image||null;let busy=false;
+ for(const x of [a,b,f])x.style.cssText='display:block;width:100%;box-sizing:border-box;padding:10px;margin:8px 0';
+ img.style.cssText='width:100%;max-height:140px;object-fit:contain';if(image)img.src=image;else img.hidden=true;
+ f.onchange=async()=>{if(!f.files.length)return;busy=true;try{image=await prepareCardImage(f.files[0]);img.src=image;img.hidden=false;status.textContent='الصورة جاهزة'}catch(e){status.textContent=e.message}finally{busy=false}};
+ const remove=button('استخدام النص بدل الصورة',()=>{image=null;img.hidden=true;f.value=''});
+ const save=button('حفظ اللافتة',async()=>{if(busy)return;save.disabled=true;try{const value={line1:a.value,line2:b.value,image};await data.setDoc(adRef,{value});window.mhRunnerAd=value;d.close()}catch(e){status.textContent='تعذر الحفظ';save.disabled=false}});
+ const reset=button('استعادة الأصل',()=>{a.value='Put you add here';b.value='+1 514 446 5664';image=null;img.hidden=true;f.value=''});
+ d.append(a,b,f,img,remove,reset,save,button('إلغاء',()=>d.close()),status);document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+ }
  const ref = data.doc(db, 'siteContent', 'texts');
  function showTexts(snapshot) {
   const values = snapshot.data()?.value || {};
@@ -456,6 +471,7 @@ const ai=button('إزالة الخلفية بـ AI',()=>{}),undo=button('ترا�
    editor.id = 'mh-text-editor';
    nav.insertBefore(editor, panel);
    controls.push(editor);
+   if(adPage){const ad=button('تحرير اللافتة الإعلانية',openAdEditor);nav.insertBefore(ad,panel);controls.push(ad);}
    if(imageCards.length){const cardsEditor=button('تحرير البطاقات',openCardEditor);nav.insertBefore(cardsEditor,panel);controls.push(cardsEditor);}
 
    for (const field of cardFields) {
