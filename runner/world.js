@@ -111,7 +111,8 @@ function makeAvatar(avatar) {
   }
   const trail = oval(body, 0x56d9f5, 0, .33, .33, .22, .32, .16);
   const aura = part(body, ringGeo, new THREE.MeshBasicMaterial({color:0x84e8af}), 0, .84, 0, 1.62, 1.96, 1);
-  const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth};
+  const rides={};for(const kind of ['bike','scooter','car']){const ride=new THREE.Group();body.add(ride);rides[kind]=ride;ride.visible=false;const car=kind==='car';for(const z of [-.55,.55])for(const side of car?[-1,1]:[0]){const wheel=part(ride,new THREE.CylinderGeometry(.23,.23,.13,16),0x242932,side*.43,.24,z,1,1,1);wheel.rotation.z=Math.PI/2;}block(ride,car?0x287ab5:0x329c88,0,.35,0,car?1.05:.22,.24,1.35);if(car){block(ride,0x287ab5,0,.65,-.48,1.05,.42,.35);block(ride,0x287ab5,0,.55,.48,1.05,.24,.35);}else{block(ride,0x424955,0,.66,-.48,.09,.72,.09);block(ride,0x424955,0,1,-.48,.58,.08,.08);if(kind==='bike')block(ride,0x424955,0,.65,.18,.32,.12,.3);}}
+  const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth,rides};
 }
 
 function makeHazard(kind) {
@@ -563,6 +564,7 @@ export function createWorld(canvas, context) {
       const phase = run.time * (12 + Math.min(9, run.time*.06)) + index * 1.8;
       const gait = Math.sin(phase);
       const slide = player.slide > 0;
+      const ride=player.glide||slide?'none':player.vehicle;for(const [kind,obj] of Object.entries(model.rides))obj.visible=kind===ride;const mounted=!!model.rides[ride];model.torso.position.y=mounted?.38:0;model.torso.scale.y=mounted?.75:1;
       model.trail.visible = player.glide;
       model.aura.visible = Boolean(player.shield);
       const grounded = player.y === 0 || player.support;
@@ -573,7 +575,7 @@ export function createWorld(canvas, context) {
       model.body.rotation.z = (player.x - player.lane * laneWidth) * .16;
       for (let i = 0; i < 2; i++) {
         const swing = gait * (i ? 1 : -1);
-        model.arms[i].rotation.x = slide ? -.62 : !grounded ? -.81 : -swing*.64;
+        model.arms[i].rotation.x = mounted ? -.85 : slide ? -.62 : !grounded ? -.81 : -swing*.64;
       }
     });
     renderer.render(scene, camera);
