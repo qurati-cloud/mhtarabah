@@ -140,7 +140,12 @@ export function createImmersive(canvas, state, enterCell, useCell){
   const nx=x+dx,nz=z+dz;
   const cell=[Math.floor(nx+Math.sign(dx)*.16),Math.floor(nz+Math.sign(dz)*.16)];
   const target=data.ground(...cell);
-  if(target===null||target>y+.19||!data.canCross(cell,y-target>.4))return;
+  if(target===null||!data.canCross(cell,y-target>.4))return;
+   const floor=data.ground(Math.floor(x),Math.floor(z));
+   if(target>y+.19){
+    if(floor===null||target-floor>1||target-floor<0)return;
+    y=target;vy=0;
+   }
   x=nx;z=nz;
  }
  function frame(time){
