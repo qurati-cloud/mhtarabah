@@ -472,6 +472,11 @@ function draw(){
    poly([[px-unit*.58,py],[px+unit*.58,py],[px+unit*.38,py+unit*.22],[px-unit*.38,py+unit*.22]],'#934d32');
    poly([[px,py-unit*.78],[px,py],[px+unit*.47,py]],'#faf2d7','#cbaf78');
   }
+  if(y>base){
+   const top=tile(x,z,y), bottom=tile(x,z,base);
+   hits.push({cell:[x,z],face:[top[1],top[2],bottom[2],bottom[1]]});
+   hits.push({cell:[x,z],face:[top[2],top[3],bottom[3],bottom[2]]});
+  }
   hits.push({cell:[x,z],face:tile(x,z,y)});
   if(same(market,[x,z])){
    const [px,py]=project(x+.5,z+1,1.55);
@@ -493,7 +498,8 @@ function draw(){
 function pick(x,y){
  for(let i=hits.length-1;i>=0;i--){
   const {face,cell}=hits[i];
-  if(face.every(([ax,ay],j)=>{const [bx,by]=face[(j+1)%4];return (bx-ax)*(y-ay)-(by-ay)*(x-ax)>=0;}))return cell;
+  const edges=face.map(([ax,ay],j)=>{const [bx,by]=face[(j+1)%face.length];return (bx-ax)*(y-ay)-(by-ay)*(x-ax);});
+  if(edges.every(v=>v>=-0.001)||edges.every(v=>v<=0.001))return cell;
  }
 }
 function resize(){
