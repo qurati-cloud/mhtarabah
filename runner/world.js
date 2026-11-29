@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { laneWidth, obstacles, powerups, attractedPlayer } from './simulation.js';
-import {trackFeatures, nextSigns, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
+import {trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
 
 import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
 
@@ -469,7 +469,7 @@ export function createWorld(canvas, context) {
     for (const [i,sign] of signs.entries()) {
       sign.visible = ads[i] !== undefined;
       if (sign.visible) {
-        fadeSign(sign,roadSignOpacity(run.distance,ads[i]));
+        fadeSign(sign,adSignOpacity(run.distance,ads[i]));
         sign.userData.board.material.map.userData.refresh(ads[i]);
         const distance = ads[i]-run.distance;
         const centerY = advertisingHeight(run.players,distance);
