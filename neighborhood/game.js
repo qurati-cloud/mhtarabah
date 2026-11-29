@@ -9,7 +9,7 @@ const stageNumber=(()=>{try{return Math.min(normalizeStage(Number(localStorage.g
 const saveKey=stageKey(stageNumber);
 const goal=stageGoal(stageNumber);
 let stageComplete=false;
-const goalText={bridge:'جسور مكتملة عبر النهر',homes:'بيوت مأهولة',roads:'قطع طريق حجري',trees:'أشجار',rails:'قطع سكة حديد'};
+const goalText={bridge:'stageBridges',homes:'stageHomes',roads:'stageRoads',trees:'stageTrees',rails:'stageRails'};
 let harborReward=false;
 try{harborReward=localStorage.getItem('mh-colors-lantern')==='1';}catch{}
 let saved={};
@@ -134,7 +134,7 @@ function stageProgress(){
 }
 function refreshStages(){
  el('stage-number').textContent=stageNumber+' / '+stageCount;
- el('stage-goal').textContent=goal?goalText[goal.kind]+': '+Math.min(stageProgress(),goal.count)+' / '+goal.count:copy('stageOriginal');
+ el('stage-goal').textContent=goal?copy(goalText[goal.kind])+': '+Math.min(stageProgress(),goal.count)+' / '+goal.count:copy('stageOriginal');
  el('stage-next').hidden=stageNumber>=stageCount||(!stageComplete&&stageNumber>=unlockedStage(localStorage));
  el('stage-prev').disabled=stageNumber===1;
  el('stage-select').max=unlockedStage(localStorage);
@@ -144,6 +144,14 @@ function switchStage(n){
  if(ride||racing||island||!Number.isInteger(n)||n<1||n>stageCount)return;
  try{if(!chooseStage(localStorage,n)){el('status').textContent=copy('stageLocked');return;}persist();location.reload();}catch{el('status').textContent=copy('storage');}
 }
+const viewport=document.querySelector('.viewport');
+el('full-view').onclick=async()=>{
+ if(document.fullscreenElement===viewport){await document.exitFullscreen();return;}
+ if(viewport.classList.contains('expanded')){viewport.classList.remove('expanded');document.body.classList.remove('town-expanded');return;}
+ try{if(viewport.requestFullscreen){await viewport.requestFullscreen();return;}}catch{}
+ viewport.classList.add('expanded');document.body.classList.add('town-expanded');
+};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&viewport.classList.contains('expanded')){viewport.classList.remove('expanded');document.body.classList.remove('town-expanded');}});
 el('stage-prev').onclick=()=>switchStage(stageNumber-1);
 el('stage-next').onclick=()=>switchStage(stageNumber+1);
 el('stage-go').onclick=()=>switchStage(Number(el('stage-select').value));
@@ -269,7 +277,7 @@ function candidate(cell,faceCell){
  const y=height(board,x,z), roof=board.get(key(x,z,y-1));
  if(tool==='remove')return y?[x,z,y-1]:null;
  if(same([x,z],player))return null;
- if(stations.some(p=>same(p,[x,z]))&&!isRail(selected))return null;
+ if(stations.some(p=>same(p,[x,z])))return null;
  if(y>=levels||roof==='tree'||isRail(roof)||selected==='tree'&&water(x,z)||
     isRail(selected)&&water(x,z)&&!y)return null;
  return [x,z,y];
@@ -534,6 +542,7 @@ window.addEventListener('keydown',e=>{
  if(direction){e.preventDefault();const p=island?islandPosition:player;walk([p[0]+direction[0],p[1]+direction[1]]);}
 });
 function enterCell(point){
+ if(island)immersive?.invalidate();
  if(racing){
   racing.notice=undefined;
   const id=pointId(point);
