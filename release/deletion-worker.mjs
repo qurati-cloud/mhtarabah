@@ -46,10 +46,13 @@ async function processRequest(doc){
 }
 async function main(){
  let failed=0,deleted=0,waiting=0;
+ const seen=new Set();
  // Process pending and processing in separate queries to avoid starvation.
  for(const status of ['pending','processing']){
   const page=await db.collection('accountDeletionRequests').where('status','==',status).limit(50).get();
   for(const doc of page.docs){
+   if(seen.has(doc.id))continue;
+   seen.add(doc.id);
    try{const result=await processRequest(doc);if(result==='deleted')deleted++;else waiting++;}
    catch(e){failed++;console.error('Deletion not completed:',String(e.code||'worker-error').replace(/[^a-zA-Z0-9_/-]/g,''));}
   }
