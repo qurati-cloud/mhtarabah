@@ -1,4 +1,4 @@
-export const size=18, levels=5;
+export const size=24, levels=12;
 export const pieces={
  stone:['حجر','#c4a37b'], wood:['خشب','#a46743'], brick:['طوب','#bc6954'],
  marble:['رخام','#e4d5b6'], blue:['بلاط أزرق','#388eaa'], green:['بلاط أخضر','#528c69'],
@@ -152,9 +152,8 @@ export function trainRoute(board,rotations){
    const [dx,dz]=directions[port],next=[p[0]+dx,p[1]+dz];
    if(previous.has(pointId(next))||same(next,from))continue;
    const other=railAt(board,...next);
-   // The existing one-block bridge serves as the rail bed across the river.
-   const bridge=bridgeReady(board)&&next[1]===8&&water(...next);
-   if(!same(next,to)&&!other&&(!bridge||port%2!==0))continue;
+   // A continuous rail is required, including on bridges.
+   if(!same(next,to)&&!other)continue;
    if(other&&!railPorts(other.type,rotations[other.id]).includes((port+2)%4))continue;
    const a=surface(board,...p),b=surface(board,...next);
    if(a===null||b===null||Math.abs(a-b)>1)continue;
@@ -174,3 +173,6 @@ export function challengeReady(board,marks){
 }
 
 pieces.harborLantern=['فانوس المرفأ','#efba57'];
+
+// Additional construction materials, preserving existing identifiers and saves.
+Object.assign(pieces,{glass:['زجاج','#a7d9db'],copper:['نحاس','#b87852'],iron:['حديد','#a1aab4'],granite:['غرانيت','#777d82'],limestone:['حجر كلسي','#e5dcc4'],oak:['خشب بلوط','#9e7447'],cedar:['خشب أرز','#b17b53'],terracotta:['فخار','#b65e48'],cream:['بلاط كريمي','#f3e7bb'],navy:['بلاط كحلي','#405b85'],teal:['بلاط تركوازي','#309d98'],pink:['بلاط زهري','#d998b1'],gray:['بلاط رمادي','#90989d'],black:['بلاط أسود','#373d43'],yellow:['بلاط أصفر','#e4c65c'],purple:['بلاط أرجواني','#78539c'],red:['بلاط أحمر','#b84d44'],grass:['عشب','#76a65d'],soil:['تربة','#8b674e'],gravel:['حصى','#a9a49b'],snow:['ثلج','#f1f6f7'],ice:['جليد','#a8d3ec'],sandstone:['حجر صحراوي','#d5a36c'],basalt:['صخر بازلتي','#52575e']});
