@@ -77,7 +77,27 @@ const missionIds=['bridge','garden','square','done'];
 function syncHomes(){
  immersive?.invalidate();
  homes=households(board);
- residents=homes.slice(0,16).map((home,index)=>({...home,index,route:marketRoute(board,home.entrance)}));
+ const facilities=[];
+ for(const [id,type] of board){
+  if(!['bench','fountain','tree'].includes(type))continue;
+  const [x,z,y]=id.split(',').map(Number);
+  if(y!==height(board,x,z)-1)continue;
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const point=[x+dx,z+dz];
+   if(surface(board,...point)===terrainHeight(...point)&&!water(...point))facilities.push({point,type});
+  }
+ }
+ residents=homes.slice(0,16).map((home,index)=>{
+  const routes=[];
+  const shopping=marketRoute(board,home.entrance);
+  if(shopping.length)routes.push(shopping);
+  const nearby=facilities.slice().sort((a,b)=>Math.abs(a.point[0]-home.entrance[0])+Math.abs(a.point[1]-home.entrance[1])-Math.abs(b.point[0]-home.entrance[0])-Math.abs(b.point[1]-home.entrance[1])).slice(0,8);
+  for(const facility of nearby){
+   const walk=path(board,home.entrance,facility.point);
+   if(walk.length)routes.push([home.entrance,...walk]);
+  }
+  return {...home,index,route:routes[index%routes.length]||[]};
+ });
  tracks=trainRoute(board,rotations);
  if(homes.some(home=>marketRoute(board,home.entrance).length))rewards.add('bench');
  if(gardenReady(board))rewards.add('fountain');
