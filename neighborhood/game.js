@@ -96,7 +96,7 @@ function syncHomes(){
    const walk=path(board,home.entrance,facility.point);
    if(walk.length)routes.push([home.entrance,...walk]);
   }
-  return {...home,index,route:routes[index%routes.length]||[]};
+  return {...home,index,routes,route:routes[index%routes.length]||[]};
  });
  tracks=trainRoute(board,rotations);
  if(homes.some(home=>marketRoute(board,home.entrance).length))rewards.add('bench');
@@ -456,11 +456,18 @@ function drawIsland(){
 }
 function residentPositions(){
  const positions=new Map();
- for(const {index,entrance,route} of residents){
+ for(const {index,entrance,routes,route:defaultRoute} of residents){
+  // Complete each round trip before choosing another destination.
+  const choices=routes?.length?routes:[defaultRoute];
+  const duration=r=>8+2*Math.max(0,r.length-1);
+  const total=choices.reduce((sum,r)=>sum+duration(r),0);
+  let clock=(lastResidentFrame/1050+index*2.37)%total;
+  let route=choices[0];
+  for(const choice of choices){route=choice;if(clock<duration(choice))break;clock-=duration(choice);}
   // Residents spend time inside their homes, travel, and pause at their destination.
   const leg=Math.max(0,route.length-1);
   const homeStay=5, destinationStay=3;
-  const phase=(lastResidentFrame/1050+index*2.37)%(homeStay+leg*2+destinationStay);
+  const phase=clock;
   if(phase<homeStay)continue;
   const travel=phase-homeStay;
   const step=travel<leg?travel:travel<leg+destinationStay?leg:Math.max(0,2*leg+destinationStay-travel);
