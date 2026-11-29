@@ -4,10 +4,17 @@
 <title>بناء</title><link rel="stylesheet" href="neighborhood/style.css"></head>
 <body><main class="town">
  <div class="town-heading"><a href="games.html" data-text-key="town:back">كل الألعاب</a><h1 data-text-key="town:buildTitle">بناء</h1></div>
+ <section class="stage-bar"><div><strong data-text-key="town:stageLabel">المرحلة</strong> <b id="stage-number">1 / 1000</b><p id="stage-goal"></p></div><div class="stage-controls"><button id="stage-prev" type="button" data-text-key="town:stagePrev">السابقة</button><input id="stage-select" type="number" min="1" max="1" value="1" aria-label="رقم المرحلة"><button id="stage-go" type="button" data-text-key="town:stageGo">انتقال</button><button id="stage-next" type="button" hidden data-text-key="town:stageNext">المرحلة التالية</button></div></section>
  <section class="workbench">
   <div class="viewport">
    <canvas id="town-3d" hidden aria-label="منظور اللاعب داخل الحارة"></canvas>
    <div id="town-aim" hidden aria-hidden="true">+</div>
+   <div class="quick-tools" aria-label="أدوات البناء السريعة">
+    <button type="button" data-tool="build" data-text-key="town:build">بناء</button>
+    <button type="button" data-tool="remove" data-text-key="town:remove">إزالة</button>
+    <button type="button" data-tool="walk" data-text-key="town:walk">مشي</button>
+    <button id="full-view" type="button" data-text-key="town:fullscreen">ملء الشاشة</button>
+   </div>
    <div id="motion" hidden>
     <div class="move-pad" dir="ltr">
      <button type="button" data-motion="forward" aria-label="إلى الأمام">↑</button>
@@ -103,7 +110,7 @@
    <button type="button" id="leave-room" data-text-key="town:leaveRoom">اخرج من البيت</button>
   </div>
  </dialog>
- <div id="town-copy" hidden>
+ <div id="town-copy" hidden><span data-text-key="town:stageOriginal">أكمل مهمات الحارة الثلاث لفتح المرحلة التالية.</span><span data-text-key="town:stageLocked">أكمل المرحلة السابقة أولًا.</span>
   <span data-text-key="town:railHelp">صِل محطة السوق بمحطة المرفأ بسكك مستقيمة ومنعطفات. ابنِ الجسر أولًا لعبور النهر، ودوّر السكة لتلتقي أطرافها.</span>
   <span data-text-key="town:railReady">السكّة متصلة. قف في إحدى المحطتين للركوب.</span>
   <span data-text-key="town:railArrival">وصل القطار إلى المحطة.</span>
