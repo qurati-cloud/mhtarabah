@@ -4,7 +4,7 @@
 <title>بناء</title><link rel="stylesheet" href="neighborhood/style.css"></head>
 <body><main class="town">
  <div class="town-heading"><a href="games.html" data-text-key="town:back">كل الألعاب</a><h1 data-text-key="town:buildTitle">بناء</h1></div>
- <section class="stage-bar"><div><strong data-text-key="town:stageLabel">المرحلة</strong> <b id="stage-number">1 / 1000</b><p id="stage-goal"></p></div><div class="stage-controls"><button id="stage-prev" type="button" data-text-key="town:stagePrev">السابقة</button><input id="stage-select" type="number" min="1" max="1" value="1" aria-label="رقم المرحلة"><button id="stage-go" type="button" data-text-key="town:stageGo">انتقال</button><button id="stage-next" type="button" hidden data-text-key="town:stageNext">المرحلة التالية</button></div></section>
+ <section class="stage-bar"><div><strong data-text-key="town:stageLabel">المرحلة</strong> <b id="stage-number">1 / 1000</b> · <span id="stage-theme"></span><p id="stage-goal"></p></div><div class="stage-controls"><button id="stage-prev" type="button" data-text-key="town:stagePrev">السابقة</button><input id="stage-select" type="number" min="1" max="1" value="1" aria-label="رقم المرحلة"><button id="stage-go" type="button" data-text-key="town:stageGo">انتقال</button><button id="stage-next" type="button" hidden data-text-key="town:stageNext">المرحلة التالية</button></div></section>
  <section class="workbench">
   <div class="viewport">
    <canvas id="town-3d" hidden aria-label="منظور اللاعب داخل الحارة"></canvas>
@@ -110,7 +110,7 @@
    <button type="button" id="leave-room" data-text-key="town:leaveRoom">اخرج من البيت</button>
   </div>
  </dialog>
- <div id="town-copy" hidden><span data-text-key="town:stageBridges">جسور مكتملة عبر النهر</span><span data-text-key="town:stageHomes">بيوت مأهولة</span><span data-text-key="town:stageRoads">قطع طريق حجري</span><span data-text-key="town:stageTrees">أشجار</span><span data-text-key="town:stageRails">قطع سكة حديد</span><span data-text-key="town:stageOriginal">أكمل مهمات الحارة الثلاث لفتح المرحلة التالية.</span><span data-text-key="town:stageLocked">أكمل المرحلة السابقة أولًا.</span>
+ <div id="town-copy" hidden><span data-text-key="town:theme0">الحارة</span><span data-text-key="town:theme1">الغابة</span><span data-text-key="town:theme2">الصحراء</span><span data-text-key="town:theme3">الساحل</span><span data-text-key="town:theme4">الثلج</span><span data-text-key="town:theme5">المدينة</span><span data-text-key="town:stageBridges">جسور مكتملة عبر النهر</span><span data-text-key="town:stageHomes">بيوت مأهولة</span><span data-text-key="town:stageRoads">قطع طريق حجري</span><span data-text-key="town:stageTrees">أشجار</span><span data-text-key="town:stageRails">قطع سكة حديد</span><span data-text-key="town:stageOriginal">أكمل مهمات الحارة الثلاث لفتح المرحلة التالية.</span><span data-text-key="town:stageLocked">أكمل المرحلة السابقة أولًا.</span>
   <span data-text-key="town:railHelp">صِل محطة السوق بمحطة المرفأ بسكك مستقيمة ومنعطفات. ابنِ الجسر أولًا لعبور النهر، ودوّر السكة لتلتقي أطرافها.</span>
   <span data-text-key="town:railReady">السكّة متصلة. قف في إحدى المحطتين للركوب.</span>
   <span data-text-key="town:railArrival">وصل القطار إلى المحطة.</span>
