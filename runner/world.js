@@ -583,3 +583,16 @@ export function createWorld(canvas, context) {
   }
   return {resize, reset, draw};
 }
+
+export function createShopPreview(canvas,avatar){
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(320,220,false);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xe6f1f1);
+ const camera=new THREE.PerspectiveCamera(38,320/220,.1,30);camera.position.set(3,2.5,4.8);camera.lookAt(0,1,0);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x9b8069,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);
+ const model=makeAvatar(avatar);scene.add(model.group);model.trail.visible=model.aura.visible=false;
+ let frame=0,angle=0;
+ function draw(){model.group.rotation.y=angle;renderer.render(scene,camera);}
+ function loop(){angle+=.008;draw();frame=requestAnimationFrame(loop);}loop();
+ return {set(color,vehicle,paint){for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];model.torso.position.y=mounted?.38:0;model.torso.scale.y=mounted?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?-.85:0;draw();},dispose(){cancelAnimationFrame(frame);renderer.dispose();renderer.forceContextLoss();}};
+}
