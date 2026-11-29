@@ -509,11 +509,12 @@ export function createWorld(canvas, context) {
       const sign=phrases[i];
       board.group.visible = Boolean(sign);
       if(!board.group.visible) continue;
-      if(board.text!==sign.text) {
+      if(board.text!==sign.text || board.image!==sign.image) {
         board.face.material.map?.dispose();
         board.face.material.dispose();
         board.face.material = panelMaterial(sign.text,true);
-        board.text = sign.text;
+        board.text = sign.text;board.image=sign.image;
+        if(sign.image){const map=board.face.material.map;const img=new Image();img.onload=()=>{if(board.face.material.map!==map)return;const cv=map.image,ctx=cv.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#173f48';ctx.fillRect(0,0,cv.width,cv.height);const k=Math.min(cv.width/img.width,cv.height/img.height);ctx.drawImage(img,(cv.width-img.width*k)/2,(cv.height-img.height*k)/2,img.width*k,img.height*k);map.needsUpdate=true};img.src=sign.image;}
       }
       fadeSign(board.group,roadSignOpacity(run.distance,sign.at));
       board.group.position.set(sign.x,0,run.distance-sign.at);
