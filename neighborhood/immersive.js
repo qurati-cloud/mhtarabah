@@ -1,3 +1,4 @@
+import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations} from './model.js';
 
@@ -96,10 +97,11 @@ export function createImmersive(canvas, state, enterCell, useCell){
  const isLand=(island,x,z)=>island?islandGround(x,z)!==null:!water(x,z);
  function rebuild(data){
   world.clear();pickables.length=0;
+  scene.background.set(skies[data.theme]||skies[0]);scene.fog.color.copy(scene.background);
   for(let x=0;x<size;x++)for(let z=0;z<size;z++){
    const cell=[x,z],land=isLand(data.island,x,z);
    const color=land ? data.island ? ((x+z)%2?'#dcca98':'#e5d4a8') :
-    ((x+z)%2?'#9caf77':'#aabe85') : '#449cad';
+    groundColor(data.theme,x,z) : '#449cad';
    block(color,x+.5,land?-.17:-.25,z+.5,1,.34,1,cell);
    if(data.targets.some(([tx,tz])=>tx===x&&tz===z))block('#efd36a',x+.5,land?.01:-.075,z+.5,.86,.025,.86);
    if(data.island){
