@@ -62,4 +62,12 @@ export function railwayScene(distance) {
   };
 }
 
-export function adForDistance(distance){const v=window.mhRunnerAd;if(!Array.isArray(v?.ads))return v;const a=v.ads.filter(x=>x.enabled!==false);return a.length?a[Math.max(0,Math.round((distance-38)/472))%a.length]:{line1:'',line2:'',image:null};}
+let lastAdConfig,adCycle=[];
+export function adForDistance(distance){
+ const v=window.mhRunnerAd;if(!Array.isArray(v?.ads))return v;
+ if(v!==lastAdConfig){lastAdConfig=v;const active=v.ads.filter(x=>x.enabled!==false);adCycle=[];
+ if(Array.isArray(v.sequence)&&v.sequence.length)adCycle=v.sequence.map(n=>v.ads[n-1]).filter(x=>x&&x.enabled!==false);
+ if(!adCycle.length){const weights=active.map(x=>Math.max(1,Math.min(100,Math.floor(Number(x.weight)||1))));const total=weights.reduce((a,b)=>a+b,0),scores=weights.map(()=>0);for(let j=0;j<total;j++){for(let i=0;i<weights.length;i++)scores[i]+=weights[i];let k=0;for(let i=1;i<scores.length;i++)if(scores[i]>scores[k])k=i;adCycle.push(active[k]);scores[k]-=total;}}
+ }
+ return adCycle.length?adCycle[Math.max(0,Math.round((distance-38)/472))%adCycle.length]:{line1:'',line2:'',image:null};
+}
