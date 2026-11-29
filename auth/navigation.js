@@ -292,10 +292,13 @@ try {
  const adRef=data.doc(db,'siteContent','runner-ad-board');
  const adPage=['runner.html','runner-online.html'].includes(page);
  if(adPage)data.onSnapshot(adRef,s=>{window.mhRunnerAd=s.data()?.value||null;},()=>{});
- function openAdEditor(){
+ const roadRef=data.doc(db,'siteContent','runner-road-boards');
+ if(adPage)data.onSnapshot(roadRef,s=>{window.mhRunnerRoad=s.data()?.value||null;},()=>{});
+ function openAdEditor(road=false){
+ const target=road?roadRef:adRef;
  const d=document.createElement('dialog');d.dir='rtl';d.style.cssText='width:min(92vw,600px);max-height:85vh;overflow:auto;border:1px solid #e6ad65;border-radius:15px';
  const original={line1:'Put you add here',line2:'+1 514 446 5664',image:null,enabled:true};
- const current=window.mhRunnerAd;let list=Array.isArray(current?.ads)?current.ads.map(x=>({...x})): [{...original,...current}];
+ const current=road?window.mhRunnerRoad:window.mhRunnerAd;const defaults=()=>road?fields.filter(f=>f.label).map(f=>({line1:f.node.textContent,line2:'',image:null,enabled:true})): [{...original,...current}];let list=Array.isArray(current?.ads)?current.ads.map(x=>({...x})):defaults();
  const rows=document.createElement('div'),status=document.createElement('p');let busy=0;
  const sequence=document.createElement('input');sequence.placeholder='ترتيب يدوي اختياري: 1,2,1,3';sequence.value=Array.isArray(current?.sequence)?current.sequence.join(','):'';
  const sequenceLabel=document.createElement('label');sequenceLabel.textContent='ترتيب الظهور اليدوي (اتركه فارغًا للتوزيع التلقائي)';sequenceLabel.append(sequence);
@@ -311,8 +314,8 @@ try {
  const move=step=>{const j=i+step;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];draw()};
  row.append(title,a,b,enabled,weightLabel,f,img,button('استخدام النص',()=>{item.image=null;img.hidden=true;f.value=''}),button('↑',()=>move(-1)),button('↓',()=>move(1)),button('حذف',()=>{if(confirm('حذف الإعلان؟')){list.splice(i,1);draw()}}));rows.append(row);
  })}
- const save=button('حفظ الإعلانات',async()=>{if(busy)return;const raw=sequence.value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const order=raw?raw.split(/[،,\s]+/).map(Number):[];if(order.length>1000||order.some(x=>!Number.isInteger(x)||x<1||x>list.length)){status.textContent='تحقق من أرقام ترتيب الإعلانات';return}const value={ads:list,sequence:order};if(JSON.stringify(value).length>900000){status.textContent='حجم الصور كبير؛ قلل حجمها أو عددها';return}save.disabled=true;try{await data.setDoc(adRef,{value});window.mhRunnerAd=value;d.close()}catch(e){status.textContent='تعذر الحفظ';save.disabled=false}});
- d.append(rows,sequenceLabel,button('إضافة إعلان',()=>{list.push({line1:'',line2:'',image:null,enabled:true});draw()}),button('استعادة الأصل',()=>{list=[{...original}];sequence.value='';draw()}),save,button('إلغاء',()=>d.close()),status);draw();document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+ const save=button('حفظ الإعلانات',async()=>{if(busy)return;const raw=sequence.value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const order=raw?raw.split(/[،,\s]+/).map(Number):[];if(order.length>1000||order.some(x=>!Number.isInteger(x)||x<1||x>list.length)){status.textContent='تحقق من أرقام ترتيب الإعلانات';return}const value={ads:list,sequence:order};if(JSON.stringify(value).length>900000){status.textContent='حجم الصور كبير؛ قلل حجمها أو عددها';return}save.disabled=true;try{await data.setDoc(target,{value});if(road)window.mhRunnerRoad=value;else window.mhRunnerAd=value;d.close()}catch(e){status.textContent='تعذر الحفظ';save.disabled=false}});
+ d.append(rows,sequenceLabel,button('إضافة إعلان',()=>{list.push({line1:'',line2:'',image:null,enabled:true});draw()}),button('استعادة الأصل',()=>{list=road?defaults():[{...original}];sequence.value='';draw()}),save,button('إلغاء',()=>d.close()),status);draw();document.body.append(d);d.onclose=()=>d.remove();d.showModal();
  }
  const ref = data.doc(db, 'siteContent', 'texts');
  function showTexts(snapshot) {
@@ -472,7 +475,7 @@ const ai=button('إزالة الخلفية بـ AI',()=>{}),undo=button('ترا�
    const editable = [...new Map(fields.filter(field=>!field.label).map(field => [field.key, field])).values()];
    const signs = fields.filter(field=>field.label);
    if (signs.length) {
-    const signEditor = button('لافتات الطريق (٣٠)', () => openTextEditor(signs));
+    const signEditor = button('تحرير لافتات الطريق', () => openAdEditor(true));
     nav.insertBefore(signEditor,panel);
     controls.push(signEditor);
    }
@@ -481,7 +484,7 @@ const ai=button('إزالة الخلفية بـ AI',()=>{}),undo=button('ترا�
    editor.id = 'mh-text-editor';
    nav.insertBefore(editor, panel);
    controls.push(editor);
-   if(adPage){const ad=button('تحرير اللافتة الإعلانية',openAdEditor);nav.insertBefore(ad,panel);controls.push(ad);}
+   if(adPage){const ad=button('تحرير اللافتة الإعلانية',()=>openAdEditor(false));nav.insertBefore(ad,panel);controls.push(ad);}
    if(imageCards.length){const cardsEditor=button('تحرير البطاقات',openCardEditor);nav.insertBefore(cardsEditor,panel);controls.push(cardsEditor);}
 
    for (const field of cardFields) {
