@@ -64,6 +64,36 @@ if(compactGamePages.has(location.pathname.split('/').pop())){
  document.head.append(compact);
 }
 
+
+/* Full-screen game surfaces, without moving game DOM or replacing controls. */
+const gameSurfaceSelectors={'runner.html':'#track','runner-online.html':'main.runner','colors.html':'main.harbor-game','neighborhood.html':'main.town','math.html':'.quiz-panel','word-problems.html':'.quiz-panel','games.html':'#play'};
+const gameSurface=document.querySelector(gameSurfaceSelectors[location.pathname.split('/').pop()]||'#mh-no-game-surface');
+if(gameSurface){
+ const css=document.createElement('style');
+ css.textContent=`
+ .mh-game-surface{position:relative}
+ .mh-game-full-toggle{position:absolute!important;top:8px!important;right:8px!important;left:auto!important;z-index:80!important;width:36px!important;height:36px!important;min-height:36px!important;display:grid!important;place-items:center;padding:0!important;margin:0!important;border:1px solid #94b6bf!important;border-radius:10px!important;background:#12394e!important;color:white!important;font:bold 22px Arial!important;cursor:pointer;touch-action:manipulation}
+ .mh-game-surface:not(#track){padding-top:48px!important}
+ .mh-game-surface.mh-game-expanded,.mh-game-surface:fullscreen{position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;min-height:0!important;margin:0!important;border-radius:0!important;box-sizing:border-box!important;z-index:2147483000!important;overflow:auto!important;overscroll-behavior:contain;background-color:#fffaf0}
+ .mh-game-surface#track.mh-game-expanded,.mh-game-surface#track:fullscreen{overflow:hidden!important;background:#174650!important}
+ .mh-game-surface.harbor-game.mh-game-expanded,.mh-game-surface.harbor-game:fullscreen{background:#0d2731!important;padding-inline:10px!important}
+ .mh-game-surface.town.mh-game-expanded,.mh-game-surface.town:fullscreen{background:#faf4e6!important;padding-inline:10px!important}
+ .mh-game-surface.runner.mh-game-expanded,.mh-game-surface.runner:fullscreen{background:#faf4e6!important;padding-inline:8px!important}
+ .mh-game-surface.quiz-panel.mh-game-expanded,.mh-game-surface.quiz-panel:fullscreen{padding:48px 12px 16px!important}
+ body.mh-game-lock{overflow:hidden!important}
+ `;
+ document.head.append(css);
+ gameSurface.classList.add('mh-game-surface');
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='mh-game-full-toggle';toggle.textContent='⛶';toggle.title='ملء الشاشة';toggle.setAttribute('aria-label','ملء الشاشة');gameSurface.append(toggle);
+ let active=false;
+ function refreshFull(){toggle.textContent=active?'✕':'⛶';toggle.title=active?'الخروج من ملء الشاشة':'ملء الشاشة';toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-pressed',String(active));gameSurface.classList.toggle('mh-game-expanded',active);document.body.classList.toggle('mh-game-lock',active);requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}
+ async function closeFull(){active=false;refreshFull();if(document.fullscreenElement===gameSurface)try{await document.exitFullscreen();}catch{}}
+ toggle.addEventListener('click',async()=>{if(active){await closeFull();return;}active=true;refreshFull();try{if(gameSurface.requestFullscreen)await gameSurface.requestFullscreen();}catch{}});
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&active){active=false;refreshFull();}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active)closeFull();});
+ new MutationObserver(()=>{if(active&&(gameSurface.hidden||gameSurface.classList.contains('hidden')))closeFull();}).observe(gameSurface,{attributes:true,attributeFilter:['hidden','class']});
+}
+
 if(location.pathname===login.pathname){document.body.style.flexDirection='column';document.body.style.justifyContent='flex-start';}
 document.querySelectorAll('img').forEach(img=>{if(/mohammad-habiba-logo/i.test(img.getAttribute('src')||'')){img.style.cursor='pointer';img.tabIndex=0;img.setAttribute('role','link');img.onclick=()=>location.href=home.href;img.onkeydown=e=>{if(e.key==='Enter')location.href=home.href}}});
 // Start account setup without delaying cached public text rendering.
