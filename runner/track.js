@@ -61,3 +61,5 @@ export function railwayScene(distance) {
     unloading:Math.max(0,Math.min(1,(delta+35)/29))
   };
 }
+
+export function adForDistance(distance){const v=window.mhRunnerAd;if(!Array.isArray(v?.ads))return v;const a=v.ads.filter(x=>x.enabled!==false);return a.length?a[Math.max(0,Math.round((distance-38)/472))%a.length]:{line1:'',line2:'',image:null};}
