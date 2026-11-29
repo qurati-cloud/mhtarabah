@@ -1,5 +1,5 @@
 import {laneWidth, obstacles, powerups, attractedPlayer} from './simulation.js';
-import {trackFeatures, nextSigns, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
+import {trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
 import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
 
 // Perspective canvas renderer for devices that cannot open a WebGL context.
@@ -342,7 +342,7 @@ export function createCanvasWorld(canvas) {
     }
     for (const distance of nextSigns(run.distance)) {
       const z=distance-run.distance;
-      const opacity=roadSignOpacity(run.distance,distance);
+      const opacity=adSignOpacity(run.distance,distance);
       const {height} = advertisingBoard;
       const centerY = advertisingHeight(run.players,z);
       items.push({z,draw:()=>{
