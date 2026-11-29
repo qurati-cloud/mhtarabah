@@ -17,6 +17,16 @@ service cloud.firestore {
         && (entry.get('country', '') == '' || entry.country.matches('[A-Z]{2}'))
         && (!('registeredAt' in entry) || (entry.registeredAt is timestamp && entry.registeredAt <= request.time));
     }
+    match /accountDeletionRequests/{uid} {
+      allow get: if ownsFamily(uid) || admin();
+      allow list: if admin();
+      allow create: if ownsFamily(uid) && request.auth.token.email != 'quraaty@gmail.com'
+        && request.time.toMillis() - request.auth.token.auth_time * 1000 <= 300000
+        && request.resource.data.keys().hasOnly(['requestedAt','status'])
+        && request.resource.data.requestedAt == request.time
+        && request.resource.data.status == 'pending';
+      allow update, delete: if admin();
+    }
     match /directory/{uid} {
       allow read: if admin() || ownsFamily(uid);
       allow create: if validDirectory(request.resource.data) && (
