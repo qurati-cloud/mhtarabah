@@ -102,13 +102,16 @@ function districtGap(distance) {
   return overTunnel(candidate) ? nextGap(openRoadSign(candidate)) : candidate;
 }
 
+let lastRoadConfig,roadCycle=[];
+function customRoadCycle(){const v=window.mhRunnerRoad;if(!Array.isArray(v?.ads))return null;if(v===lastRoadConfig)return roadCycle;lastRoadConfig=v;const a=v.ads.filter(x=>x.enabled!==false);roadCycle=(v.sequence||[]).map(n=>v.ads[n-1]).filter(x=>x&&x.enabled!==false);if(!roadCycle.length&&a.length){const w=a.map(x=>Math.max(1,Math.min(100,Math.floor(Number(x.weight)||1)))),s=w.map(()=>0),total=w.reduce((a,b)=>a+b,0);for(let j=0;j<total;j++){for(let i=0;i<w.length;i++)s[i]+=w[i];const k=s.indexOf(Math.max(...s));roadCycle.push(a[k]);s[k]-=total;}}return roadCycle;}
 export function roadsidePhrases(distance, phrases) {
+  const custom=customRoadCycle();if(custom){phrases=custom;}
   if (!phrases?.length || overTunnel(distance)) return [];
   const spacing = 296;
   const first = Math.max(0,Math.floor((distance-32)/spacing));
   return [first,first+1].map(index=>({
     at:index%2 ? openRoadSign(51+index*spacing) : districtGap(51+index*spacing),
-    x:roadsideBoard.offset*(index%2?-1:1), text:phrases[index%phrases.length]
+    x:roadsideBoard.offset*(index%2?-1:1), text:custom?[phrases[index%phrases.length].line1,phrases[index%phrases.length].line2].filter(Boolean).join(' '):phrases[index%phrases.length], image:custom?phrases[index%phrases.length].image:null
   })).filter(sign=>roadSignOpacity(distance,sign.at)>0);
 }
 
