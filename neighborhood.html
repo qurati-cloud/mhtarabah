@@ -10,6 +10,7 @@
    <canvas id="town-3d" hidden aria-label="منظور اللاعب داخل الحارة"></canvas>
    <div id="town-aim" hidden aria-hidden="true">+</div>
    <div class="quick-tools" aria-label="أدوات البناء السريعة">
+    <button id="tools-toggle" type="button" aria-expanded="false" aria-controls="town-tools" data-text-key="town:toolsToggle">☰ الأدوات</button>
     <button type="button" data-tool="build" data-text-key="town:build">بناء</button>
     <button type="button" data-tool="remove" data-text-key="town:remove">إزالة</button>
     <button type="button" data-tool="walk" data-text-key="town:walk">مشي</button>
@@ -33,8 +34,8 @@
     <button type="button" id="perspective" data-text-key="town:viewMode">تبديل المنظور</button><button type="button" id="zoom-in" aria-label="تكبير">＋</button><button type="button" id="zoom-out" aria-label="تصغير">−</button>
     <button type="button" id="center" aria-label="العودة إلى الشخصية">◎</button>
    </div>
-  </div>
-  <aside class="tools">
+  <aside class="tools" id="town-tools" hidden>
+   <button id="tools-close" type="button" data-text-key="town:toolsClose">إغلاق الأدوات ×</button>
    <div class="tabs">
     <button type="button" id="missions" aria-pressed="true" data-text-key="town:missions">المهمات</button>
     <button type="button" id="free" aria-pressed="false" data-text-key="town:free">البناء الحر</button>
@@ -98,6 +99,7 @@
    <p id="view-message" role="status" hidden data-text-key="town:mapFallback">عرض الخريطة متاح على هذا الجهاز.</p>
    <p id="status" role="status"></p>
   </aside>
+  </div>
  </section>
  <dialog id="home-room">
   <h2 data-text-key="town:roomTitle">داخل البيت</h2>
