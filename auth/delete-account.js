@@ -18,7 +18,7 @@ try {
      await authApi.getIdToken(user,true);
      await data.setDoc(ref,{requestedAt:data.serverTimestamp(),status:'pending'});
      el('authenticatedRequest').hidden=true;
-     status('لقد سُجّل طلب حذف حسابك بنجاح. ستتم معالجة طلبك تلقائيًا.');
+     status('لقد سُجّل طلب حذف حسابك. ستتم معالجة طلبك تلقائيًا، وقد يأخذ الأمر ساعةً للتنفيذ.');
     }catch{status('تعذّر تسجيل الطلب. تحقّق من كلمة المرور أو أرسل الطلب بالبريد الإلكتروني.');}
     finally{el('confirmPassword').value='';btn.disabled=false;}
    };
