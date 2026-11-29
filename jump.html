@@ -36,10 +36,26 @@ button:disabled{opacity:.5}
 #arcade-stage .arcade-controls{width:100%;left:0;right:0;box-sizing:border-box;flex-wrap:wrap;justify-content:center;padding:0 9px;gap:6px;pointer-events:none}#arcade-stage .arcade-controls button{pointer-events:auto;touch-action:none}#arcade-stage .adventure-pad{width:100%;display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:flex-end;gap:8px;direction:ltr}#arcade-stage .pad-left,#arcade-stage .pad-right{display:flex;gap:6px;align-items:flex-end}#arcade-stage .adventure-pad .control{width:clamp(38px,8vw,65px);height:clamp(42px,8vw,65px);min-width:0;min-height:0;padding:0;font-size:clamp(20px,4vw,30px);border-radius:12px;background:#12394ee8;color:#fff}#arcade-stage .adventure-pad #fire{font-size:clamp(12px,2.5vw,19px)}#arcade-stage #start{margin:auto}#arcade-stage .adventure-pad .control:active{background:#d99936}
 </style>
 <link rel="stylesheet" href="arcade/arcade.css">
-</head>
-<body class="arcade-page">
-<div style="text-align:center;padding:12px 16px"><h1 data-text-key="adventure:title">مغامرات</h1></div>
+<style>
+body.adventure-page main{margin:0 auto!important;padding-top:0!important}
+.adventure-heading{text-align:center;padding:4px 10px 0;margin:0}
+body.adventure-page .adventure-heading h1{font-size:clamp(22px,5vw,30px)!important;line-height:1.25!important;margin:0!important;padding:0!important;min-height:0!important}
+body.adventure-page #character-picker{margin:8px 0 10px!important;gap:10px!important}
+body.adventure-page #character-picker button{font-size:16px!important;min-height:36px!important;padding:7px 20px!important;margin:0!important}
+body.adventure-page #mh-back-row{padding:0 12px!important}
+body.adventure-page #mh-back-row button{min-height:28px!important;line-height:1!important;color:#e9f3ed!important}
+@media(max-width:620px){
+body.adventure-page #mh-brand-header{padding:5px 10px 7px!important;border-radius:0 0 18px 18px!important}
+body.adventure-page #mh-brand-header img{max-height:85px!important;width:auto!important;object-fit:contain!important}
+body.adventure-page #mh-shared-nav{padding:5px 6px!important;gap:5px!important}
+body.adventure-page #mh-shared-nav button{font-size:12px!important;min-height:32px!important;padding:5px 9px!important}
+body.adventure-page #mh-back-row{position:absolute!important;z-index:11;inset-inline-end:4px;top:auto;width:auto!important;align-self:flex-end}
+body.adventure-page .adventure-heading{padding:7px 36px 0}
+}
+</style></head>
+<body class="arcade-page adventure-page">
 <main>
+<div class="adventure-heading"><h1 data-text-key="adventure:title">مغامرات</h1></div>
 
 <div class="controls" id="character-picker" aria-label="اختيار الشخصية"><button type="button" data-character="mohammad" aria-pressed="true">محمد</button><button type="button" data-character="habiba" aria-pressed="false">حبيبة</button></div>
 <section id="arcade-stage" class="arcade-stage">
