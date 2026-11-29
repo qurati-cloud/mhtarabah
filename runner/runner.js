@@ -1,3 +1,4 @@
+import {openShop,outfit,creditRound} from './shop.js';
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
@@ -14,7 +15,7 @@ const blank = {distance: 0, stars: 0};
 let mode = 'solo';
 let avatar = 'mohammad';
 let state = 'menu';
-let run, graphics;
+let run, graphics,roundId;
 const phraseSource = el('runner-road-phrases');
 const readPhrases = () => [...phraseSource.children].map(entry=>entry.textContent.trim()).filter(Boolean);
 new MutationObserver(()=>{
@@ -40,6 +41,7 @@ function syncMenu() {
   showBest();
   if (graphics) {
     run = makeRun(selection());
+  run.players.forEach(p=>p.outfit=outfit(p.avatar));
   run.roadPhrases = readPhrases();
     graphics.reset(run);
     graphics.draw(run, 0);
@@ -101,6 +103,7 @@ connect().then(connection => {
 function saveRecord() {
   if (!run || state === 'menu') return;
   const currentMode = mode;
+  const id=roundId,earned=scores().stars;if(id&&earned)creditRound(id,earned).catch(console.warn);
   const next = maximum(records[currentMode], scores());
   records[currentMode] = next;
   saving = saving.then(async () => {
@@ -148,8 +151,10 @@ function paintHud() {
   });
 }
 function begin() {
+  roundId=crypto.randomUUID();
   if (!graphics) return;
   run = makeRun(selection());
+  run.players.forEach(p=>p.outfit=outfit(p.avatar));
   run.roadPhrases = readPhrases();
   graphics.reset(run);
   lastSave = 0;
@@ -183,6 +188,7 @@ function overlay(finished) {
   (finished ? el('again') : el('resume')).focus({preventScroll: true});
 }
 
+el('shop').onclick=()=>openShop(avatar,syncMenu);
 el('start').onclick = el('again').onclick = begin;
 el('pause').onclick = () => { if (state === 'playing') overlay(false); };
 el('resume').onclick = () => {
