@@ -1,4 +1,4 @@
-import {stageKey,stageGoal,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
+import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
 import {createImmersive} from './immersive.js';
 import {size,levels,pieces,key,water,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
@@ -8,6 +8,7 @@ const canvas=el('town-view'), ctx=canvas.getContext('2d');
 const stageNumber=(()=>{try{return Math.min(normalizeStage(Number(localStorage.getItem('mh-neighborhood-current')||1)),unlockedStage(localStorage));}catch{return 1;}})();
 const saveKey=stageKey(stageNumber);
 const goal=stageGoal(stageNumber),theme=stageTheme(stageNumber);
+const objectives=stageObjectives(stageNumber);
 setTerrainTheme(theme);
 let stageComplete=false;
 const goalText={bridge:'stageBridges',homes:'stageHomes',roads:'stageRoads',trees:'stageTrees',rails:'stageRails'};
@@ -147,23 +148,22 @@ function refresh(){
  refreshStages();
  draw();
 }
-function stageProgress(){
- if(!goal)return mission;
- if(goal.kind==='bridge'){let count=0;for(let z=0;z<size;z++)if([7,8,9].every(x=>surface(board,x,z)===1)&&surface(board,6,z)===0&&surface(board,10,z)===0)count++;return count;}
- if(goal.kind==='homes')return households(board).length;
+function stageProgress(kind){
+ if(kind==='bridge'){let count=0;for(let z=0;z<size;z++)if([7,8,9].every(x=>surface(board,x,z)===1)&&surface(board,6,z)===0&&surface(board,10,z)===0)count++;return count;}
+ if(kind==='homes')return households(board).length;
  // Count usable ground-level roads and exposed rails/trees, not buried pieces.
  return [...board].filter(([id,type])=>{
   const [x,z,y]=id.split(',').map(Number);
   if(y!==height(board,x,z)-1)return false;
-  if(goal.kind==='roads')return type==='road'&&y===0&&!water(x,z);
-  if(goal.kind==='trees')return type==='tree'&&!water(x,z);
+  if(kind==='roads')return type==='road'&&y===0&&!water(x,z);
+  if(kind==='trees')return type==='tree'&&!water(x,z);
   return isRail(type)&&surface(board,x,z)!==null;
  }).length;
 }
 function refreshStages(){
  el('stage-number').textContent=stageNumber+' / '+stageCount;
  el('stage-theme').textContent=copy('theme'+theme);
- el('stage-goal').textContent=goal?copy(goalText[goal.kind])+': '+Math.min(stageProgress(),goal.count)+' / '+goal.count:copy('stageOriginal');
+ el('stage-goal').textContent=goal?objectives.map(o=>copy(goalText[o.kind])+': '+Math.min(stageProgress(o.kind),o.count)+' / '+o.count).join(' | '):copy('stageOriginal');
  el('stage-next').hidden=stageNumber>=stageCount||(!stageComplete&&stageNumber>=unlockedStage(localStorage));
  el('stage-prev').disabled=stageNumber===1;
  el('stage-select').max=unlockedStage(localStorage);
@@ -195,7 +195,7 @@ el('stage-next').onclick=()=>switchStage(stageNumber+1);
 el('stage-go').onclick=()=>switchStage(Number(el('stage-select').value));
 function checkMission(){
  if(mode!=='missions'||island)return false;
- if(goal){if(!stageComplete&&stageProgress()>=goal.count){stageComplete=true;completeStage(localStorage,stageNumber);return true;}return false;}
+ if(goal){if(!stageComplete&&objectives.every(o=>stageProgress(o.kind)>=o.count)){stageComplete=true;completeStage(localStorage,stageNumber);return true;}return false;}
  const won=mission===0&&same(player,dock)&&bridgeReady(board)||
   mission===1&&gardenReady(board)||mission===2&&squareReady(board);
  if(won)mission++;
