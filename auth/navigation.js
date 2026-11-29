@@ -30,6 +30,40 @@ if(!isHome){const row=document.createElement('div');row.id='mh-back-row';row.dir
 style.textContent+=' #mh-back-row{box-sizing:border-box;width:min(920px,100%);margin:0 auto;padding:12px 16px 0;flex-shrink:0;text-align:right} #mh-back-row button{background:none!important;border:0!important;box-shadow:none!important;color:#463426!important;font:bold 24px Tahoma,Arial!important;padding:0 8px!important;min-height:32px!important;width:auto!important;cursor:pointer}';
 nav.id='mh-shared-nav';
 style.textContent+=' #mh-shared-nav{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;flex-shrink:0!important} #mh-shared-nav button{font:bold 15px Tahoma,Arial!important;min-height:42px!important;width:auto!important;margin:0!important;padding:10px 16px!important;border:1px solid #e6ad65!important;border-radius:12px!important;background:#ffdfa9!important;color:#463426!important}';
+
+// Shared compact game layout; deliberately scoped to games only.
+const compactGamePages=new Set(['jump.html','runner.html','runner-online.html','colors.html','neighborhood.html','flight.html','math.html','word-problems.html','submarine.html','games.html']);
+if(compactGamePages.has(location.pathname.split('/').pop())){
+ document.body.classList.add('mh-compact-game');
+ const compact=document.createElement('style');
+ compact.textContent=`
+ body.mh-compact-game > main{margin-top:0!important;margin-bottom:0!important;padding-top:4px!important}
+ body.mh-compact-game h1{font-size:clamp(22px,4vw,30px)!important;line-height:1.25!important;margin:0!important;padding:0!important;min-height:0!important}
+ body.mh-compact-game .runner-heading,body.mh-compact-game .harbor-title,body.mh-compact-game .town-heading{margin:0 0 8px!important;padding:4px 8px!important;gap:8px!important;min-height:0!important}
+ body.mh-compact-game > div:has(> h1){padding:4px 10px!important;margin:0!important;min-height:0!important}
+ body.mh-compact-game #character-picker,body.mh-compact-game #sub-characters{margin:8px 0 10px!important;gap:10px!important}
+ body.mh-compact-game #character-picker button,body.mh-compact-game #sub-characters button{font-size:16px!important;min-height:36px!important;padding:7px 20px!important;margin:0!important}
+ body.mh-compact-game #mh-back-row{padding:0 12px!important;margin:0 auto!important}
+ body.mh-compact-game #mh-back-row button{min-height:28px!important;line-height:1!important;color:inherit!important}
+ @media(max-width:620px){
+ body.mh-compact-game #mh-brand-header{padding:5px 10px 7px!important;border-radius:0 0 18px 18px!important}
+ body.mh-compact-game #mh-brand-header img{max-height:85px!important;width:auto!important;object-fit:contain!important}
+ body.mh-compact-game #mh-shared-nav{padding:5px 6px!important;gap:5px!important}
+ body.mh-compact-game #mh-shared-nav button{font-size:12px!important;min-height:32px!important;padding:5px 9px!important}
+ body.mh-compact-game #mh-back-row{position:relative!important;inset:auto!important;width:100%!important;max-height:28px!important}
+ body.mh-compact-game .quiz-panel{margin-top:0!important;padding-top:12px!important}
+ body.mh-compact-game .quiz-panel .progress{margin:10px 0!important}
+ body.mh-compact-game .quiz-panel #question{margin:12px 0!important}
+ body.mh-compact-game #avatars{gap:8px!important;margin:6px 0!important}
+ body.mh-compact-game #avatars button{padding:5px 9px!important;min-height:36px!important}
+ body.mh-compact-game #avatars .portrait{max-width:72px!important;max-height:72px!important}
+ body.mh-compact-game #lobby.online-panel{margin-top:6px!important;padding-top:8px!important}
+ body.mh-compact-game .adventure-heading{padding:4px 10px!important}
+ }
+ `;
+ document.head.append(compact);
+}
+
 if(location.pathname===login.pathname){document.body.style.flexDirection='column';document.body.style.justifyContent='flex-start';}
 document.querySelectorAll('img').forEach(img=>{if(/mohammad-habiba-logo/i.test(img.getAttribute('src')||'')){img.style.cursor='pointer';img.tabIndex=0;img.setAttribute('role','link');img.onclick=()=>location.href=home.href;img.onkeydown=e=>{if(e.key==='Enter')location.href=home.href}}});
 // Start account setup without delaying cached public text rendering.
