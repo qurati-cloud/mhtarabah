@@ -191,6 +191,7 @@ try {
  }
 
  // Additional fixed labels: never capture changing scores, user information or quiz answers.
+ for(const [id, defaultText] of Object.entries(window.mhPageTextDefaults||{})){const node=document.createElement('span');node.textContent=defaultText;fields.push({node,key:page+':dynamic:'+id});}
  const fixedSelectors='main button,main summary,main .note,main .stat small,main .top strong,main label,main h3,main h4,main legend,main [data-static-text]';
  const additional=[...document.querySelectorAll(fixedSelectors)].filter(node=>
   !node.dataset.textKey && !node.id && !node.closest('#mh-shared-nav,#mh-brand-header,#daily-editor,#question-editor,#users,#content,#choices,#question,#message,#stats,#offers,#messages,#phrases,#editor,#rankEditor,#playerCard,dialog') &&
