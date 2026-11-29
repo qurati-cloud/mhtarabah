@@ -1,14 +1,20 @@
+import {stageKey,stageGoal,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage} from './stages.js';
 import {createImmersive} from './immersive.js';
 import {size,levels,pieces,key,water,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
 const canvas=el('town-view'), ctx=canvas.getContext('2d');
-const saveKey='mh-neighborhood-v1';
+const stageNumber=(()=>{try{return Math.min(normalizeStage(Number(localStorage.getItem('mh-neighborhood-current')||1)),unlockedStage(localStorage));}catch{return 1;}})();
+const saveKey=stageKey(stageNumber);
+const goal=stageGoal(stageNumber);
+let stageComplete=false;
+const goalText={bridge:'جسور مكتملة عبر النهر',homes:'بيوت مأهولة',roads:'قطع طريق حجري',trees:'أشجار',rails:'قطع سكة حديد'};
 let harborReward=false;
 try{harborReward=localStorage.getItem('mh-colors-lantern')==='1';}catch{}
 let saved={};
 try { saved=JSON.parse(localStorage.getItem(saveKey)||'{}')||{}; } catch {}
+stageComplete=saved.stageComplete===true;
 let board=loadBoard(saved.board), mission=Number.isInteger(saved.mission)?Math.min(3,Math.max(0,saved.mission)):0;
 let avatar=saved.avatar==='habiba'?'habiba':'mohammad';
 let player=Array.isArray(saved.player)&&saved.player.length===2&&surface(board,...saved.player)!==null?saved.player:[...start];
@@ -62,7 +68,7 @@ for(const {id,piece:[label]} of islandTreasure){
 }
 function persist(){
  try {
-  localStorage.setItem(saveKey,JSON.stringify({board:[...board],mission,player,avatar,mode,island,islandPosition,found:[...found],unlocked:[...unlocked],rooms,rotations,marks,rewards:[...rewards]}));
+  localStorage.setItem(saveKey,JSON.stringify({board:[...board],stageComplete,mission,player,avatar,mode,island,islandPosition,found:[...found],unlocked:[...unlocked],rooms,rotations,marks,rewards:[...rewards]}));
   el('status').textContent=copy('saved');
  } catch { el('status').textContent=copy('storage'); }
 }
@@ -76,9 +82,8 @@ function syncHomes(){
  if(gardenReady(board))rewards.add('fountain');
 }
 function refresh(){
- immersive?.invalidate();
  const id=missionIds[mission];
- el('mission-card').hidden=mode==='free'||island;
+ el('mission-card').hidden=stageNumber!==1||mode==='free'||island;
  el('village-card').hidden=island;
  for(const id of ['rail-card','course-card','requests-card'])el(id).hidden=island;
  el('rail-status').textContent=copy(tracks.length?'railReady':'railHelp');
@@ -118,13 +123,37 @@ function refresh(){
  for(const id of ['mohammad','habiba'])el(id).setAttribute('aria-pressed',String(id===avatar));
  for(const id of ['missions','free'])el(id).setAttribute('aria-pressed',String(id===mode));
  el('undo').disabled=!undo.length;el('redo').disabled=!redo.length;
+ refreshStages();
  draw();
 }
+function stageProgress(){
+ if(!goal)return mission;
+ if(goal.kind==='bridge'){let count=0;for(let z=0;z<size;z++)if([7,8,9].every(x=>surface(board,x,z)===1)&&surface(board,6,z)===0&&surface(board,10,z)===0)count++;return count;}
+ if(goal.kind==='homes')return households(board).length;
+ return [...board].filter(([id,type])=>goal.kind==='roads'?type==='road':goal.kind==='trees'?type==='tree':isRail(type)).length;
+}
+function refreshStages(){
+ el('stage-number').textContent=stageNumber+' / '+stageCount;
+ el('stage-goal').textContent=goal?goalText[goal.kind]+': '+Math.min(stageProgress(),goal.count)+' / '+goal.count:copy('stageOriginal');
+ el('stage-next').hidden=stageNumber>=stageCount||(!stageComplete&&stageNumber>=unlockedStage(localStorage));
+ el('stage-prev').disabled=stageNumber===1;
+ el('stage-select').max=unlockedStage(localStorage);
+ el('stage-select').value=stageNumber;
+}
+function switchStage(n){
+ if(ride||racing||island||!Number.isInteger(n)||n<1||n>stageCount)return;
+ try{if(!chooseStage(localStorage,n)){el('status').textContent=copy('stageLocked');return;}persist();location.reload();}catch{el('status').textContent=copy('storage');}
+}
+el('stage-prev').onclick=()=>switchStage(stageNumber-1);
+el('stage-next').onclick=()=>switchStage(stageNumber+1);
+el('stage-go').onclick=()=>switchStage(Number(el('stage-select').value));
 function checkMission(){
  if(mode!=='missions'||island)return false;
+ if(goal){if(!stageComplete&&stageProgress()>=goal.count){stageComplete=true;completeStage(localStorage,stageNumber);return true;}return false;}
  const won=mission===0&&same(player,dock)&&bridgeReady(board)||
   mission===1&&gardenReady(board)||mission===2&&squareReady(board);
  if(won)mission++;
+ if(mission===3&&!stageComplete){stageComplete=true;completeStage(localStorage,stageNumber);}
  return won;
 }
 function update(){
@@ -240,6 +269,7 @@ function candidate(cell,faceCell){
  const y=height(board,x,z), roof=board.get(key(x,z,y-1));
  if(tool==='remove')return y?[x,z,y-1]:null;
  if(same([x,z],player))return null;
+ if(stations.some(p=>same(p,[x,z]))&&!isRail(selected))return null;
  if(y>=levels||roof==='tree'||isRail(roof)||selected==='tree'&&water(x,z)||
     isRail(selected)&&water(x,z)&&!y)return null;
  return [x,z,y];
@@ -398,7 +428,7 @@ function draw(){
  ctx.fillStyle='#bdddd0';ctx.fillRect(0,0,width,heightPx);hits=[];
  if(island){drawIsland();return;}
  const people=residentPositions();
- const targets=mode==='missions'?[ [[7,8],[8,8],[9,8]],garden,square,[] ][mission]:[];
+ const targets=stageNumber===1&&mode==='missions'?[ [[7,8],[8,8],[9,8]],garden,square,[] ][mission]:[];
  for(let sum=0;sum<2*size-1;sum++)for(let x=Math.max(0,sum-size+1);x<=Math.min(size-1,sum);x++){
   const z=sum-x, wet=water(x,z), y=height(board,x,z);
   const highlighted=targets.some(cell=>same(cell,[x,z]))||mission>=1&&!pierReady(board)&&pier.some(cell=>same(cell,[x,z]));
@@ -543,7 +573,7 @@ function startImmersive(){
    canCross, hasPier:pierReady(board),residents:[...residentPositions().values()].flat(),point:island?islandPosition:player,ground:island?islandGround:(x,z)=>surface(board,x,z),
    paused:Boolean(document.querySelector('dialog[open]')),
    targets:island?[]:[
-    ...(mode==='missions'?[[[7,8],[8,8],[9,8]],garden,square,[]][mission]:[]),
+    ...(stageNumber===1&&mode==='missions'?[[[7,8],[8,8],[9,8]],garden,square,[]][mission]:[]),
     ...(mission>=1&&!pierReady(board)?pier:[])
    ]
   }),enterCell,(cell,adjacent)=>{
@@ -599,4 +629,4 @@ function frame(time){
 }
 new MutationObserver(refresh).observe(el('town-copy'),{subtree:true,childList:true,characterData:true});
 new ResizeObserver(resize).observe(canvas);
-syncHomes();resize();center();setTool(tool);refresh();startImmersive();requestAnimationFrame(frame);
+syncHomes();if(stageNumber===1&&mission===3){stageComplete=true;completeStage(localStorage,1);}resize();center();setTool(tool);refresh();startImmersive();requestAnimationFrame(frame);
