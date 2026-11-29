@@ -202,13 +202,37 @@ try {
   fields.push({node,key:page+':fixed:'+base+':'+n});
  }
 
+ // Capture additional static UI text without replacing controls or dynamic values.
+ const excluded='#mh-shared-nav,#mh-brand-header,#daily-editor,#question-editor,#users,#content,#choices,#question,#message,#stats,#offers,#messages,#phrases,#editor,#rankEditor,#playerCard,#tasks,#personalTasks,#mhOrder,dialog,script,style,template';
+ const staticNodes=[...document.querySelectorAll('h1,h2,h3,h4,h5,p,summary,legend,label,button,a,option,th,small,[data-static-text]')];
+ const seenStatic=new Map();
+ for(const host of staticNodes){
+  if(host.closest(excluded)||host.closest('[data-text-key]')||fields.some(f=>f.node===host||f.node.contains?.(host)))continue;
+  // Only original literal text nodes; never replace descendants or user data.
+  for(const child of [...host.childNodes]){
+   if(child.nodeType!==3||!/[\u0600-\u06ff]/.test(child.nodeValue||''))continue;
+   const raw=child.nodeValue.trim();if(!raw||raw.length>500)continue;
+   const base=host.tagName+':'+(host.id||raw);
+   const n=(seenStatic.get(base)||0)+1;seenStatic.set(base,n);
+   const proxy=document.createElement('span');proxy.textContent=raw;
+   const leading=child.nodeValue.match(/^\s*/)[0],trailing=child.nodeValue.match(/\s*$/)[0];
+   fields.push({node:proxy,key:page+':ui:'+base+':'+n,apply:value=>{if(child.parentNode===host)child.nodeValue=leading+value+trailing}});
+  }
+ }
+ for(const host of document.querySelectorAll('input[placeholder],textarea[placeholder]')){
+  if(host.closest(excluded))continue;
+  const raw=host.getAttribute('placeholder');if(!/[\u0600-\u06ff]/.test(raw||''))continue;
+  const proxy=document.createElement('span');proxy.textContent=raw;
+  fields.push({node:proxy,key:page+':placeholder:'+(host.id||raw),apply:value=>host.setAttribute('placeholder',value)});
+ }
  for (const field of fields) field.defaultText = field.node.textContent;
 
  function applyTexts(values) {
   window.mhGameTextValues=values;
-  for (const {node, key, defaultText} of fields) {
+  for (const {node, key, defaultText, apply} of fields) {
    const next = typeof values[key] === 'string' ? values[key] : defaultText;
    if(node.textContent !== next) node.textContent = next;
+   if(apply)apply(next);
   }
  }
  let cachedTexts;
@@ -376,7 +400,7 @@ const ai=button('إزالة الخلفية بـ AI',()=>{}),undo=button('ترا�
     });
     window.mhGameTextValues={...(window.mhGameTextValues||{}),...updates};
     if (!isHome) {
-     for (const {key, node} of fields) if (Object.hasOwn(updates, key)) node.textContent = updates[key];
+     for (const {key, node, apply} of fields) if (Object.hasOwn(updates, key)) {node.textContent = updates[key];if(apply)apply(updates[key]);}
     }
     dialog.close();
    } catch (error) {
