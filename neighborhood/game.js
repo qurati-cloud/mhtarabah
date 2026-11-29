@@ -131,7 +131,14 @@ function stageProgress(){
  if(!goal)return mission;
  if(goal.kind==='bridge'){let count=0;for(let z=0;z<size;z++)if([7,8,9].every(x=>surface(board,x,z)===1)&&surface(board,6,z)===0&&surface(board,10,z)===0)count++;return count;}
  if(goal.kind==='homes')return households(board).length;
- return [...board].filter(([id,type])=>goal.kind==='roads'?type==='road':goal.kind==='trees'?type==='tree':isRail(type)).length;
+ // Count usable ground-level roads and exposed rails/trees, not buried pieces.
+ return [...board].filter(([id,type])=>{
+  const [x,z,y]=id.split(',').map(Number);
+  if(y!==height(board,x,z)-1)return false;
+  if(goal.kind==='roads')return type==='road'&&y===0&&!water(x,z);
+  if(goal.kind==='trees')return type==='tree'&&!water(x,z);
+  return isRail(type)&&surface(board,x,z)!==null;
+ }).length;
 }
 function refreshStages(){
  el('stage-number').textContent=stageNumber+' / '+stageCount;
