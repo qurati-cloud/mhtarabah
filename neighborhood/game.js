@@ -154,6 +154,15 @@ function switchStage(n){
  try{if(!chooseStage(localStorage,n)){el('status').textContent=copy('stageLocked');return;}persist();location.reload();}catch{el('status').textContent=copy('storage');}
 }
 const viewport=document.querySelector('.viewport');
+function toggleTools(open){
+ el('town-tools').hidden=!open;
+ el('tools-toggle').setAttribute('aria-expanded',String(open));
+ if(open)immersive?.keys.clear();
+}
+el('tools-toggle').onclick=()=>toggleTools(el('town-tools').hidden);
+el('tools-close').onclick=()=>toggleTools(false);
+palette.addEventListener('click',e=>{if(e.target.closest('[data-piece]'))toggleTools(false);});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('town-tools').hidden)toggleTools(false);});
 el('full-view').onclick=async()=>{
  if(document.fullscreenElement===viewport){await document.exitFullscreen();return;}
  if(viewport.classList.contains('expanded')){viewport.classList.remove('expanded');document.body.classList.remove('town-expanded');return;}
@@ -605,7 +614,7 @@ function startImmersive(){
    board,island,theme,found,rotations,marks:island?{}:marks,markColors, collected:racing?.found,
    ride, selected, rotation, preview:(cell,adjacent)=>tool==='build'?candidate(cell,adjacent):null,
    canCross, hasPier:pierReady(board),residents:[...residentPositions().values()].flat(),point:island?islandPosition:player,ground:island?islandGround:(x,z)=>surface(board,x,z),
-   paused:Boolean(document.querySelector('dialog[open]')),
+   paused:Boolean(document.querySelector('dialog[open]'))||!el('town-tools').hidden,
    targets:island?[]:[
     ...(stageNumber===1&&mode==='missions'?[[[7,8],[8,8],[9,8]],garden,square,[]][mission]:[]),
     ...(mission>=1&&!pierReady(board)?pier:[])
