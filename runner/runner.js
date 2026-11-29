@@ -1,4 +1,4 @@
-import {openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool} from './shop.js';
+import {openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration} from './shop.js';
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
@@ -155,7 +155,7 @@ function paintHud() {
 }
 let toolBusy=false, assisted=false;
 const toolBar=document.createElement('div');toolBar.style.cssText='display:flex;gap:5px;flex-wrap:wrap;justify-content:center';el('hud').append(toolBar);
-function renderTools(){toolBar.replaceChildren();toolBar.hidden=mode!=='solo'||state!=='playing';if(toolBar.hidden)return;for(const t of availableTools(avatar)){if(!t.count)continue;const b=document.createElement('button');b.textContent=t.name+' ('+t.count+')';b.onclick=async()=>{if(toolBusy||state!=='playing'||mode!=='solo')return;const current=run,p=current.players[0];if(p.out||p[t.id]>0)return;toolBusy=true;assisted=true;try{await consumeTool(avatar,t.id);if(run===current&&!p.out)p[t.id]=10;}catch(e){alert(e.message)}finally{toolBusy=false;renderTools()}};toolBar.append(b)}}
+function renderTools(){toolBar.replaceChildren();toolBar.hidden=mode!=='solo'||state!=='playing';if(toolBar.hidden)return;for(const t of availableTools(avatar)){if(!t.count)continue;const b=document.createElement('button');b.textContent=t.name+' ('+t.count+')';b.onclick=async()=>{if(toolBusy||state!=='playing'||mode!=='solo')return;const current=run,p=current.players[0];if(p.out||p[t.id]>0)return;toolBusy=true;assisted=true;try{await consumeTool(avatar,t.id);if(run===current&&!p.out)p[t.id]=toolDuration(t.id);}catch(e){alert(e.message)}finally{toolBusy=false;renderTools()}};toolBar.append(b)}}
 function begin() {
   if(toolBusy)return;assisted=false;roundId=crypto.randomUUID();
   if (!graphics) return;
