@@ -16,7 +16,7 @@ export function mountDeletionAdmin({auth,data,db},user){
    list.replaceChildren();
    for(const row of rows){
     const item=document.createElement('article');
-    for(const value of [row.email,'معرّف الحساب: '+row.uid,'تاريخ الطلب: '+(row.requestedAt?.toDate().toLocaleString('ar')||'غير متاح'),'الحالة: '+(row.status==='pending'?'بانتظار المعالجة':row.status)]){
+    for(const value of [row.email,'معرّف الحساب: '+row.uid,'تاريخ الطلب: '+(row.requestedAt?.toDate().toLocaleString('ar')||'غير متاح'),'الحالة: '+(row.status==='pending'?'بانتظار المعالجة':row.status==='processing'?'جارٍ تجهيز الحذف الآمن':row.status)]){
      const p=document.createElement('p');p.textContent=value;item.append(p);
     }
     list.append(item);
