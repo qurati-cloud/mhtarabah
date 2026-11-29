@@ -209,7 +209,16 @@ function apply({id,before,after,beforeRotation,afterRotation},reverse){
  if(type)board.set(id,type);else board.delete(id);
  const angle=reverse?beforeRotation:afterRotation;
  if(type&&angle)rotations[id]=angle;else delete rotations[id];
- if(surface(board,...player)===null){player=[...start];immersive?.reset();}
+ // Recover to a nearby safe bank if a bridge is removed beneath the player.
+ if(surface(board,...player)===null){
+  const origin=player;
+  const safe=[];
+  for(let x=0;x<size;x++)for(let z=0;z<size;z++){
+   if(surface(board,x,z)!==null&&!water(x,z))safe.push([x,z]);
+  }
+  safe.sort((a,b)=>(Math.abs(a[0]-origin[0])+Math.abs(a[1]-origin[1]))-(Math.abs(b[0]-origin[0])+Math.abs(b[1]-origin[1])));
+  player=safe[0]||[...start];immersive?.reset();
+ }
  route=[];
  syncHomes();
  update();
