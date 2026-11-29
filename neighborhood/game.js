@@ -1,4 +1,4 @@
-import {stageKey,stageGoal,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage} from './stages.js';
+import {stageKey,stageGoal,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
 import {createImmersive} from './immersive.js';
 import {size,levels,pieces,key,water,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid} from './model.js';
 
@@ -7,7 +7,7 @@ const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textConte
 const canvas=el('town-view'), ctx=canvas.getContext('2d');
 const stageNumber=(()=>{try{return Math.min(normalizeStage(Number(localStorage.getItem('mh-neighborhood-current')||1)),unlockedStage(localStorage));}catch{return 1;}})();
 const saveKey=stageKey(stageNumber);
-const goal=stageGoal(stageNumber);
+const goal=stageGoal(stageNumber),theme=stageTheme(stageNumber);
 let stageComplete=false;
 const goalText={bridge:'stageBridges',homes:'stageHomes',roads:'stageRoads',trees:'stageTrees',rails:'stageRails'};
 let harborReward=false;
@@ -134,6 +134,7 @@ function stageProgress(){
 }
 function refreshStages(){
  el('stage-number').textContent=stageNumber+' / '+stageCount;
+ el('stage-theme').textContent=copy('theme'+theme);
  el('stage-goal').textContent=goal?copy(goalText[goal.kind])+': '+Math.min(stageProgress(),goal.count)+' / '+goal.count:copy('stageOriginal');
  el('stage-next').hidden=stageNumber>=stageCount||(!stageComplete&&stageNumber>=unlockedStage(localStorage));
  el('stage-prev').disabled=stageNumber===1;
@@ -440,7 +441,7 @@ function draw(){
  for(let sum=0;sum<2*size-1;sum++)for(let x=Math.max(0,sum-size+1);x<=Math.min(size-1,sum);x++){
   const z=sum-x, wet=water(x,z), y=height(board,x,z);
   const highlighted=targets.some(cell=>same(cell,[x,z]))||mission>=1&&!pierReady(board)&&pier.some(cell=>same(cell,[x,z]));
-  const ground=wet?((x+z)%2?'#58aab9':'#64b4c0'):x>=10&&z>=6&&z<=9?'#d9bf8b':(x+z)%2?'#a6bf82':'#afc78b';
+  const ground=wet?((x+z)%2?'#58aab9':'#64b4c0'):x>=10&&z>=6&&z<=9?'#d9bf8b':groundColor(theme,x,z);
   poly(tile(x,z,0),ground,'#ffffff28');
   if(!y&&highlighted)poly(tile(x,z,0),'#ffe0887c','#f8d56b');
   const decor=scenery.get(x+','+z);
@@ -577,7 +578,7 @@ function setPerspective(enabled){
 function startImmersive(){
  try {
   immersive=createImmersive(el('town-3d'),()=>({
-   board,island,found,rotations,marks:island?{}:marks,markColors, collected:racing?.found,
+   board,island,theme,found,rotations,marks:island?{}:marks,markColors, collected:racing?.found,
    ride, selected, rotation, preview:(cell,adjacent)=>tool==='build'?candidate(cell,adjacent):null,
    canCross, hasPier:pierReady(board),residents:[...residentPositions().values()].flat(),point:island?islandPosition:player,ground:island?islandGround:(x,z)=>surface(board,x,z),
    paused:Boolean(document.querySelector('dialog[open]')),
