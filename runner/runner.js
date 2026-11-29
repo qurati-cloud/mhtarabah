@@ -1,4 +1,4 @@
-import {openShop,outfit,creditRound,vehicle,vehicleColor} from './shop.js';
+import {openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool} from './shop.js';
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
@@ -106,6 +106,7 @@ function saveRecord() {
   if (!run || state === 'menu') return;
   const currentMode = mode;
   const id=roundId,earned=scores().stars;if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},e=>{walletError=true;console.warn(e);});
+  if(assisted)return;
   const next = maximum(records[currentMode], scores());
   records[currentMode] = next;
   saving = saving.then(async () => {
@@ -152,8 +153,11 @@ function paintHud() {
     }
   });
 }
+let toolBusy=false, assisted=false;
+const toolBar=document.createElement('div');toolBar.style.cssText='display:flex;gap:5px;flex-wrap:wrap;justify-content:center';el('hud').append(toolBar);
+function renderTools(){toolBar.replaceChildren();toolBar.hidden=mode!=='solo'||state!=='playing';if(toolBar.hidden)return;for(const t of availableTools(avatar)){if(!t.count)continue;const b=document.createElement('button');b.textContent=t.name+' ('+t.count+')';b.onclick=async()=>{if(toolBusy||state!=='playing'||mode!=='solo')return;const current=run,p=current.players[0];if(p.out||p[t.id]>0)return;toolBusy=true;assisted=true;try{await consumeTool(avatar,t.id);if(run===current&&!p.out)p[t.id]=10;}catch(e){alert(e.message)}finally{toolBusy=false;renderTools()}};toolBar.append(b)}}
 function begin() {
-  roundId=crypto.randomUUID();
+  if(toolBusy)return;assisted=false;roundId=crypto.randomUUID();
   if (!graphics) return;
   run = makeRun(selection());
   run.players.forEach(p=>{p.outfit=outfit(p.avatar);p.vehicle=vehicle(p.avatar);p.vehicleColor=vehicleColor(p.avatar)});
@@ -170,12 +174,12 @@ function begin() {
   el('p2Hud').hidden = mode !== 'duo';
   el('pad2').hidden = mode !== 'duo';
   el('touchControls').hidden = !isTouch;
-  paintHud();
+  paintHud();renderTools();
   if (isTouch) track.scrollIntoView({block:'nearest'});
   el('pause').focus({preventScroll: true});
 }
 function overlay(finished) {
-  state = finished ? 'finished' : 'paused';
+  state = finished ? 'finished' : 'paused';renderTools();
   saveRecord();
   el('overlay').hidden = false;
   el('touchControls').hidden = true;
@@ -195,7 +199,7 @@ el('shop').onclick=async()=>{await walletSaving;if(walletError)alert('تعذّر
 el('start').onclick = el('again').onclick = begin;
 el('pause').onclick = () => { if (state === 'playing') overlay(false); };
 el('resume').onclick = () => {
-  state = 'playing';
+  state = 'playing';renderTools();
   last = 0;
   el('overlay').hidden = true;
   el('touchControls').hidden = !isTouch;
@@ -203,7 +207,7 @@ el('resume').onclick = () => {
 };
 el('change').onclick = () => {
   saveRecord();
-  state = 'menu';
+  if(toolBusy)return;state = 'menu';renderTools();
   el('overlay').hidden = el('hud').hidden = el('touchControls').hidden = true;
   el('menu').hidden = false;
   syncMenu();
