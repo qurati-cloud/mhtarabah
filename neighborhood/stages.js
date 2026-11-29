@@ -6,6 +6,8 @@ export function readStage(storage,n){try{return JSON.parse(storage.getItem(stage
 export function unlockedStage(storage){try{return normalizeStage(Number(storage.getItem('mh-neighborhood-unlocked')||1));}catch{return 1;}}
 export function completeStage(storage,n){const next=Math.min(stageCount,normalizeStage(n)+1);storage.setItem('mh-neighborhood-unlocked',String(Math.max(unlockedStage(storage),next)));return next;}
 export function chooseStage(storage,n){n=normalizeStage(n);if(n>unlockedStage(storage))return false;storage.setItem('mh-neighborhood-current',String(n));return true;}
-export const stageThemes=['الحارة','الحديقة','المرفأ','القرية','المدينة'];
-// Progressively demanding construction objectives, not just renamed copies.
-export function stageGoal(n){n=normalizeStage(n);if(n===1)return null;const step=n-2;return {kind:['bridge','homes','roads','trees','rails'][step%5],count:Math.min(12,1+Math.floor(step/5)),theme:stageThemes[step%5]};}
+export const stageThemes=['الحارة','الغابة','الصحراء','الساحل','الثلج','المدينة'];
+export function stageTheme(n){return n===1?0:Math.floor((normalizeStage(n)-2)/5)%stageThemes.length;}
+export function stageGoal(n){n=normalizeStage(n);if(n===1)return null;const step=n-2,tier=Math.floor(step/5),kind=['bridge','homes','roads','trees','rails'][step%5];const count=kind==='bridge'?1+Math.floor(tier/10)%12:kind==='homes'?1+tier%24:5+tier%80;return {kind,count,theme:stageThemes[stageTheme(n)]};}
+export function groundColor(theme,x,z){const palettes=[['#9caf77','#aabe85'],['#658b59','#729c60'],['#d4b47b','#e4c48b'],['#d5c299','#e4d5b3'],['#d9e7e9','#eef5f6'],['#919e9b','#a7b2ac']];const colors=palettes[theme]||palettes[0];return colors[(x+z)%2];}
+export const skies=['#a9d5d6','#a9c9d0','#ead2a6','#a7dceb','#c9dcea','#b6cddd'];
