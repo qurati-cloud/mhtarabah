@@ -158,7 +158,8 @@ export function createImmersive(canvas, state, enterCell, useCell){
    const floor=data.ground(Math.floor(x),Math.floor(z));
    if(target>y+.19){
     if(floor===null||target-floor>1||target-floor<0)return;
-    y=target;vy=0;
+    // Step onto a one-block ledge only when the player's center crosses it.
+    if(Math.floor(nx)===cell[0]&&Math.floor(nz)===cell[1]){y=target;vy=0;}
    }
   x=nx;z=nz;
  }
