@@ -21,6 +21,8 @@ const readPhrases = () => [...phraseSource.children].map(entry=>entry.textConten
 new MutationObserver(()=>{
   if (run) run.roadPhrases = readPhrases();
 }).observe(phraseSource,{subtree:true,childList:true,characterData:true});
+let walletSaving=Promise.resolve(),walletError=false;
+let lastWallet=0;
 let last = 0, lastSave = 0, saving = Promise.resolve();
 let records = {};
 const globalRecords = {};
@@ -103,7 +105,7 @@ connect().then(connection => {
 function saveRecord() {
   if (!run || state === 'menu') return;
   const currentMode = mode;
-  const id=roundId,earned=scores().stars;if(id&&earned)creditRound(id,earned).catch(console.warn);
+  const id=roundId,earned=scores().stars;if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},e=>{walletError=true;console.warn(e);});
   const next = maximum(records[currentMode], scores());
   records[currentMode] = next;
   saving = saving.then(async () => {
@@ -158,6 +160,7 @@ function begin() {
   run.roadPhrases = readPhrases();
   graphics.reset(run);
   lastSave = 0;
+  lastWallet=0;
   last = 0;
   state = 'playing';
   el('menu').hidden = true;
@@ -188,7 +191,7 @@ function overlay(finished) {
   (finished ? el('again') : el('resume')).focus({preventScroll: true});
 }
 
-el('shop').onclick=()=>openShop(avatar,syncMenu);
+el('shop').onclick=async()=>{await walletSaving;if(walletError)alert('تعذّر حفظ بعض النجوم. تحقق من الاتصال.');openShop(avatar,syncMenu);};
 el('start').onclick = el('again').onclick = begin;
 el('pause').onclick = () => { if (state === 'playing') overlay(false); };
 el('resume').onclick = () => {
@@ -270,6 +273,7 @@ function frame(time) {
     }
     graphics.draw(run, run.time);
     paintHud();
+    if(run.time-lastWallet>=5){lastWallet=run.time;const id=roundId,earned=scores().stars;if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},()=>{walletError=true});}
     if (run.players.every(player => player.out)) overlay(true);
     else if (run.time - lastSave > 20) {
       lastSave = run.time;
