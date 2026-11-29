@@ -8,7 +8,7 @@ export function createCanvasWorld(canvas) {
   if (!ctx) throw new Error('Canvas 2D unavailable');
   let width, height, horizon, focal, sky, cameraX = 0;
   let lift = 0;
-  let adImage=null,adSource=null;
+  let adImage=null,adSource=null;const roadImages=new Map();
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
@@ -255,7 +255,7 @@ export function createCanvasWorld(canvas) {
       signFaces.push({z,draw:()=>{
         ctx.save();
         ctx.globalAlpha=opacity;
-        panel(sign.text,sign.x,centerY,z-.11,width,height,true);
+        panel(sign.text,sign.x,centerY,z-.11,width,height,true);if(sign.image){if(!roadImages.has(sign.image)){if(roadImages.size>=32)roadImages.delete(roadImages.keys().next().value);const img=new Image();img.src=sign.image;roadImages.set(sign.image,img);}const img=roadImages.get(sign.image);if(img.complete&&img.naturalWidth){const [px,py,s]=project(sign.x,centerY,z-.11);const k=Math.min(width*s/img.naturalWidth,height*s/img.naturalHeight);ctx.fillStyle='#173f48';ctx.fillRect(px-width*s/2,py-height*s/2,width*s,height*s);ctx.drawImage(img,px-img.naturalWidth*k/2,py-img.naturalHeight*k/2,img.naturalWidth*k,img.naturalHeight*k);}}
         ctx.restore();
       }});
     }
