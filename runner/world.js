@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { laneWidth, obstacles, powerups, attractedPlayer } from './simulation.js';
-import {trackFeatures, nextSigns, roadSignOpacity, adLines, railwayScene} from './track.js';
+import {trackFeatures, nextSigns, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
 
 import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
 
@@ -268,7 +268,7 @@ function billboardMaterial() {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  let previous;map.userData.refresh=()=>{const ad=window.mhRunnerAd;const key=JSON.stringify(ad||null);if(key===previous)return;previous=key;paint(ad);map.needsUpdate=true;if(ad?.image){const img=new Image();img.onload=()=>{if(previous!==key)return;ctx.fillStyle='#122b48';ctx.fillRect(0,0,1024,256);const scale=Math.min(1000/img.width,232/img.height);ctx.drawImage(img,512-img.width*scale/2,128-img.height*scale/2,img.width*scale,img.height*scale);map.needsUpdate=true};img.src=ad.image;}};
+  let previous;map.userData.refresh=distance=>{const ad=adForDistance(distance);const key=JSON.stringify(ad||null);if(key===previous)return;previous=key;paint(ad);map.needsUpdate=true;if(ad?.image){const img=new Image();img.onload=()=>{if(previous!==key)return;ctx.fillStyle='#122b48';ctx.fillRect(0,0,1024,256);const scale=Math.min(1000/img.width,232/img.height);ctx.drawImage(img,512-img.width*scale/2,128-img.height*scale/2,img.width*scale,img.height*scale);map.needsUpdate=true};img.src=ad.image;}};
   return new THREE.MeshBasicMaterial({map,fog:false,depthTest:false,depthWrite:false});
 }
 function fadeSign(group, opacity) {
@@ -395,9 +395,9 @@ export function createWorld(canvas, context) {
   const rail = railway();
   scene.add(rail.track,rail.station,rail.train);
   const features = new Map();
-  const face = billboardMaterial();
+  
   const signs = Array.from({length:2},()=>{
-    const group = makeBillboard(face);
+    const group = makeBillboard(billboardMaterial());
     scene.add(group);
     return group;
   });
@@ -470,7 +470,7 @@ export function createWorld(canvas, context) {
       sign.visible = ads[i] !== undefined;
       if (sign.visible) {
         fadeSign(sign,roadSignOpacity(run.distance,ads[i]));
-        face.map.userData.refresh();
+        sign.userData.board.material.map.userData.refresh(ads[i]);
         const distance = ads[i]-run.distance;
         const centerY = advertisingHeight(run.players,distance);
         sign.position.z = -distance;
