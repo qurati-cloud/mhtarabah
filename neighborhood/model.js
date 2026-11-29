@@ -35,6 +35,11 @@ export function loadBoard(raw){
   const coords=id.split(',').map(Number);
   if(coords.length===3&&valid(...coords)&&key(...coords)===id)board.set(id,type);
  }
+ // Drop unsupported saved blocks so invisible gaps cannot corrupt building or demolition.
+ for(const id of board.keys()){
+  const [x,z,y]=id.split(',').map(Number);
+  for(let level=0;level<y;level++)if(!board.has(key(x,z,level))){board.delete(id);break;}
+ }
  return board;
 }
 export function height(board,x,z){
