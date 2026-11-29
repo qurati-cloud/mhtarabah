@@ -1,5 +1,5 @@
 import {laneWidth, obstacles, powerups, attractedPlayer} from './simulation.js';
-import {trackFeatures, nextSigns, roadSignOpacity, adLines, railwayScene} from './track.js';
+import {trackFeatures, nextSigns, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
 import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
 
 // Perspective canvas renderer for devices that cannot open a WebGL context.
@@ -360,9 +360,9 @@ export function createCanvasWorld(canvas) {
         ctx.textAlign='center';ctx.textBaseline='middle';
         ctx.direction='ltr';
         ctx.font='bold '+Math.max(5,.79*s)+'px sans-serif';
-        ctx.fillStyle='#fff8e7';ctx.fillText(window.mhRunnerAd?.line1??adLines[0],x,y-.46*s,9.7*s);
-        ctx.fillStyle='#ffd37e';ctx.fillText(window.mhRunnerAd?.line2??adLines[1],x,y+.5*s,9.7*s);
-        const src=window.mhRunnerAd?.image||null;if(src!==adSource){adSource=src;adImage=src?new Image():null;if(adImage)adImage.src=src;}if(adImage?.complete&&adImage.naturalWidth){ctx.fillStyle='#122b48';ctx.fillRect(x-4.9*s,y-1.15*s,9.8*s,2.3*s);const k=Math.min(9.8*s/adImage.naturalWidth,2.3*s/adImage.naturalHeight);ctx.drawImage(adImage,x-adImage.naturalWidth*k/2,y-adImage.naturalHeight*k/2,adImage.naturalWidth*k,adImage.naturalHeight*k);}
+        ctx.fillStyle='#fff8e7';ctx.fillText(adForDistance(distance)?.line1??adLines[0],x,y-.46*s,9.7*s);
+        ctx.fillStyle='#ffd37e';ctx.fillText(adForDistance(distance)?.line2??adLines[1],x,y+.5*s,9.7*s);
+        const src=adForDistance(distance)?.image||null;if(src!==adSource){adSource=src;adImage=src?new Image():null;if(adImage)adImage.src=src;}if(adImage?.complete&&adImage.naturalWidth){ctx.fillStyle='#122b48';ctx.fillRect(x-4.9*s,y-1.15*s,9.8*s,2.3*s);const k=Math.min(9.8*s/adImage.naturalWidth,2.3*s/adImage.naturalHeight);ctx.drawImage(adImage,x-adImage.naturalWidth*k/2,y-adImage.naturalHeight*k/2,adImage.naturalWidth*k,adImage.naturalHeight*k);}
         ctx.restore();
       }});
     }
