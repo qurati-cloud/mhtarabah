@@ -1,0 +1,31 @@
+name: Process account deletion requests
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mh-account-deletion
+  cancel-in-progress: false
+jobs:
+  deletion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check worker syntax
+        run: node --check release/deletion-worker.mjs
+      - name: Install pinned Firebase Admin SDK
+        run: npm install --prefix release --ignore-scripts --no-audit --no-fund --no-save firebase-admin@13.4.0
+      - name: Process verified requests
+        env:
+          FIREBASE_DELETION_CREDENTIAL: ${{ secrets.FIREBASE_DELETION_CREDENTIAL }}
+        run: |
+          if [ -z "$FIREBASE_DELETION_CREDENTIAL" ]; then
+            echo "Worker not activated: configure the repository secret."
+            exit 0
+          fi
+          node release/deletion-worker.mjs
