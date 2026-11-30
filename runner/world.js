@@ -593,6 +593,7 @@ export function createWorld(canvas, context) {
       }
       const {group} = renderObjects.get(object);
       group.position.set(object.lane * laneWidth, object.y || 0, run.distance - object.distance);
+      if(object.kind==='star')group.scale.setScalar(object.value===10?1.65:object.value===2?1.2:1);
       if (object.kind === 'star' || Object.hasOwn(powerups, object.kind)) {
         const target = attractedPlayer(run, object);
         if (target) {
