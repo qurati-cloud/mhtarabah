@@ -1,5 +1,6 @@
 import {creditRound,queueRound,outfit,vehicle,vehicleColor,outfitStyle,shoeColor,shoeStyle} from './shop.js';
 window.mhGameTextDefaults={"online1":"تحدي الفريق","online2":"تحدي المنافس","online3":"اجمعا النجوم وحققا رقمًا مشتركًا.","online4":"يفوز من يصمد مدة أطول.","online5":"اختر ملف الطفل أولًا لحفظ إحصاءات التجربة.","online6":"إحصاءات تجريبية على هذا الجهاز، غير معتمدة للتصنيف العام.","online7":"اختر منافسًا للعب.","online8":"بانتظار منافس...","online9":"غادر المنافس.","online10":"انقطع الاتصال أو توقفت اللعبة. ابدأ جولة جديدة.","online11":"انتهت الجولة بعد انقطاع المنافس، دون احتساب نتيجة.","online12":"فزت بالسباق!","online13":"فاز المنافس!","online14":"تعادل اللاعبان!","online15":"خرجت من السباق، بانتظار نتيجة المنافس.","online16":"السباق جارٍ","online17":"ينبغي تسجيل الدخول بحساب موثق للعب عبر الإنترنت.","online18":"أنا!","online19":"لاعب ينتظر · ","online20":"المنافس: ","online21":"استعد: ","online22":"حُفظت المستويات.","online23":"حُفظت العبارات.","online24":"أدخل عبارة صحيحة.","online25":"الحد الأقصى ٤٠ عبارة.","online26":"صلاحيات قاعدة البيانات غير مفعّلة. ينبغي نشر قواعد Realtime Database الجديدة في Firebase.","online27":"تعذّر الاتصال أو تنفيذ الطلب: ","online28":"خطأ في الاتصال","online29":"عدد المباريات: {matches} | المباريات الرابحة: {wins} | نسبة الفوز: {rate}٪","online30":"أعلى نتيجة للفريق: {distance} · ★ {stars}","online31":"أنت: {distance} م · ★ {stars} | المنافس: {peerDistance} م · ★ {peerStars}","online32":"نتيجة الفريق: {distance} م · ★ {stars}"};
+Object.assign(window.mhGameTextDefaults,{"online33":"تعذّر حفظ النجوم","online34":"تعذّر حفظ بعض النجوم في الكاراج.","online35":"أوقف ولي الأمر التحديات عبر الإنترنت.","online36":"ينبغي أن يبدأ المستوى الأول بصفر، وأن تزيد الحدود تدريجيًا.","online37":"اسم المستوى","online38":"عدد الانتصارات","online39":"اللون"});
 function gameText(id){return window.mhGameTextValues?.[location.pathname.split('/').pop()+':message:'+id] ?? window.mhGameTextDefaults[id];}
 function formatGameText(template,values){return template.replace(/\{([a-zA-Z]+)\}/g,(match,key)=>Object.hasOwn(values,key)?String(values[key]):match);}
 import {defaultRanks,rankFor,summarize,teamScore} from '../challenge/ranks.js';
@@ -48,11 +49,11 @@ function saveOutcome(result,p,other){
 }
 function renderRanks(){
  const rows=el('rankRows');rows.replaceChildren();
- for(const r of ranks){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';for(const [type,value,label] of [['text',r.label,'اسم المستوى'],['number',r.min,'عدد الانتصارات'],['color',r.color,'اللون']]){const i=document.createElement('input');i.type=type;i.value=value;i.setAttribute('aria-label',label);if(type==='number'){i.min=0;i.max=1000000;i.step=1;}if(type==='text')i.maxLength=40;row.append(i);}rows.append(row);}
+ for(const r of ranks){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';for(const [type,value,label] of [['text',r.label,gameText("online37")],['number',r.min,gameText("online38")],['color',r.color,gameText("online39")]]){const i=document.createElement('input');i.type=type;i.value=value;i.setAttribute('aria-label',label);if(type==='number'){i.min=0;i.max=1000000;i.step=1;}if(type==='text')i.maxLength=40;row.append(i);}rows.append(row);}
 }
 el('saveRanks').onclick=async()=>{
  const next=[...el('rankRows').children].map((row,i)=>{const [label,min,color]=row.querySelectorAll('input');return {label:label.value.trim(),min:Number(min.value),color:color.value,icon:defaultRanks[i].icon};});
- if(next.length!==7||next[0].min!==0||next.some((r,i)=>!r.label||!Number.isInteger(r.min)||r.min<0||r.min>1000000||(i>0&&r.min<=next[i-1].min))){status('ينبغي أن يبدأ المستوى الأول بصفر، وأن تزيد الحدود تدريجيًا.');return;}
+ if(next.length!==7||next[0].min!==0||next.some((r,i)=>!r.label||!Number.isInteger(r.min)||r.min<0||r.min>1000000||(i>0&&r.min<=next[i-1].min))){status(gameText("online36"));return;}
  try{await api.set(path('challengeRanks'),Object.fromEntries(next.map((r,i)=>[String(i),r])));status(gameText("online22"));}catch(e){notice(e);}
 };
 const now=()=>Date.now()+offset;
@@ -123,7 +124,7 @@ function start(seed){
 const starKey=o=>[Math.round(o.distance*1000),o.lane,Math.round(o.y*1000)].join(':');
 function tick(){
  if(!playing||!room)return;
- if(!settingsFor(user.uid).allowed){leave().then(()=>{el('lobby').hidden=true;status('أوقف ولي الأمر التحديات عبر الإنترنت.');});return;}
+ if(!settingsFor(user.uid).allowed){leave().then(()=>{el('lobby').hidden=true;status(gameText("online35"));});return;}
  const me=slot==='host'?0:1,other=1-me,p=run.players[me];
  const elapsed=Math.max(0,(now()-epoch)/1000);
  if(now()<epoch){el('onlineHud').textContent=gameText("online21")+Math.ceil((epoch-now())/1000);graphics.draw(run,0);frameId=requestAnimationFrame(tick);return;}
@@ -131,13 +132,13 @@ function tick(){
  const remoteStars=new Set(matchMode==='team'&&typeof peer?.collected==='string'?peer.collected.split(','):[]);for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;
  while(clock+1/90<=elapsed){step(run,1/90);clock+=1/90;for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;}
  if(p.stars>walletQueued){queueRound('online:'+room+':'+slot,p.stars);walletQueued=p.stars;}
- if(p.stars>walletStars&&!walletPending&&walletFailures<3&&(now()-walletLast>=2000||p.out&&walletFailures===0)){const id='online:'+room+':'+slot,earned=p.stars;walletLast=now();walletPending=true;creditRound(id,earned).then(()=>{walletStars=earned;walletFailures=0;}).catch(e=>{walletFailures++;console.warn(e);status('تعذّر حفظ النجوم');}).finally(()=>{walletPending=false;});}
+ if(p.stars>walletStars&&!walletPending&&walletFailures<3&&(now()-walletLast>=2000||p.out&&walletFailures===0)){const id='online:'+room+':'+slot,earned=p.stars;walletLast=now();walletPending=true;creditRound(id,earned).then(()=>{walletStars=earned;walletFailures=0;}).catch(e=>{walletFailures++;console.warn(e);status(gameText("online33"));}).finally(()=>{walletPending=false;});}
  const snapshot={x:p.x,y:p.y,slide:p.slide,glide:p.glide,out:p.out,stars:p.stars,distance:p.distance,at:api.serverTimestamp()};
  if(!reportedOut&&now()-lastSent>=200||p.out&&!reportedOut){lastSent=now();if(p.out)reportedOut=true;const isFinal=p.out;api.set(path('races/'+room+'/state/'+slot),{...snapshot,vehicle:p.vehicle||'none',outfit:p.outfit||'',paint:p.vehicleColor||'',style:p.outfitStyle||'default',shoe:p.shoeColor||'#30343b',shoeStyle:p.shoeStyle||'shoe_original',collected:run.objects.filter(o=>o.kind==='star'&&(o.taken&(1<<me))).map(starKey).join(',').slice(0,4096)}).catch(()=>api.set(path('races/'+room+'/state/'+slot),snapshot)).then(()=>{if(isFinal)ownFinal=true;}).catch(e=>{if(isFinal)reportedOut=false;notice(e);});}
  const ghost=run.players[other];
  if(peer){const original={...ghost};Object.assign(ghost,peer,{avatar:original.avatar,shield:0,support:null,vehicle:peer.vehicle||'none',outfit:peer.outfit||null,outfitStyle:peer.style||'default',vehicleColor:peer.paint||null,shoeColor:peer.shoe||'#30343b',shoeStyle:peer.shoeStyle||'shoe_original'});graphics.draw(run,run.time);Object.assign(ghost,original);}else graphics.draw(run,run.time);
  el('onlineHud').textContent=formatGameText(gameText("online31"),{distance:Math.floor(p.distance),stars:p.stars,peerDistance:Math.floor(peer?.distance||0),peerStars:peer?.stars||0});
- if(p.out&&peer?.out&&ownFinal&&!walletPending&&(walletStars>=p.stars||walletFailures>=3)){finished=true;playing=false;const a=p.distance,b=peer.distance||0;const result=a>b?'win':a<b?'loss':'draw';if(peerLeft){status(gameText("online11"));return;}saveOutcome(result,p,peer);if(matchMode==='team'){const score=teamScore(p,peer);status(formatGameText(gameText("online32"),{distance:Math.floor(score.distance),stars:score.stars}));}else status(result==='win'?gameText("online12"):result==='loss'?gameText("online13"):gameText("online14"));if(walletStars<p.stars){const warning=document.createElement('p');warning.textContent='تعذّر حفظ بعض النجوم في الكاراج.';el('messages').append(warning);}return;}
+ if(p.out&&peer?.out&&ownFinal&&!walletPending&&(walletStars>=p.stars||walletFailures>=3)){finished=true;playing=false;const a=p.distance,b=peer.distance||0;const result=a>b?'win':a<b?'loss':'draw';if(peerLeft){status(gameText("online11"));return;}saveOutcome(result,p,peer);if(matchMode==='team'){const score=teamScore(p,peer);status(formatGameText(gameText("online32"),{distance:Math.floor(score.distance),stars:score.stars}));}else status(result==='win'?gameText("online12"):result==='loss'?gameText("online13"):gameText("online14"));if(walletStars<p.stars){const warning=document.createElement('p');warning.textContent=gameText("online34");el('messages').append(warning);}return;}
  status(p.out?gameText("online15"):gameText("online16"));
  frameId=requestAnimationFrame(tick);
 }
@@ -175,14 +176,14 @@ try{
  else{
  api=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js');db=api.getDatabase(conn.auth.app,firebaseConfig.databaseURL);
  let supervisionReady=false;
- try{await watchSettings(conn,v=>{if(!v.chat){el('messages').replaceChildren();el('phrases').replaceChildren();}else renderPhrases();if(!supervisionReady)return;if(!v.allowed){if(room)leave().finally(()=>{el('lobby').hidden=true;status('أوقف ولي الأمر التحديات عبر الإنترنت.');});else{el('lobby').hidden=true;status('أوقف ولي الأمر التحديات عبر الإنترنت.');}}else if(!room){el('lobby').hidden=false;status(gameText("online7"));}},()=>status('تعذّرت مزامنة الإشراف الأبوي.'));}catch(e){console.warn('Supervision rules not deployed or unavailable',e);}
+ try{await watchSettings(conn,v=>{if(!v.chat){el('messages').replaceChildren();el('phrases').replaceChildren();}else renderPhrases();if(!supervisionReady)return;if(!v.allowed){if(room)leave().finally(()=>{el('lobby').hidden=true;status(gameText("online35"));});else{el('lobby').hidden=true;status(gameText("online35"));}}else if(!room){el('lobby').hidden=false;status(gameText("online7"));}},()=>status('تعذّرت مزامنة الإشراف الأبوي.'));}catch(e){console.warn('Supervision rules not deployed or unavailable',e);}
  api.onValue(path('.info/serverTimeOffset'),s=>offset=s.val()||0);
  await loadStats(conn);
  api.onValue(path('challengeRanks'),s=>{const value=s.val();const list=value?Object.values(value):defaultRanks; ranks=list.length===7&&list[0].min===0&&list.every((r,i)=>r.label&&Number.isInteger(r.min)&&(!i||r.min>list[i-1].min))?list:defaultRanks;refreshCard();if(!el('rankEditor').hidden)renderRanks();},notice);
  api.onValue(path('racePhrases'),s=>{phrases=s.val()||{};renderPhrases();if(!el('editor').hidden)editRows();},notice);
  api.onValue(api.query(path('raceLobby'),api.orderByChild('created'),api.startAt(now()-120000),api.limitToLast(30)),s=>{el('offers').replaceChildren();s.forEach(c=>{if(c.key===room||c.val().created<now()-120000)return;const row=document.createElement('div');row.append(document.createTextNode(gameText("online19")+modeName(c.val().mode)),button(gameText("online18"),()=>{finished=false;join(c.key);}));el('offers').append(row);});},notice);
  supervisionReady=true;
- el('lobby').hidden=!settingsFor(user.uid).allowed;status(settingsFor(user.uid).allowed?gameText("online7"):'أوقف ولي الأمر التحديات عبر الإنترنت.');
+ el('lobby').hidden=!settingsFor(user.uid).allowed;status(settingsFor(user.uid).allowed?gameText("online7"):gameText("online35"));
  if(user.email==='quraaty@gmail.com'){el('editor').hidden=false;el('rankEditor').hidden=false;renderRanks();editRows();const snap=await api.get(path('racePhrases'));if(!snap.exists()){const initial={};defaults.forEach((text,order)=>initial['p'+order]={text,order,enabled:true});await api.set(path('racePhrases'),initial);}}
  }
 }catch(e){notice(e);}
