@@ -161,7 +161,7 @@ async function begin() {
   if(!await initGraphics())return;assisted=false;roundId=crypto.randomUUID();
   if (!graphics) return;
   run = makeRun(selection());
-  run.players.forEach(p=>{p.outfit=outfit(p.avatar);p.outfitStyle=outfitStyle(p.avatar);p.vehicle=vehicle(p.avatar);p.vehicleColor=vehicleColor(p.avatar)});
+  run.players.forEach(p=>{p.outfit=outfit(p.avatar);p.outfitStyle=outfitStyle(p.avatar);p.shoeColor=shoeColor(p.avatar);p.shoeStyle=shoeStyle(p.avatar);p.vehicle=vehicle(p.avatar);p.vehicleColor=vehicleColor(p.avatar)});
   run.roadPhrases = readPhrases();
   graphics.reset(run);
   lastSave = 0;
