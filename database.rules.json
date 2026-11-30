@@ -105,6 +105,9 @@
             },
             "paint": {
               ".validate": "newData.isString() && (newData.val() == '' || newData.val().matches(/^#[0-9a-fA-F]{6}$/))"
+            },
+            "collected": {
+              ".validate": "newData.isString() && newData.val().length <= 4096 && newData.val().matches(/^[0-9,:-]*$/)"
             }
           }
         },
