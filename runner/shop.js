@@ -16,7 +16,7 @@ const colors=()=>[...catalog,...Object.entries(settings).filter(([id,v])=>/^cust
 const toolsCatalog=[['magnet','مغناطيس النجوم',500],['shield','درع الحماية',750],['flight','أداة الطيران',1000],['shoes','حذاء القفز',600],['golden','مضاعفة النجوم',1200]];
 const normalize=v=>({balance:Math.max(0,Number(v?.balance)||0),owned:v?.owned||{},equipped:v?.equipped||{},rounds:v?.rounds||{},supplies:v?.supplies||{},toolSelection:v?.toolSelection||{}});
 export function shopState(){try{return normalize(JSON.parse(progress.getItem(key)||'null')?.[walletField])}catch{return normalize(null)}}
-const vehicles=[['none','الجري العادي',0],['bike','دراجة هوائية',2500],['scooter','سكوتر',5000],['car','سيارة صغيرة',15000],['motorcycle','دراجة نارية',10000],['sport','سيارة رياضية',30000]];
+const vehicles=[['none','الجري العادي',0],['bike','دراجة هوائية',2500],['scooter','سكوتر',5000],['car','سيارة صغيرة',15000],['motorcycle','دراجة نارية',10000],['sport','سيارة رياضية',30000],['suv','SUV',22000],['sedan','Sedan',18000],['hatchback','Hatchback',12000],['pickup','Pickup',24000]];
 export function vehicleColor(avatar){return shopState().equipped[avatar+':paint']||null}
 export function vehicle(avatar){return shopState().equipped[avatar+':vehicle']||'none'}
 export function outfit(avatar){const s=shopState();return clothing().find(x=>x[0]===s.equipped[avatar])?.[2]||null}
