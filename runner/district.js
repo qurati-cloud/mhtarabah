@@ -87,8 +87,8 @@ export function districtModel(index) {
   return shapes;
 }
 
-export const roadsideBoard = {offset:7.45, width:4.9, height:2.36, centerY:4.2};
-export const advertisingBoard = {width:10, height:2.5, centerY:6.78};
+export const roadsideBoard = {offset:7.0, width:6.2, height:2.98, centerY:4.65};
+export const advertisingBoard = {width:13.2, height:3.3, centerY:7.2};
 
 export function advertisingHeight(players, distance) {
   const bottom = advertisingBoard.centerY-advertisingBoard.height/2;
@@ -140,9 +140,9 @@ export function makeTextPanel(text, roadside = true) {
   ctx.direction = 'rtl';
   const words = text.trim().split(/\s+/);
   let lines = [];
-  let size = text.length<9&&!roadside ? 155 : 85;
+  let size = text.length<9&&!roadside ? 155 : 116;
   for (;size>=29;size-=4) {
-    ctx.font = '700 '+size+'px '+(roadside?'"Roadside Arabic", "Traditional Arabic", serif':'Tahoma, Arial, sans-serif');
+    ctx.font = '700 '+size+'px '+(roadside?'Tahoma, Arial, sans-serif':'Tahoma, Arial, sans-serif');
     lines = [''];
     for (const word of words) {
       const last = lines.length-1;
