@@ -99,7 +99,7 @@ export function createCanvasWorld(canvas) {
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#143c50';
     ctx.fillText(symbol,x,y);
   }
-  function vehicle(kind,x,z) {
+  function vehicle(kind,x,z,base=0) {
     const {length,height,halfWidth}=obstacles[kind];
     const w=halfWidth*2;
     if (kind === 'roadworks') {
@@ -107,13 +107,13 @@ export function createCanvasWorld(canvas) {
       prism(x,.55,z-.65,2.02,.15,.03,light);
       return;
     }
-    if (kind === 'bar') {
-      for (const side of [-1,1]) prism(x+side*1.1,0,z,.13,1.56,.23,gold);
-      prism(x,1.04,z,2.45,.60,.28,gold);
+    if (kind === 'bar' || kind === 'roofBar') {
+      for (const side of [-1,1]) prism(x+side*1.1,base,z,.13,1.56,.23,gold);
+      prism(x,base+1.04,z,2.45,.60,.28,gold);
       for (const i of [-2,-1,0,1,2]) {
         const at=x+i*.43;
-        polygon('#614739',project(at-.13,1.10,z-.151),project(at,1.10,z-.151),
-          project(at+.16,1.57,z-.151),project(at+.03,1.57,z-.151));
+        polygon('#614739',project(at-.13,base+1.10,z-.151),project(at,base+1.10,z-.151),
+          project(at+.16,base+1.57,z-.151),project(at+.03,base+1.57,z-.151));
       }
       return;
     }
