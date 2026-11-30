@@ -138,6 +138,7 @@ export function step(run, dt) {
   run.time += dt;
   run.distance += dt * runningSpeed(run.time);
   while (run.nextWave < run.distance + 105) spawn(run);
+  for(const o of run.objects)if(o.kind==='liftBridge')o.y=.65*(1+Math.sin(run.time*1.5+o.distance*.03));
   for(const o of run.objects)if(o.moving){const progress=Math.max(0,Math.min(1,(65-(o.distance-run.distance))/40));o.lane=o.baseLane+(o.baseLane===1?-1:1)*(.5-.5*Math.cos(progress*Math.PI));}
   for (let index = 0; index < run.players.length; index++) {
     const player = run.players[index];
@@ -162,6 +163,7 @@ export function step(run, dt) {
     const onRoof = object => Math.abs(run.distance - object.distance) <= obstacles[object.kind].length / 2 + .31 &&
       Math.abs(player.x - object.lane * laneWidth) <= obstacles[object.kind].halfWidth + .23;
     if (player.support && !onRoof(player.support)) {const roof=player.support;player.support=null;if(roof.kind==='launcher'&&run.distance>=roof.distance+obstacles.launcher.length/2){player.vy=19;player.slide=0;player.protection=1.55;player.y=obstacles.launcher.height+.02;}}
+    if(player.support)player.y=obstacles[player.support.kind].height+(player.support.y||0);
     const previousY = player.y;
     if (!player.glide && !player.support && player.y > 0) {
       player.vy -= gravity * dt;
@@ -175,10 +177,10 @@ export function step(run, dt) {
     }
     if (!player.glide && !player.support && player.vy <= 0) {
       const roof = run.objects.find(object => obstacles[object.kind]?.roof && onRoof(object) &&
-        previousY >= obstacles[object.kind].height && player.y <= obstacles[object.kind].height);
+        previousY >= obstacles[object.kind].height+(object.y||0) && player.y <= obstacles[object.kind].height+(object.y||0));
       if (roof) {
         player.support = roof;
-        player.y = obstacles[roof.kind].height;
+        player.y = obstacles[roof.kind].height+(roof.y||0);
         player.vy = 0;
         if (player.diving) player.slide = slideSeconds;
         player.diving = false;
@@ -220,7 +222,7 @@ export function step(run, dt) {
       if (player.glide || player.protection || player.ignored === object) continue;
       const hazard = obstacles[object.kind];
       if (depth > hazard.length / 2 + 0.31 || side > hazard.halfWidth + 0.23) continue;
-      const base=object.y||0;if(object.kind==='roofBar'&&player.y+height<base)continue;
+      const base=object.y||0;if((object.kind==='roofBar'||object.kind==='liftBridge')&&player.y+height<base)continue;
       const clears = hazard.opening ? (player.slide>0 && player.y+height<base+hazard.opening) : player.y >= base+hazard.height;
       if (!clears && player.shield) {
         player.shield = 0;
