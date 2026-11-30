@@ -1,4 +1,4 @@
-import {overTunnel, trackFeatures} from './track.js';
+import {roadX, forkOffset, overTunnel, trackFeatures} from './track.js';
 export const laneWidth = 2.85;
 const gravity = 27;
 const jumpSpeed = 14.6;
@@ -107,6 +107,7 @@ function spawn(run) {
   }
   const route = other[Math.floor(run.random() * other.length)];
   if(run.wave>12&&run.wave%10===0&&other.length===2&&!run.objects.some(o=>o.distance===run.nextWave&&o.moving)){const bonusLane=other.find(l=>l!==route);run.objects.push({kind:'bar',lane:bonusLane,distance:run.nextWave+6,taken:0});for(let z=9;z<=15;z+=2)run.objects.push({kind:'star',lane:bonusLane,distance:run.nextWave+z,y:1.05,value:2,taken:0});}
+  if(forkOffset(run.nextWave,1)>3.8&&first!==1){for(let z=-4;z<=4;z+=2)run.objects.push({kind:'star',lane:1,distance:run.nextWave+z,y:1.05,value:2,taken:0});}
   const jumpStars=run.wave>1&&run.wave%3===0;
   for (const offset of [-5, -2.5, 0, 2.5, 5]) {
     run.objects.push({kind: 'star', lane: route, distance: run.nextWave + offset, y: jumpStars?2.85:1.05, value:jumpStars&&offset===0&&run.wave%9===0?10:1, taken: 0});
@@ -149,7 +150,7 @@ export function step(run, dt) {
     player.distance = run.distance;
     const milestone=Math.floor(run.distance/1000);if(milestone>(player.milestone||0)){player.stars+=(milestone-(player.milestone||0))*10;player.milestone=milestone;}
     if (player.combo && run.time - player.comboTime > 2.6) player.combo = 0;
-    player.x += (player.lane * laneWidth - player.x) * (1 - Math.exp(-15 * dt));
+    player.x += (roadX(run.distance,player.lane) - player.x) * (1 - Math.exp(-15 * dt));
     player.slide = Math.max(0, player.slide - dt);
     for (const kind of powerKinds) player[kind] = Math.max(0, player[kind] - dt);
     player.protection = Math.max(0, player.protection - dt);
@@ -164,7 +165,7 @@ export function step(run, dt) {
       }
     }
     const onRoof = object => Math.abs(run.distance - object.distance) <= obstacles[object.kind].length / 2 + .31 &&
-      Math.abs(player.x - object.lane * laneWidth) <= obstacles[object.kind].halfWidth + .23;
+      Math.abs(player.x - roadX(object.distance,object.lane)) <= obstacles[object.kind].halfWidth + .23;
     if (player.support && !onRoof(player.support)) {const roof=player.support;player.support=null;if(roof.kind==='launcher'&&run.distance>=roof.distance+obstacles.launcher.length/2){player.vy=19;player.slide=0;player.protection=1.55;player.y=obstacles.launcher.height+.02;}}
     if(player.support)player.y=obstacles[player.support.kind].height+(player.support.y||0);
     const previousY = player.y;
@@ -193,7 +194,7 @@ export function step(run, dt) {
     const height = player.slide > 0 ? 0.72 : 1.65;
     for (const object of run.objects) {
       const depth = Math.abs(run.distance - object.distance);
-      const side = Math.abs(player.x - object.lane * laneWidth);
+      const side = Math.abs(player.x - roadX(object.distance,object.lane));
       if (object.kind === 'star' || Object.hasOwn(powerups, object.kind)) {
         const touch = depth < 1.1 && side < .85 &&
           object.y >= player.y - .25 && object.y <= player.y + height + .45;
