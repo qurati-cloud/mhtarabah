@@ -158,6 +158,7 @@ export function step(run, dt) {
     player.slide = Math.max(0, player.slide - dt);
     for (const kind of powerKinds) player[kind] = Math.max(0, player[kind] - dt);
     player.protection = Math.max(0, player.protection - dt);
+    const glideStartY=player.y;
     if (player.flight > 0 || (player.glide && overTunnel(run.distance + 3) && player.y > 6.9)) {
       player.y = Math.min(flightHeight, player.y + 22 * dt);
       player.vy = 0;
@@ -170,6 +171,10 @@ export function step(run, dt) {
     }
     const onRoof = object => Math.abs(run.distance - object.distance) <= obstacles[object.kind].length / 2 + .31 &&
       Math.abs(player.x - roadX(object.distance,object.lane,run.challengeConfig)) <= obstacles[object.kind].halfWidth + .23;
+    if(player.glide && player.flight<=0 && player.y<glideStartY){
+      const roof=run.objects.filter(o=>obstacles[o.kind]?.roof&&onRoof(o)&&glideStartY>=obstacles[o.kind].height+(o.y||0)&&player.y<=obstacles[o.kind].height+(o.y||0)).sort((a,b)=>(obstacles[b.kind].height+(b.y||0))-(obstacles[a.kind].height+(a.y||0)))[0];
+      if(roof){player.support=roof;player.y=obstacles[roof.kind].height+(roof.y||0);player.glide=false;player.vy=0;player.diving=false;player.protection=.25;}
+    }
     if (player.support && !onRoof(player.support)) {const roof=player.support;player.support=null;if(roof.kind==='launcher'&&run.distance>=roof.distance+obstacles.launcher.length/2){player.vy=19;player.slide=0;player.protection=1.55;player.y=obstacles.launcher.height+.02;}}
     if(player.support)player.y=obstacles[player.support.kind].height+(player.support.y||0);
     const previousY = player.y;
