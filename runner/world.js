@@ -81,6 +81,7 @@ function waterfrontSegment(index) {
 
 const groundedFoot=p=>p.y===0||p.support;
 function disposeAvatar(model){const shared=new Set([box,sphere,wheel,disk,ringGeo,starGeo]);const sharedM=new Set([...materials.values(),shadowMat,starMat,goldenMat,goldenSpark,ringMat]);model.group.traverse(o=>{if(o.geometry&&!shared.has(o.geometry))o.geometry.dispose();if(o.material&&!sharedM.has(o.material))o.material.dispose();});}
+function applyClothingStyle(model,style){const width=style==='formal'?1.10:style==='sportwear'?.91:style==='classic'?1.04:1;model.robeMesh.scale.x=width;model.robeMesh.scale.z=.72*(style==='formal'?1.06:1);model.hem.scale.x=width;model.hem.scale.z=model.robeMesh.scale.z;for(const [id,detail] of Object.entries(model.styleDetails))detail.visible=id===style;}
 function makeAvatar(avatar, selectedRide=null) {
   const skin = 0xb97853, girl = avatar === 'habiba';
   const cloth = girl ? 0x9857a7 : 0x193a6b;
@@ -92,7 +93,7 @@ function makeAvatar(avatar, selectedRide=null) {
   const torso = new THREE.Group();
   body.add(torso);
   const robe = new THREE.CylinderGeometry(.27, girl ? .45 : .41, 1.36, 18);
-  part(torso, robe, cloth, 0, .695, 0, 1, 1, .72);
+  const robeMesh=part(torso, robe, cloth, 0, .695, 0, 1, 1, .72);
   oval(torso, girl ? trim : 0x352825, 0, 1.63, .02, .255, .274, .225);
   oval(torso, skin, 0, 1.61, -.1, .202, .21, .13);
   if (girl) {
@@ -148,7 +149,7 @@ function makeAvatar(avatar, selectedRide=null) {
     }
   }
   for(const [kind,ride] of Object.entries(rides)){const paint=ride.userData.paint;ride.userData.paintMaterials=[];ride.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===paint){o.material=o.material.clone();ride.userData.paintMaterials.push(o.material)}});}
-  const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth,rides,feet,styleDetails};
+  const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth,rides,feet,styleDetails,robeMesh,hem};
 }
 
 function makeHazard(kind) {
@@ -593,7 +594,7 @@ export function createWorld(canvas, context) {
     run.players.forEach((player,index) => {
       const model = racers[index];
       model.group.visible = !player.out;
-      for(const m of model.clothing)m.color.set(player.outfit||model.cloth);for(const [id,detail] of Object.entries(model.styleDetails))detail.visible=id===player.outfitStyle;
+      for(const m of model.clothing)m.color.set(player.outfit||model.cloth);applyClothingStyle(model,player.outfitStyle);
       const offset = active.length === 1 ? 0 : index === 0 ? -.33 : .33;
       model.group.position.x = player.x + offset;
       model.ground.scale.set(.42/(1 + player.y*.3), .59/(1 + player.y*.3), 1);
@@ -631,5 +632,5 @@ export function createShopPreview(canvas,avatar){
  let frame=0,angle=0,lastPreview=0;
  function draw(){model.group.rotation.y=angle;renderer.render(scene,camera);}
  function loop(t=0){if(!document.hidden&&t-lastPreview>=50){lastPreview=t;angle+=.024;draw();}frame=requestAnimationFrame(loop);}loop();
- return {set(color,vehicle,paint,style='default'){vehicle=vehicle||'none';if(vehicle!==currentRide){scene.remove(model.group);disposeAvatar(model);currentRide=vehicle;model=makeAvatar(avatar,currentRide);scene.add(model.group);model.trail.visible=model.aura.visible=false;}for(const [id,detail] of Object.entries(model.styleDetails))detail.visible=id===style;for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];camera.position.set(mounted?3.5:3,mounted?2.8:2.5,mounted?5.5:4.8);camera.lookAt(0,mounted?.8:1,0);model.torso.position.y=vehicle==='suv'?.56:vehicle==='pickup'?.49:vehicle==='scooter'?.12:mounted?.38:0;model.torso.scale.y=mounted&&vehicle!=='scooter'?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?(vehicle==='scooter'?-1.05:-.85):0;for(const foot of model.feet){foot.visible=!mounted||['bike','motorcycle','scooter'].includes(vehicle);foot.position.y=mounted?.35:.12;foot.position.z=mounted?.12:0;}draw();},dispose(){cancelAnimationFrame(frame);scene.remove(model.group);disposeAvatar(model);renderer.dispose();renderer.forceContextLoss();}};
+ return {set(color,vehicle,paint,style='default'){vehicle=vehicle||'none';if(vehicle!==currentRide){scene.remove(model.group);disposeAvatar(model);currentRide=vehicle;model=makeAvatar(avatar,currentRide);scene.add(model.group);model.trail.visible=model.aura.visible=false;}applyClothingStyle(model,style);for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];camera.position.set(mounted?3.5:3,mounted?2.8:2.5,mounted?5.5:4.8);camera.lookAt(0,mounted?.8:1,0);model.torso.position.y=vehicle==='suv'?.56:vehicle==='pickup'?.49:vehicle==='scooter'?.12:mounted?.38:0;model.torso.scale.y=mounted&&vehicle!=='scooter'?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?(vehicle==='scooter'?-1.05:-.85):0;for(const foot of model.feet){foot.visible=!mounted||['bike','motorcycle','scooter'].includes(vehicle);foot.position.y=mounted?.35:.12;foot.position.z=mounted?.12:0;}draw();},dispose(){cancelAnimationFrame(frame);scene.remove(model.group);disposeAvatar(model);renderer.dispose();renderer.forceContextLoss();}};
 }
