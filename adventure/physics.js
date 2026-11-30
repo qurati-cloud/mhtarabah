@@ -1,0 +1,16 @@
+// Pure fixed-step adventure physics. Coordinates: x/z horizontal, y vertical.
+export const defaults=Object.freeze({walk:3.2,run:6.5,accel:22,gravity:19,jump:8.2,radius:.32,step:1/120});
+export function createPlayer(x=0,y=0,z=0){return {x,y,z,vx:0,vy:0,vz:0,grounded:false,support:null,coyote:0,buffer:0,jumpHeld:false};}
+export function platform(id,x,y,z,w,d,h=.5,motion=null){return {id,x,y,z,w,d,h,motion,dx:0,dy:0,dz:0};}
+export function advancePlatforms(items,time){for(const p of items){if(!p.motion)continue;const m=p.motion;const old=[p.x,p.y,p.z];p.origin??=old.slice();const a=Math.sin(time*(m.speed||1)+(m.phase||0));p.x=p.origin[0]+a*(m.x||0);p.y=p.origin[1]+a*(m.y||0);p.z=p.origin[2]+a*(m.z||0);[p.dx,p.dy,p.dz]=[p.x-old[0],p.y-old[1],p.z-old[2]];}}
+const overlap=(p,b,r)=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r;
+const approach=(a,b,d)=>a<b?Math.min(a+d,b):Math.max(a-d,b);
+export function stepPlayer(p,input,items,dt,cfg=defaults){const c={...defaults,...cfg};dt=Math.min(c.step,Math.max(0,dt));if(p.support){p.x+=p.support.dx||0;p.y+=p.support.dy||0;p.z+=p.support.dz||0;}
+const oldY=p.y;const mag=Math.min(1,Math.hypot(input.x||0,input.z||0));const angle=Math.atan2(input.x||0,input.z||0)+(input.yaw||0);const speed=(input.run?c.run:c.walk)*mag;p.vx=approach(p.vx,Math.sin(angle)*speed,c.accel*dt);p.vz=approach(p.vz,Math.cos(angle)*speed,c.accel*dt);
+p.coyote=p.grounded?.12:Math.max(0,p.coyote-dt);p.buffer=input.jump&&!p.jumpHeld?.14:Math.max(0,p.buffer-dt);p.jumpHeld=!!input.jump;
+if(p.buffer&&p.coyote){p.vy=c.jump;p.support=null;p.grounded=false;p.coyote=p.buffer=0;}
+if(!input.jump&&p.vy>3)p.vy=3;
+p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=c.gravity*dt;p.y+=p.vy*dt;p.grounded=false;p.support=null;
+let floor=null;for(const b of items){if(!overlap(p,b,c.radius))continue;const top=b.y+b.h/2;const prevTop=top-(b.dy||0);if(p.vy<=0&&oldY>=prevTop-.05&&p.y<=top&&(!floor||top>floor.y+floor.h/2))floor=b;}
+if(floor){p.y=floor.y+floor.h/2;p.vy=0;p.grounded=true;p.support=floor;}
+return p;}
