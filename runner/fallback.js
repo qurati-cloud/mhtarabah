@@ -117,6 +117,7 @@ export function createCanvasWorld(canvas) {
       }
       return;
     }
+    if(kind==='launcher'){prism(x,0,z,2.1,.96,7,blue);prism(x,.96,z,2.1,.19,7,['#45b9d0','#237b99','#3199b3']);for(let a=-2.7;a<=2.7;a+=.9)prism(x,1.15,z+a,1.65,.035,.22,gold);return;}
     if(kind==='truck'){
       prism(x,.18,z,w,.5,length,blue);
       prism(x,.58,z-1.7,w,height-.58,length-3.4,['#7898ad','#41677e','#547e99']);
