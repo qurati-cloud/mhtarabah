@@ -1,4 +1,4 @@
-import {openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle,shoeColor,shoeStyle} from './shop.js';
+import {shopState,openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle,shoeColor,shoeStyle} from './shop.js';
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
@@ -51,6 +51,7 @@ function syncMenu() {
 }
 
 function showBest() {
+  el('walletBalance').textContent = number.format(shopState().balance);
   const best = records[mode] || blank;
   el('bestDistance').textContent = number.format(best.distance);
   el('bestStars').textContent = number.format(best.stars);
@@ -308,4 +309,5 @@ async function initGraphics(){
  }catch(e){console.warn(e);el('graphicsError').hidden=false;return false;}finally{initializing=false;}
 }
 syncMenu();
+setInterval(()=>{if(state==='menu')el('walletBalance').textContent=number.format(shopState().balance);},1000);
 requestAnimationFrame(frame);
