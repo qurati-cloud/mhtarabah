@@ -8,6 +8,7 @@ export const obstacles = {
   roadworks: {height: .92, length: 1.4, halfWidth: 1.14},
   car: {height: 1.12, length: 2.8, halfWidth: 0.88},
   bus: {height: 2.15, length: 5.2, halfWidth: 0.98, roof: true},
+  pit: {height: .65, length: 2.8, halfWidth: 1.15},
   launcher: {height: 1.15, length: 7, halfWidth: 1.05, roof: true},
   truck: {height: 2.35, length: 34.5, halfWidth: 1.05, roof: true},
   longBus: {height: 2.35, length: 11.5, halfWidth: 0.98, roof: true},
@@ -90,10 +91,11 @@ function spawn(run) {
   const first = Math.floor(run.random() * 3) - 1;
   const other = [-1, 0, 1].filter(lane => lane !== first);
   const choices = onBridge ? ['roadworks','bar','bus'] : kinds.filter(k=>k!=='truck');
-  const kind = !onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
+  const kind = run.wave>7&&run.wave%8===0?'pit':!onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
   run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0});
   const difficulty = difficultyAt(run.nextWave);
-  if (kind!=='truck' && kind!=='launcher' && run.wave > 1 && run.random() < .20 + .55*difficulty + (onBridge ? .06 : 0)) {
+  if(kind==='truck'&&run.wave%14===0){run.objects.push({kind:'truck',lane:first,distance:run.nextWave+39,taken:0});for(let z=23;z<55;z+=2.5)run.objects.push({kind:'star',lane:first,distance:run.nextWave+z,y:3.25,taken:0});}
+  if (kind!=='truck' && kind!=='launcher' && kind!=='pit' && run.wave > 1 && run.random() < .20 + .55*difficulty + (onBridge ? .06 : 0)) {
     const second = other.splice(Math.floor(run.random() * 2), 1)[0];
     run.objects.push({kind: choices.filter(k=>k!=='truck')[Math.floor(run.random() * choices.filter(k=>k!=='truck').length)], lane: second, distance: run.nextWave, taken: 0});
   }
@@ -123,7 +125,7 @@ function spawn(run) {
       y: flightHeight + .85, taken: 0});
   }
   run.wave++;
-  run.nextWave += (kind==='truck'?18:0)+Math.max(18, runningSpeed(run.time)*.69 + 7) + run.random()*4;
+  run.nextWave += (kind==='truck'?(run.wave%14===1?60:18):0)+Math.max(18, runningSpeed(run.time)*.69 + 7) + run.random()*4;
 }
 
 export function step(run, dt) {
@@ -134,6 +136,7 @@ export function step(run, dt) {
     const player = run.players[index];
     if (player.out) continue;
     player.distance = run.distance;
+    const milestone=Math.floor(run.distance/1000);if(milestone>(player.milestone||0)){player.stars+=milestone*10;player.milestone=milestone;}
     if (player.combo && run.time - player.comboTime > 2.6) player.combo = 0;
     player.x += (player.lane * laneWidth - player.x) * (1 - Math.exp(-15 * dt));
     player.slide = Math.max(0, player.slide - dt);
