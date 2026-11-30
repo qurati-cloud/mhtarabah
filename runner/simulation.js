@@ -33,7 +33,7 @@ export function attractedPlayer(run, star) {
     Math.abs(star.distance - run.distance) < 11 &&
     Math.abs(star.y - (player.y + 1)) < 3.8);
 }
-export const runningSpeed = time => 12 + 72 * -Math.expm1(-time / 95);
+export const runningSpeed = (time,config=globalThis.mhRunnerSpeed) => {const max=Math.max(3,Math.min(7,Number(config?.max)||6)),seconds=Math.max(60,Math.min(600,Number(config?.seconds)||300));const t=Math.max(0,Math.min(1,time/seconds));return 12*(1+(max-1)*(1-Math.pow(1-t,2)));};
 export const difficultyAt = distance => -Math.expm1(-distance / 675);
 
 export function makeRun(avatars, random = Math.random) {
