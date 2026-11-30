@@ -79,6 +79,7 @@ function waterfrontSegment(index) {
   return segment;
 }
 
+const groundedFoot=p=>p.y===0||p.support;
 function makeAvatar(avatar) {
   const skin = 0xb97853, girl = avatar === 'habiba';
   const cloth = girl ? 0x9857a7 : 0x193a6b;
@@ -111,6 +112,7 @@ function makeAvatar(avatar) {
   }
   const trail = oval(body, 0x56d9f5, 0, .33, .33, .22, .32, .16);
   const aura = part(body, ringGeo, new THREE.MeshBasicMaterial({color:0x84e8af}), 0, .84, 0, 1.62, 1.96, 1);
+  const feet=[];for(const side of [-1,1]){const foot=oval(body,0x30343b,side*.17,.12,.02,.105,.075,.19);feet.push(foot)}
   const rides={};
   for(const kind of ['bike','scooter','car','sport','motorcycle','suv','sedan','hatchback','pickup']){
     const ride=new THREE.Group();body.add(ride);rides[kind]=ride;ride.visible=false;
@@ -139,7 +141,7 @@ function makeAvatar(avatar) {
     }
   }
   for(const [kind,ride] of Object.entries(rides)){const paint=ride.userData.paint;ride.userData.paintMaterials=[];ride.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===paint){o.material=o.material.clone();ride.userData.paintMaterials.push(o.material)}});}
-  const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth,rides};
+  const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth,rides,feet};
 }
 
 function makeHazard(kind) {
@@ -591,7 +593,8 @@ export function createWorld(canvas, context) {
       const phase = run.time * (12 + Math.min(9, run.time*.06)) + index * 1.8;
       const gait = Math.sin(phase);
       const slide = player.slide > 0;
-      const ride=player.glide||slide?'none':player.vehicle;for(const [kind,obj] of Object.entries(model.rides))obj.visible=kind===ride;const mounted=!!model.rides[ride];if(mounted){for(const m of model.rides[ride].userData.paintMaterials)m.color.set(player.vehicleColor||model.rides[ride].userData.paint);for(const wheel of model.rides[ride].userData.wheels)wheel.rotation.x=-run.distance/.23;for(const [i,pedal] of model.rides[ride].userData.pedals.entries())pedal.rotation.x=run.distance*2+i*Math.PI;model.rides[ride].rotation.x=player.y>0?Math.max(-.18,Math.min(.18,-(player.vy||0)*.012)):0;}const seated=mounted&&ride!=='scooter';const seatHeight=ride==='suv'?.56:ride==='pickup'?.49:seated?.38:mounted?.12:0;model.torso.position.y+=(seatHeight-model.torso.position.y)*.22;model.torso.scale.y+=((seated?.75:1)-model.torso.scale.y)*.22;
+      const ride=player.glide||slide?'none':player.vehicle;for(const [kind,obj] of Object.entries(model.rides))obj.visible=kind===ride;const mounted=!!model.rides[ride];if(mounted){for(const m of model.rides[ride].userData.paintMaterials)m.color.set(player.vehicleColor||model.rides[ride].userData.paint);for(const wheel of model.rides[ride].userData.wheels)wheel.rotation.x=-run.distance/.23;for(const [i,pedal] of model.rides[ride].userData.pedals.entries())pedal.rotation.x=run.distance*2+i*Math.PI;const targetPitch=player.y>0?Math.max(-.18,Math.min(.18,-(player.vy||0)*.012)):0;model.rides[ride].rotation.x+=(targetPitch-model.rides[ride].rotation.x)*.18;}const seated=mounted&&ride!=='scooter';const seatHeight=ride==='suv'?.56:ride==='pickup'?.49:seated?.38:mounted?.12:0;model.torso.position.y+=(seatHeight-model.torso.position.y)*.22;model.torso.scale.y+=((seated?.75:1)-model.torso.scale.y)*.22;
+      for(const [i,foot] of model.feet.entries()){const swing=Math.sin(phase+i*Math.PI);foot.visible=!slide&&(!mounted||['bike','motorcycle','scooter'].includes(ride));foot.position.y=mounted?(ride==='bike'?.30+.11*Math.cos(run.distance*2+i*Math.PI):.35):.12+(groundedFoot(player)?Math.max(0,swing)*.12:0);foot.position.z=mounted?(ride==='bike'?.04+.11*Math.sin(run.distance*2+i*Math.PI):.12):swing*.16;}
       model.trail.visible = player.glide;
       model.aura.visible = Boolean(player.shield);
       const grounded = player.y === 0 || player.support;
@@ -599,7 +602,7 @@ export function createWorld(canvas, context) {
       model.body.scale.y = slide ? .43 : 1;
       model.body.position.y = player.y + (!mounted && !slide && grounded ? Math.abs(gait) * .062 : 0);
       model.torso.rotation.x = mounted ? (ride==='sport'?-.32:ride==='scooter'?-.08:-.20) : slide ? -0.28 : -.12;
-      model.body.rotation.z = Math.max(-.20,Math.min(.20,(player.x - (player.remoteLane ?? player.lane) * laneWidth) * .16));
+      const lean=Math.max(-.20,Math.min(.20,(player.x - (player.remoteLane ?? player.lane) * laneWidth) * .16));model.body.rotation.z+=(lean-model.body.rotation.z)*.2;
       for (let i = 0; i < 2; i++) {
         const swing = gait * (i ? 1 : -1);
         model.arms[i].rotation.x = mounted ? (ride==='scooter'?-1.05:ride==='bike'?-1.15:-.85) : slide ? -.62 : !grounded ? -.81 : -swing*.64;
@@ -620,5 +623,5 @@ export function createShopPreview(canvas,avatar){
  let frame=0,angle=0;
  function draw(){model.group.rotation.y=angle;renderer.render(scene,camera);}
  function loop(){angle+=.008;draw();frame=requestAnimationFrame(loop);}loop();
- return {set(color,vehicle,paint){for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];camera.position.set(mounted?3.5:3,mounted?2.8:2.5,mounted?5.5:4.8);camera.lookAt(0,mounted?.8:1,0);model.torso.position.y=vehicle==='suv'?.56:vehicle==='pickup'?.49:vehicle==='scooter'?.12:mounted?.38:0;model.torso.scale.y=mounted&&vehicle!=='scooter'?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?(vehicle==='scooter'?-1.05:-.85):0;draw();},dispose(){cancelAnimationFrame(frame);renderer.dispose();renderer.forceContextLoss();}};
+ return {set(color,vehicle,paint){for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];camera.position.set(mounted?3.5:3,mounted?2.8:2.5,mounted?5.5:4.8);camera.lookAt(0,mounted?.8:1,0);model.torso.position.y=vehicle==='suv'?.56:vehicle==='pickup'?.49:vehicle==='scooter'?.12:mounted?.38:0;model.torso.scale.y=mounted&&vehicle!=='scooter'?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?(vehicle==='scooter'?-1.05:-.85):0;for(const foot of model.feet){foot.visible=!mounted||['bike','motorcycle','scooter'].includes(vehicle);foot.position.y=mounted?.35:.12;foot.position.z=mounted?.12:0;}draw();},dispose(){cancelAnimationFrame(frame);renderer.dispose();renderer.forceContextLoss();}};
 }
