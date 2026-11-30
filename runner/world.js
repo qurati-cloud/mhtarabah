@@ -490,7 +490,7 @@ export function createWorld(canvas, context) {
   const daySky=new THREE.Color(0xa7d9df),nightSky=new THREE.Color(0x344b70),weatherSky=new THREE.Color(0xa5b3bc);
   const weatherPositions=new Float32Array(180*3),weatherGeo=new THREE.BufferGeometry();weatherGeo.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));const weatherMat=new THREE.PointsMaterial({color:0xe5f4ff,size:.085,transparent:true,opacity:.55,depthWrite:false});const weatherPoints=new THREE.Points(weatherGeo,weatherMat);weatherPoints.frustumCulled=false;scene.add(weatherPoints);
   function draw(run, time) {
-    const climate=climateAt(run.distance);daySky.setHex(climate.sky);ambient.groundColor.setHex(climate.ground);weatherPoints.visible=climate.weather!==0;weatherMat.size=climate.weather===2?.13:.055;
+    const climate=climateAt(run.distance);daySky.setHex(climate.sky);ambient.groundColor.setHex(climate.ground);weatherPoints.visible=globalThis.mhRunnerChallenges?.weather!==false&&climate.weather!==0;weatherMat.size=climate.weather===2?.13:.055;
     if(weatherPoints.visible){for(let i=0;i<180;i++){weatherPositions[i*3]=((i*7.13)%19)-9.5+Math.sin(time+i)*.15;weatherPositions[i*3+1]=((i*3.71-time*(climate.weather===2?1.2:8))%10+10)%10;weatherPositions[i*3+2]=-((i*11.37)%65);}weatherGeo.attributes.position.needsUpdate=true;}
     const night=(1-Math.cos(run.distance/2600*Math.PI*2))*.5;const mist=Math.max(0,Math.sin(run.distance/1700))*0.38;scene.background.copy(daySky).lerp(nightSky,night*.85).lerp(weatherSky,mist);scene.fog.color.copy(scene.background);scene.fog.far=137-mist*45;ambient.intensity=2.14-night*.85;sun.intensity=2.65-night*1.8;
     const railway = railwayScene(run.distance);
