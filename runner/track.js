@@ -80,3 +80,5 @@ export function adForDistance(distance){
  }
  return adCycle.length?adCycle[(Math.max(0,Math.floor(distance/adPeriod))*adSlots.length+(distance%adPeriod>=adSlots[1]?1:0))%adCycle.length]:{line1:'',line2:'',image:null};
 }
+
+export function climateAt(distance){const n=Math.floor(Math.max(0,distance)/1800)%5;return [{ground:0xbd9d76,sky:0xa7d9df,weather:0},{ground:0x718c68,sky:0xa8cbbd,weather:1},{ground:0xc7a16b,sky:0xe5cba0,weather:0},{ground:0xc7d8df,sky:0xc2d5e2,weather:2},{ground:0x859b86,sky:0xadc9d5,weather:1}][n];}
