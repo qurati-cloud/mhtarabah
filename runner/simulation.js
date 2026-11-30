@@ -226,5 +226,5 @@ export function step(run, dt) {
       }
     }
   }
-  run.objects = run.objects.filter(object => object.distance > run.distance - 19);
+  run.objects = run.objects.filter(object => object.distance + (obstacles[object.kind]?.length||0)/2 > run.distance - 19);
 }
