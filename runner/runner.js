@@ -289,9 +289,9 @@ function frame(time) {
 }
 let initializing=false;
 const gpuMarker='mh-runner-gpu-hd-starting-v2';
-let gpuFailed=false;try{gpuFailed=localStorage.getItem(gpuMarker)==='1'}catch{}
+let gpuFailed=false;markGpu(false);
 function markGpu(value){try{if(value)localStorage.setItem(gpuMarker,'1');else localStorage.removeItem(gpuMarker)}catch{}}
-function switchToFallback(){const canvas=el('world');canvas.hidden=true;const fallback=el('worldFallback');fallback.hidden=false;graphics=createCanvasWorld(fallback);graphics.resize();if(run)graphics.reset(run);gpuFailed=true;markGpu(true);}
+function switchToFallback(){const canvas=el('world');canvas.hidden=true;const fallback=el('worldFallback');fallback.hidden=false;graphics=createCanvasWorld(fallback);graphics.resize();if(run)graphics.reset(run);gpuFailed=true;markGpu(false);}
 el('world').addEventListener('webglcontextlost',e=>{e.preventDefault();try{switchToFallback()}catch(err){console.warn(err);}});
 async function initGraphics(){
  if(graphics)return true;
