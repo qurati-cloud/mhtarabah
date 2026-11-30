@@ -292,7 +292,7 @@ if (document.fonts) {
 try {
   const canvas = el('world');
   let context;
-  try { context = canvas.getContext('webgl2', {antialias:true}); } catch {}
+  try { context = new URLSearchParams(location.search).has('safe')?null:canvas.getContext('webgl2', {antialias:false,powerPreference:'low-power'}); } catch {}
   if (context) {
     try { graphics = createWorld(canvas, context); } catch (error) { console.warn(error); }
   }
