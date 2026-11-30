@@ -80,7 +80,8 @@ function waterfrontSegment(index) {
 }
 
 const groundedFoot=p=>p.y===0||p.support;
-function makeAvatar(avatar) {
+function disposeAvatar(model){const shared=new Set([box,sphere,wheel,disk,ringGeo,starGeo]);const sharedM=new Set([...materials.values(),shadowMat,starMat,goldenMat,goldenSpark,ringMat]);model.group.traverse(o=>{if(o.geometry&&!shared.has(o.geometry))o.geometry.dispose();if(o.material&&!sharedM.has(o.material))o.material.dispose();});}
+function makeAvatar(avatar, selectedRide=null) {
   const skin = 0xb97853, girl = avatar === 'habiba';
   const cloth = girl ? 0x9857a7 : 0x193a6b;
   const trim = girl ? 0xd998d4 : 0xecb752;
@@ -119,6 +120,7 @@ function makeAvatar(avatar) {
   const feet=[];for(const side of [-1,1]){const foot=oval(body,0x30343b,side*.17,.12,.02,.105,.075,.19);feet.push(foot)}
   const rides={};
   for(const kind of ['bike','scooter','car','sport','motorcycle','suv','sedan','hatchback','pickup']){
+    if(selectedRide!==null&&kind!==selectedRide)continue;
     const ride=new THREE.Group();body.add(ride);rides[kind]=ride;ride.visible=false;
     const car=['car','sport','suv','sedan','hatchback','pickup'].includes(kind), sport=kind==='sport', bike=kind==='bike';
     const paint=sport?0xc83b42:kind==='motorcycle'?0x404b68:car?0x287ab5:0x329c88;
@@ -402,7 +404,7 @@ function roadPanel() {
 
 export function createWorld(canvas, context) {
   const renderer = new THREE.WebGLRenderer({canvas, context});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xa7d9df);
@@ -450,10 +452,10 @@ export function createWorld(canvas, context) {
   };
   resize();
   function reset(run) {
-    for (const model of racers) scene.remove(model.group);
+    for (const model of racers) {scene.remove(model.group);disposeAvatar(model); }
     for (const [object, model] of renderObjects) recycle(object, model);
     racers = run.players.map(player => {
-      const model = makeAvatar(player.avatar);
+      const model = makeAvatar(player.avatar,run.players.length===1?(player.vehicle||'none'):null);
       scene.add(model.group);
       return model;
     });
@@ -621,7 +623,7 @@ export function createWorld(canvas, context) {
 
 export function createShopPreview(canvas,avatar){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(320,220,false);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(320,220,false);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xe6f1f1);
  const camera=new THREE.PerspectiveCamera(38,320/220,.1,30);camera.position.set(3,2.5,4.8);camera.lookAt(0,1,0);
  scene.add(new THREE.HemisphereLight(0xffffff,0x9b8069,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);
