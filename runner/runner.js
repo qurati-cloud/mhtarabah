@@ -276,7 +276,7 @@ function frame(time) {
       step(run, dt);
       delta -= dt;
     }
-    graphics.draw(run, run.time);
+    try{graphics.draw(run, run.time);if(!gpuFailed&&run.time>8)markGpu(false);}catch(e){console.warn(e);try{switchToFallback();graphics.draw(run,run.time);}catch(err){console.warn(err);overlay(false);}}
     paintHud();
     if(run.time-lastWallet>=5){lastWallet=run.time;const id=roundId,earned=scores().stars;if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},()=>{walletError=true});}
     if (run.players.every(player => player.out)) overlay(true);
@@ -288,15 +288,20 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 let initializing=false;
+const gpuMarker='mh-runner-gpu-starting';
+let gpuFailed=false;try{gpuFailed=localStorage.getItem(gpuMarker)==='1'}catch{}
+function markGpu(value){try{if(value)localStorage.setItem(gpuMarker,'1');else localStorage.removeItem(gpuMarker)}catch{}}
+function switchToFallback(){const canvas=el('world');canvas.hidden=true;const fallback=el('worldFallback');fallback.hidden=false;graphics=createCanvasWorld(fallback);graphics.resize();if(run)graphics.reset(run);gpuFailed=true;markGpu(true);}
+el('world').addEventListener('webglcontextlost',e=>{e.preventDefault();try{switchToFallback()}catch(err){console.warn(err);}});
 async function initGraphics(){
  if(graphics)return true;
  if(initializing)return false;
  initializing=true;
  try {
  const canvas=el('world');let context;
- if(!new URLSearchParams(location.search).has('safe'))try{context=canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'});}catch{}
+ if(!gpuFailed&&!new URLSearchParams(location.search).has('safe'))try{markGpu(true);context=canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'});}catch{}
  if(context)try{const {createWorld}=await import('./world.js');graphics=createWorld(canvas,context);}catch(e){console.warn(e);}
- if(!graphics){canvas.hidden=true;const fallback=el('worldFallback');fallback.hidden=false;graphics=createCanvasWorld(fallback);}
+ if(!graphics){switchToFallback();}
  graphics.resize();
  new ResizeObserver(()=>{if(graphics&&run&&state==='playing'){graphics.resize();}}).observe(track);
  return true;
