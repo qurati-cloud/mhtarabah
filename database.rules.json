@@ -111,6 +111,12 @@
             },
             "style": {
               ".validate": "newData.isString() && newData.val().matches(/^(default|classic|formal|sportwear)$/)"
+            },
+            "shoe": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+            },
+            "shoeStyle": {
+              ".validate": "newData.isString() && newData.val().matches(/^shoe_(original|black|white|blue|brown|purple|green|sport|formal|boot)$/)"
             }
           }
         },
