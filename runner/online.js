@@ -128,7 +128,7 @@ function tick(){
  const elapsed=Math.max(0,(now()-epoch)/1000);
  if(now()<epoch){el('onlineHud').textContent=gameText("online21")+Math.ceil((epoch-now())/1000);graphics.draw(run,0);frameId=requestAnimationFrame(tick);return;}
  if(elapsed-clock>3){leave();status(gameText("online10"));return;}
- const remoteStars=new Set(typeof peer?.collected==='string'?peer.collected.split(','):[]);for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;
+ const remoteStars=new Set(matchMode==='team'&&typeof peer?.collected==='string'?peer.collected.split(','):[]);for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;
  while(clock+1/90<=elapsed){step(run,1/90);clock+=1/90;for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;}
  if(p.stars>walletQueued){queueRound('online:'+room+':'+slot,p.stars);walletQueued=p.stars;}
  if(p.stars>walletStars&&!walletPending&&walletFailures<3&&(now()-walletLast>=2000||p.out&&walletFailures===0)){const id='online:'+room+':'+slot,earned=p.stars;walletLast=now();walletPending=true;creditRound(id,earned).then(()=>{walletStars=earned;walletFailures=0;}).catch(e=>{walletFailures++;console.warn(e);status('تعذّر حفظ النجوم');}).finally(()=>{walletPending=false;});}
