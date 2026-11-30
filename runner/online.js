@@ -1,4 +1,4 @@
-import {creditRound} from './shop.js';
+import {creditRound,outfit,vehicle,vehicleColor} from './shop.js';
 window.mhGameTextDefaults={"online1":"تحدي الفريق","online2":"تحدي المنافس","online3":"اجمعا النجوم وحققا رقمًا مشتركًا.","online4":"يفوز من يصمد مدة أطول.","online5":"اختر ملف الطفل أولًا لحفظ إحصاءات التجربة.","online6":"إحصاءات تجريبية على هذا الجهاز، غير معتمدة للتصنيف العام.","online7":"اختر منافسًا للعب.","online8":"بانتظار منافس...","online9":"غادر المنافس.","online10":"انقطع الاتصال أو توقفت اللعبة. ابدأ جولة جديدة.","online11":"انتهت الجولة بعد انقطاع المنافس، دون احتساب نتيجة.","online12":"فزت بالسباق!","online13":"فاز المنافس!","online14":"تعادل اللاعبان!","online15":"خرجت من السباق، بانتظار نتيجة المنافس.","online16":"السباق جارٍ","online17":"ينبغي تسجيل الدخول بحساب موثق للعب عبر الإنترنت.","online18":"أنا!","online19":"لاعب ينتظر · ","online20":"المنافس: ","online21":"استعد: ","online22":"حُفظت المستويات.","online23":"حُفظت العبارات.","online24":"أدخل عبارة صحيحة.","online25":"الحد الأقصى ٤٠ عبارة.","online26":"صلاحيات قاعدة البيانات غير مفعّلة. ينبغي نشر قواعد Realtime Database الجديدة في Firebase.","online27":"تعذّر الاتصال أو تنفيذ الطلب: ","online28":"خطأ في الاتصال","online29":"عدد المباريات: {matches} | المباريات الرابحة: {wins} | نسبة الفوز: {rate}٪","online30":"أعلى نتيجة للفريق: {distance} · ★ {stars}","online31":"أنت: {distance} م · ★ {stars} | المنافس: {peerDistance} م · ★ {peerStars}","online32":"نتيجة الفريق: {distance} م · ★ {stars}"};
 function gameText(id){return window.mhGameTextValues?.[location.pathname.split('/').pop()+':message:'+id] ?? window.mhGameTextDefaults[id];}
 function formatGameText(template,values){return template.replace(/\{([a-zA-Z]+)\}/g,(match,key)=>Object.hasOwn(values,key)?String(values[key]):match);}
@@ -116,7 +116,7 @@ function start(seed){
  walletLast=0;walletStars=0;walletPending=false;playing=true;finished=false;seen=0;clock=0;lastSent=0;remote=null;reportedOut=false;ownFinal=null;peerLeft=false;
  el('lobby').hidden=true;el('track').hidden=el('chat').hidden=false;
  try{if(!graphics){const c=el('world');let ctx;try{ctx=c.getContext('webgl2',{antialias:true});}catch{}if(ctx)try{graphics=createWorld(c,ctx);}catch{}if(!graphics){c.hidden=true;el('worldFallback').hidden=false;graphics=createCanvasWorld(el('worldFallback'));}}graphics.resize();
- run=makeRun(['mohammad','habiba'],seeded(seed));run.players.forEach(p=>{p.x=0;p.lane=0;});run.players[slot==='host'?1:0].out=true;graphics.reset(run);
+ run=makeRun(['mohammad','habiba'],seeded(seed));run.players.forEach(p=>{p.x=0;p.lane=0;});const local=run.players[slot==='host'?0:1];local.outfit=outfit(local.avatar);local.vehicle=vehicle(local.avatar);local.vehicleColor=vehicleColor(local.avatar);run.players[slot==='host'?1:0].out=true;graphics.reset(run);
  frameId=requestAnimationFrame(tick);
  }catch(e){leave();notice(e);}
 }
@@ -130,9 +130,9 @@ function tick(){
  while(clock+1/90<=elapsed){step(run,1/90);clock+=1/90;}
  if(p.stars>walletStars&&!walletPending&&(p.out||now()-walletLast>=2000)){const id='online:'+room+':'+slot,earned=p.stars;walletLast=now();walletPending=true;creditRound(id,earned).then(()=>{walletStars=earned;}).catch(e=>{console.warn(e);status('تعذّر حفظ النجوم');}).finally(()=>{walletPending=false;});}
  const snapshot={x:p.x,y:p.y,slide:p.slide,glide:p.glide,out:p.out,stars:p.stars,distance:p.distance,at:api.serverTimestamp()};
- if(!reportedOut&&now()-lastSent>=200||p.out&&!reportedOut){lastSent=now();if(p.out)reportedOut=true;const isFinal=p.out;api.set(path('races/'+room+'/state/'+slot),snapshot).then(()=>{if(isFinal)ownFinal=true;}).catch(e=>{if(isFinal)reportedOut=false;notice(e);});}
+ if(!reportedOut&&now()-lastSent>=200||p.out&&!reportedOut){lastSent=now();if(p.out)reportedOut=true;const isFinal=p.out;api.set(path('races/'+room+'/state/'+slot),{...snapshot,vehicle:p.vehicle||'none',outfit:p.outfit||'',paint:p.vehicleColor||''}).catch(()=>api.set(path('races/'+room+'/state/'+slot),snapshot)).then(()=>{if(isFinal)ownFinal=true;}).catch(e=>{if(isFinal)reportedOut=false;notice(e);});}
  const ghost=run.players[other];
- if(peer){const original={...ghost};Object.assign(ghost,peer,{avatar:original.avatar,shield:0,support:null});graphics.draw(run,run.time);Object.assign(ghost,original);}else graphics.draw(run,run.time);
+ if(peer){const original={...ghost};Object.assign(ghost,peer,{avatar:original.avatar,shield:0,support:null,vehicle:peer.vehicle||'none',outfit:peer.outfit||null,vehicleColor:peer.paint||null});graphics.draw(run,run.time);Object.assign(ghost,original);}else graphics.draw(run,run.time);
  el('onlineHud').textContent=formatGameText(gameText("online31"),{distance:Math.floor(p.distance),stars:p.stars,peerDistance:Math.floor(peer?.distance||0),peerStars:peer?.stars||0});
  if(p.out&&peer?.out&&ownFinal&&!walletPending&&walletStars>=p.stars){finished=true;playing=false;const a=p.distance,b=peer.distance||0;const result=a>b?'win':a<b?'loss':'draw';if(peerLeft){status(gameText("online11"));return;}saveOutcome(result,p,peer);if(matchMode==='team'){const score=teamScore(p,peer);status(formatGameText(gameText("online32"),{distance:Math.floor(score.distance),stars:score.stars}));}else status(result==='win'?gameText("online12"):result==='loss'?gameText("online13"):gameText("online14"));return;}
  status(p.out?gameText("online15"):gameText("online16"));
