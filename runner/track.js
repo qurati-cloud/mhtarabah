@@ -84,5 +84,5 @@ export function adForDistance(distance){
 export function climateAt(distance){const n=Math.floor(Math.max(0,distance)/1800)%5;return [{ground:0xbd9d76,sky:0xa7d9df,weather:0},{ground:0x718c68,sky:0xa8cbbd,weather:1},{ground:0xc7a16b,sky:0xe5cba0,weather:0},{ground:0xc7d8df,sky:0xc2d5e2,weather:2},{ground:0x859b86,sky:0xadc9d5,weather:1}][n];}
 
 // A deterministic side road: outer lane bends away and rejoins the main road.
-export function forkOffset(distance,lane){if(lane!==1)return 0;const p=((distance%1200)+1200)%1200-700;if(p<0||p>180)return 0;const ramp=Math.min(1,p/35,(180-p)/35);return 4.2*ramp*ramp*(3-2*ramp);}
-export function roadX(distance,lane){return lane*2.85+forkOffset(distance,lane);}
+export function forkOffset(distance,lane,config){if(lane!==1||config?.fork===false)return 0;const period=Math.max(600,Math.min(5000,Number(config?.forkDistance)||1200));const p=((distance%period)+period)%period-(period-500);if(p<0||p>180)return 0;const ramp=Math.min(1,p/35,(180-p)/35);return 4.2*ramp*ramp*(3-2*ramp);}
+export function roadX(distance,lane,config){return lane*2.85+forkOffset(distance,lane,config);}
