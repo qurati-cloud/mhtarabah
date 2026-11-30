@@ -7,6 +7,9 @@ import {createShopPreview} from './world.js';
 import {connect} from '../auth/firebase.js';
 let settings={},manager=null;
 const publishGarage=()=>{window.mhGarageJet=settings.jet||{}};
+let garageSubscription=null;
+export async function loadGarageSettings(){try{const conn=await connect();if(!conn)return;const {data,db}=conn;const ref=data.doc(db,'siteContent','runner-garage');settings=(await data.getDoc(ref)).data()?.value||{};publishGarage();if(!garageSubscription)garageSubscription=data.onSnapshot(ref,s=>{settings=s.data()?.value||{};publishGarage()},e=>console.warn(e));}catch(e){console.warn(e)}}
+void loadGarageSettings();
 const numeric=s=>Number(String(s).trim().replace(/[٠-٩۰-۹]/g,x=>String(x.charCodeAt(0)-(x.charCodeAt(0)>=1776?1776:1632))));
 export const toolDuration=id=>Math.max(1,Math.min(120,Number(settings[id]?.duration)||10));
 const item=(id,name,price)=>({name:settings[id]?.name||name,price:Number.isInteger(settings[id]?.price)?Math.max(0,settings[id].price):price,enabled:settings[id]?.enabled!==false});
