@@ -174,7 +174,7 @@ export function createCanvasWorld(canvas) {
   }
   function avatar(player, index, time, duo) {
     const girl=player.avatar==='habiba';
-    const cloth=girl?'#9c5cab':'#203d6c';
+    const cloth=player.outfit||(girl?'#9c5cab':'#203d6c');
     const highlight=girl?'#dfa7d9':'#edc269';
     const x=player.x+(duo?(index ? .34 : -.34):0);
     const [gx,gy,s] = project(x,0,0);
