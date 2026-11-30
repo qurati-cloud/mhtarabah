@@ -211,6 +211,23 @@ function makeHazard(kind) {
     }
     return {group};
   }
+  if(kind==='truck'){
+    const {length,height}=obstacles[kind];const w=2.1;
+    shadow(group,1.2,length*.52);
+    block(group,0x344653,0,.43,0,w,.36,length);
+    block(group,0x547e99,0,1.46,-1.7,w,height-.58,length-3.4);
+    block(group,0x7898ad,0,height-.06,-1.7,w,.12,length-3.4);
+    block(group,0xc65c42,0,1.46,length/2-1.7,w,height-.58,3.4);
+    block(group,0x344e61,0,1.73,length/2-.04,w-.25,.55,.08);
+    for(const side of [-1,1]){
+      for(const z of [-length/2+2,-length/2+3,-length/2+4,0,length/2-4,length/2-1]){
+        const tire=part(group,wheel,0x26323c,side*1.02,.31,z,.30,.24,.30);tire.rotation.z=Math.PI/2;
+      }
+      for(let z=-length/2+1;z<length/2-4;z+=2)block(group,0x41677e,side*1.055,1.46,z,.035,1.58,.055);
+      block(group,0xf5c46a,side*.75,.63,length/2+.04,.28,.18,.08);
+    }
+    return {group};
+  }
   const bus = obstacles[kind].roof;
   const {height, length} = obstacles[kind];
   const width = bus ? 1.96 : 1.76;
