@@ -115,7 +115,7 @@ function watchRoom(){
 function start(seed){
  walletLast=0;walletStars=0;walletPending=false;playing=true;finished=false;seen=0;clock=0;lastSent=0;remote=null;reportedOut=false;ownFinal=null;peerLeft=false;
  el('lobby').hidden=true;el('track').hidden=el('chat').hidden=false;
- try{if(!graphics){const c=el('world');let ctx;try{ctx=c.getContext('webgl2',{antialias:true});}catch{}if(ctx)try{graphics=createWorld(c,ctx);}catch{}if(!graphics){c.hidden=true;el('worldFallback').hidden=false;graphics=createCanvasWorld(el('worldFallback'));}}graphics.resize();
+ try{if(!graphics){const c=el('world');let ctx;try{ctx=c.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});}catch{}if(ctx)try{graphics=createWorld(c,ctx);}catch{}if(!graphics){c.hidden=true;el('worldFallback').hidden=false;graphics=createCanvasWorld(el('worldFallback'));}}graphics.resize();
  run=makeRun(['mohammad','habiba'],seeded(seed));run.players.forEach(p=>{p.x=0;p.lane=0;});const local=run.players[slot==='host'?0:1];local.outfit=outfit(local.avatar);local.outfitStyle=outfitStyle(local.avatar);local.shoeColor=shoeColor(local.avatar);local.shoeStyle=shoeStyle(local.avatar);local.vehicle=vehicle(local.avatar);local.vehicleColor=vehicleColor(local.avatar);run.players[slot==='host'?1:0].out=true;graphics.reset(run);
  frameId=requestAnimationFrame(tick);
  }catch(e){leave();notice(e);}
