@@ -117,6 +117,15 @@ export function createCanvasWorld(canvas) {
       }
       return;
     }
+    if(kind==='truck'){
+      prism(x,.18,z,w,.5,length,blue);
+      prism(x,.58,z-1.7,w,height-.58,length-3.4,['#7898ad','#41677e','#547e99']);
+      prism(x,.58,z+length/2-1.7,w,height-.58,3.4,['#e18a65','#a64b38','#c65c42']);
+      for(const side of [-1,1])for(const at of [-length/2+2,-length/2+4,0,length/2-4,length/2-1]){
+        const [px,py,s]=project(x+side*w*.49,.30,z+at);ellipse('#233a43',px,py,s*.15,s*.30);
+      }
+      return;
+    }
     const isBus=obstacles[kind].roof;
     prism(x,.17,z,w,.65,length,isBus ? gold : accent);
     prism(x,.79,z+.16,w-.1,height-.79,isBus ? length-.15 : length-.98,isBus ? gold : accent);
