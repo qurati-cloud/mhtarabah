@@ -90,10 +90,12 @@ export function districtModel(index) {
 export const roadsideBoard = {offset:7.0, width:6.2, height:2.98, centerY:4.65};
 export const advertisingBoard = {width:13.2, height:3.3, centerY:7.2};
 
-export function advertisingHeight(players, distance) {
-  const bottom = advertisingBoard.centerY-advertisingBoard.height/2;
-  const clearance = Math.max(0,...players.filter(player=>!player.out).map(player=>player.y+2.18-bottom));
-  return advertisingBoard.centerY+clearance*Math.max(0,Math.min(1,(42-distance)/29));
+export function advertisingHeight() { return advertisingBoard.centerY; }
+
+// Suppress advertising during flight and around flight pickups / launch ramps.
+export function advertisingAllowed(run, at) {
+  if(run.players.some(p=>!p.out&&(p.glide||p.flight>0)))return false;
+  return !run.objects.some(o=>((o.kind==='flight'&&!o.taken)||o.kind==='launcher')&&at>=o.distance-35&&at<=o.distance+180);
 }
 
 function districtGap(distance) {
