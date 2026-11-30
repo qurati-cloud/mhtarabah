@@ -44,7 +44,7 @@ const pendingOwner=localStorage.getItem('mh-selected-owner'),pendingProfile=loca
 const pendingKey=pendingOwner&&pendingProfile?'mh-runner-pending:'+pendingOwner+':'+pendingProfile:null;
 const sameProfile=()=>pendingKey&&localStorage.getItem('mh-selected-owner')===pendingOwner&&localStorage.getItem('mh-selected-profile')===pendingProfile;
 function pendingRounds(){try{return sameProfile()?JSON.parse(localStorage.getItem(pendingKey)||'{}'):{} }catch{return {}}}
-function queueRound(id,stars){if(!sameProfile())return;try{const q=pendingRounds();q[id]=Math.max(Number(q[id])||0,Math.floor(stars));localStorage.setItem(pendingKey,JSON.stringify(q))}catch(e){console.warn(e)}}
+export function queueRound(id,stars){if(!sameProfile())return;try{const q=pendingRounds();q[id]=Math.max(Number(q[id])||0,Math.floor(stars));localStorage.setItem(pendingKey,JSON.stringify(q))}catch(e){console.warn(e)}}
 function clearRound(id,stars){if(!sameProfile())return;try{const q=pendingRounds();if((q[id]||0)<=stars)delete q[id];localStorage.setItem(pendingKey,JSON.stringify(q))}catch(e){console.warn(e)}}
 export async function creditRound(id,stars){queueRound(id,stars);const result=await commitRound(id,stars);clearRound(id,stars);return result}
 let retrying=false;
