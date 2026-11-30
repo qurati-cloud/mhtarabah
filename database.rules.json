@@ -96,6 +96,15 @@
             },
             "$other": {
               ".validate": false
+            },
+            "vehicle": {
+              ".validate": "newData.isString() && newData.val().matches(/^(none|bike|scooter|motorcycle|car|sport|suv|sedan|hatchback|pickup)$/)"
+            },
+            "outfit": {
+              ".validate": "newData.isString() && (newData.val() == '' || newData.val().matches(/^#[0-9a-fA-F]{6}$/))"
+            },
+            "paint": {
+              ".validate": "newData.isString() && (newData.val() == '' || newData.val().matches(/^#[0-9a-fA-F]{6}$/))"
             }
           }
         },
