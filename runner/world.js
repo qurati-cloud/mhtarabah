@@ -407,7 +407,7 @@ function roadPanel() {
 
 export function createWorld(canvas, context) {
   const renderer = new THREE.WebGLRenderer({canvas, context});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.5),2.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xa7d9df);
@@ -625,14 +625,14 @@ export function createWorld(canvas, context) {
 }
 
 export function createShopPreview(canvas,avatar){
- const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(320,220,false);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,2),3));renderer.setSize(320,220,false);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xe6f1f1);
- const camera=new THREE.PerspectiveCamera(38,320/220,.1,30);camera.position.set(3,2.5,4.8);camera.lookAt(0,1,0);
+ const camera=new THREE.PerspectiveCamera(38,320/220,.1,30);camera.position.set(1.9,1.9,3.1);camera.lookAt(0,1,0);
  scene.add(new THREE.HemisphereLight(0xffffff,0x9b8069,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);
  let currentRide='none',model=makeAvatar(avatar,currentRide);scene.add(model.group);model.trail.visible=model.aura.visible=false;
  let frame=0,angle=0,lastPreview=0;
  function draw(){model.group.rotation.y=angle;renderer.render(scene,camera);}
- function loop(t=0){if(!document.hidden&&t-lastPreview>=50){lastPreview=t;angle+=.024;draw();}frame=requestAnimationFrame(loop);}loop();
- let shoeColor='#30343b',shoeStyle='shoe_original';return {setShoe(color,kind){shoeColor=color;shoeStyle=kind;for(const foot of model.feet)styleShoe(foot,color,kind);},set(color,vehicle,paint,style='default',shoe=shoeColor,kind=shoeStyle){vehicle=vehicle||'none';if(vehicle!==currentRide){scene.remove(model.group);disposeAvatar(model);currentRide=vehicle;model=makeAvatar(avatar,currentRide);scene.add(model.group);model.trail.visible=model.aura.visible=false;}applyClothingStyle(model,style);for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];camera.position.set(mounted?3.5:3,mounted?2.8:2.5,mounted?5.5:4.8);camera.lookAt(0,mounted?.8:1,0);model.torso.position.y=mounted?ridePose(vehicle).height:0;model.torso.scale.y=mounted&&vehicle!=='scooter'?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?(vehicle==='scooter'?-1.05:-.85):0;for(const foot of model.feet){styleShoe(foot,shoe,kind);foot.visible=!mounted||['bike','motorcycle','scooter'].includes(vehicle);foot.position.y=mounted?ridePose(vehicle).foot:.12;foot.position.z=mounted?ridePose(vehicle).z:0;}draw();},dispose(){cancelAnimationFrame(frame);scene.remove(model.group);disposeAvatar(model);renderer.dispose();renderer.forceContextLoss();}};
+ function loop(t=0){if(!document.hidden&&t-lastPreview>=16){lastPreview=t;angle+=.009;draw();}frame=requestAnimationFrame(loop);}loop();
+ let shoeColor='#30343b',shoeStyle='shoe_original';return {setShoe(color,kind){shoeColor=color;shoeStyle=kind;for(const foot of model.feet)styleShoe(foot,color,kind);},set(color,vehicle,paint,style='default',shoe=shoeColor,kind=shoeStyle){vehicle=vehicle||'none';if(vehicle!==currentRide){scene.remove(model.group);disposeAvatar(model);currentRide=vehicle;model=makeAvatar(avatar,currentRide);scene.add(model.group);model.trail.visible=model.aura.visible=false;}applyClothingStyle(model,style);for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];camera.position.set(mounted?3.1:1.9,mounted?2.5:1.9,mounted?4.5:3.1);camera.lookAt(0,mounted?.8:1,0);model.torso.position.y=mounted?ridePose(vehicle).height:0;model.torso.scale.y=mounted&&vehicle!=='scooter'?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?(vehicle==='scooter'?-1.05:-.85):0;for(const foot of model.feet){styleShoe(foot,shoe,kind);foot.visible=!mounted||['bike','motorcycle','scooter'].includes(vehicle);foot.position.y=mounted?ridePose(vehicle).foot:.12;foot.position.z=mounted?ridePose(vehicle).z:0;}draw();},dispose(){cancelAnimationFrame(frame);scene.remove(model.group);disposeAvatar(model);renderer.dispose();renderer.forceContextLoss();}};
 }
