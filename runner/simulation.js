@@ -8,6 +8,7 @@ export const obstacles = {
   roadworks: {height: .92, length: 1.4, halfWidth: 1.14},
   car: {height: 1.12, length: 2.8, halfWidth: 0.88},
   bus: {height: 2.15, length: 5.2, halfWidth: 0.98, roof: true},
+  liftBridge: {height:1.25,length:8,halfWidth:1.12,roof:true},
   lowTunnel: {height:1.72,opening:1.04,length:3.2,halfWidth:1.15},
   roofBar: {height: 1.72, opening: 1.04, length: .5, halfWidth: 1.05},
   pit: {height: .65, length: 2.8, halfWidth: 1.15},
@@ -93,7 +94,7 @@ function spawn(run) {
   const first = Math.floor(run.random() * 3) - 1;
   const other = [-1, 0, 1].filter(lane => lane !== first);
   const choices = onBridge ? ['roadworks','bar','bus'] : kinds.filter(k=>k!=='truck');
-  const kind = run.wave>10&&run.wave%13===0?'lowTunnel':run.wave>7&&run.wave%8===0?'pit':!onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
+  const kind = onBridge&&run.wave>12&&run.wave%5===0?'liftBridge':run.wave>10&&run.wave%13===0?'lowTunnel':run.wave>7&&run.wave%8===0?'pit':!onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
   run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0, moving:kind==='car'&&run.wave>12&&run.wave%5===0, baseLane:first});
   const difficulty = difficultyAt(run.nextWave);
   if(kind==='truck'&&run.wave>14)run.objects.push({kind:'roofBar',lane:first,distance:run.nextWave+5,y:obstacles.truck.height,taken:0});
@@ -128,6 +129,7 @@ function spawn(run) {
     run.objects.push({kind: 'star', lane: airLane, distance: run.nextWave + offset,
       y: flightHeight + .85, taken: 0});
   }
+  if(kind==='liftBridge')for(let z=-3;z<=3;z+=2)run.objects.push({kind:'star',lane:first,distance:run.nextWave+z,y:2.5,taken:0});
   run.wave++;
   run.nextWave += (kind==='truck'?(run.wave%14===1?60:18):0)+Math.max(18, runningSpeed(run.time)*.69 + 7) + run.random()*4;
 }
