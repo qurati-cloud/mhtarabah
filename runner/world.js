@@ -211,6 +211,7 @@ function makeHazard(kind) {
     }
     return {group};
   }
+  if(kind==='launcher'){block(group,0x274b63,0,.48,0,2.1,.96,7);block(group,0x45b9d0,0,1.05,0,2.1,.2,7);for(let z=-2.7;z<=2.7;z+=.9){const a=block(group,0xffd65a,0,1.16,z,1.65,.035,.22);a.rotation.y=.3;}return {group};}
   if(kind==='truck'){
     const {length,height}=obstacles[kind];const w=2.1;
     shadow(group,1.2,length*.52);
