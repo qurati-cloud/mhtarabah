@@ -107,6 +107,7 @@ export function createCanvasWorld(canvas) {
       prism(x,.55,z-.65,2.02,.15,.03,light);
       return;
     }
+    if(kind==='liftBridge'){prism(x,0,z,2.24,1.2,8,blue);prism(x,1.2,z,2.24,.05,8,gold);return;}
     if(kind==='lowTunnel'){for(const side of [-1,1])prism(x+side*1.1,0,z,.15,1.64,3.2,blue);prism(x,1.04,z,2.45,.68,3.2,gold);return;}
     if (kind === 'bar' || kind === 'roofBar') {
       for (const side of [-1,1]) prism(x+side*1.1,base,z,.13,1.56,.23,gold);
