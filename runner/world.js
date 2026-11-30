@@ -202,6 +202,7 @@ function makeHazard(kind) {
     part(group, ringGeo, ringMat, 0, 0, 0, 1, 1, 1);
     return {group};
   }
+  if(kind==='liftBridge'){block(group,0x647a87,0,.6,0,2.24,1.2,8);block(group,0xd9b05b,0,1.22,0,2.24,.06,8);for(let z=-3.5;z<4;z+=1)block(group,0x485b68,0,1.26,z,2.2,.035,.08);return {group};}
   if(kind==='lowTunnel'){for(const side of [-1,1])block(group,0x526c7c,side*1.1,.82,0,.15,1.64,3.2);block(group,0xe8b45c,0,1.38,0,2.45,.68,3.2);for(const z of [-1.5,1.5])block(group,0x354a58,0,1.38,z,2.45,.16,.12);return {group};}
   if (kind === 'bar' || kind === 'roofBar') {
     for (const side of [-1, 1]) block(group, 0xecb350, side * 1.1, .79, 0, .14, 1.58, .25);
