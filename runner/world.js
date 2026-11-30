@@ -92,8 +92,8 @@ function makeAvatar(avatar, selectedRide=null) {
   group.add(body);
   const torso = new THREE.Group();
   body.add(torso);
-  const robe = new THREE.CylinderGeometry(.27, girl ? .45 : .41, 1.36, 18);
-  const robeMesh=part(torso, robe, cloth, 0, .695, 0, 1, 1, .72);
+  const robe = new THREE.CylinderGeometry(.27, girl ? .45 : .41, 1.16, 18);
+  const robeMesh=part(torso, robe, cloth, 0, .795, 0, 1, 1, .72);
   oval(torso, girl ? trim : 0x352825, 0, 1.63, .02, .255, .274, .225);
   oval(torso, skin, 0, 1.61, -.1, .202, .21, .13);
   if (girl) {
@@ -103,8 +103,8 @@ function makeAvatar(avatar, selectedRide=null) {
     part(torso,new THREE.CylinderGeometry(.218,.245,.17,24),0xf2eee0,0,1.81,.008,1,1,.95);
     oval(torso,0xf2eee0,0,1.89,.008,.218,.052,.207);
   }
-  const hem=part(torso,new THREE.CylinderGeometry(girl?.45:.41,girl?.45:.41,.045,24),trim,0,.045,0,1,1,.72);
-  if(!girl){block(torso,trim,0,1.14,.19,.035,.34,.018);for(let i=0;i<3;i++)oval(torso,trim,0,1.25-i*.10,.21,.024,.024,.014);}
+  const hem=part(torso,new THREE.CylinderGeometry(girl?.45:.41,girl?.45:.41,.045,24),trim,0,.245,0,1,1,.72);
+  if(!girl){block(torso,trim,0,1.14,-.19,.035,.34,.018);for(let i=0;i<3;i++)oval(torso,trim,0,1.25-i*.10,-.21,.024,.024,.014);}
   const styleDetails={};for(const style of ['classic','formal','sportwear']){const detail=new THREE.Group();torso.add(detail);detail.visible=false;styleDetails[style]=detail;if(style==='classic'){block(detail,trim,0,.83,.23,.045,.62,.025);}if(style==='formal'){for(const side of [-1,1])block(detail,trim,side*.17,.95,.22,.035,.52,.025);block(detail,trim,0,.45,.26,.48,.035,.025);}if(style==='sportwear'){for(const side of [-1,1])block(detail,0xe5e9ea,side*.22,.68,.20,.035,.86,.025);}}
   const arms = [];
   for (const side of [-1, 1]) {
@@ -118,7 +118,7 @@ function makeAvatar(avatar, selectedRide=null) {
   }
   const trail = oval(body, 0x56d9f5, 0, .33, .33, .22, .32, .16);
   const aura = part(body, ringGeo, new THREE.MeshBasicMaterial({color:0x84e8af}), 0, .84, 0, 1.62, 1.96, 1);
-  const feet=[];for(const side of [-1,1]){const foot=oval(body,0x30343b,side*.17,.12,.02,.105,.075,.19);feet.push(foot)}
+  const feet=[];for(const side of [-1,1]){const foot=new THREE.Group();body.add(foot);foot.position.set(side*.17,.12,.02);oval(foot,0x30343b,0,0,0,.105,.075,.19);part(foot,new THREE.CylinderGeometry(.092,.088,.34,12),girl?0x594269:0x24354d,0,.19,0,1,1,1);feet.push(foot)}
   const rides={};
   for(const kind of ['bike','scooter','car','sport','motorcycle','suv','sedan','hatchback','pickup']){
     if(selectedRide!==null&&kind!==selectedRide)continue;
