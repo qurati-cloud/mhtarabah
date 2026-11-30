@@ -8,6 +8,7 @@ export const obstacles = {
   roadworks: {height: .92, length: 1.4, halfWidth: 1.14},
   car: {height: 1.12, length: 2.8, halfWidth: 0.88},
   bus: {height: 2.15, length: 5.2, halfWidth: 0.98, roof: true},
+  lowTunnel: {height:1.72,opening:1.04,length:3.2,halfWidth:1.15},
   roofBar: {height: 1.72, opening: 1.04, length: .5, halfWidth: 1.05},
   pit: {height: .65, length: 2.8, halfWidth: 1.15},
   launcher: {height: 1.15, length: 7, halfWidth: 1.05, roof: true},
@@ -92,7 +93,7 @@ function spawn(run) {
   const first = Math.floor(run.random() * 3) - 1;
   const other = [-1, 0, 1].filter(lane => lane !== first);
   const choices = onBridge ? ['roadworks','bar','bus'] : kinds.filter(k=>k!=='truck');
-  const kind = run.wave>7&&run.wave%8===0?'pit':!onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
+  const kind = run.wave>10&&run.wave%13===0?'lowTunnel':run.wave>7&&run.wave%8===0?'pit':!onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
   run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0, moving:kind==='car'&&run.wave>12&&run.wave%5===0, baseLane:first});
   const difficulty = difficultyAt(run.nextWave);
   if(kind==='truck'&&run.wave>14)run.objects.push({kind:'roofBar',lane:first,distance:run.nextWave+5,y:obstacles.truck.height,taken:0});
@@ -102,6 +103,7 @@ function spawn(run) {
     run.objects.push({kind: choices.filter(k=>k!=='truck')[Math.floor(run.random() * choices.filter(k=>k!=='truck').length)], lane: second, distance: run.nextWave, taken: 0});
   }
   const route = other[Math.floor(run.random() * other.length)];
+  if(run.wave>12&&run.wave%10===0&&other.length===2){const bonusLane=other.find(l=>l!==route);run.objects.push({kind:'bar',lane:bonusLane,distance:run.nextWave+6,taken:0});for(let z=9;z<=15;z+=2)run.objects.push({kind:'star',lane:bonusLane,distance:run.nextWave+z,y:1.05,value:2,taken:0});}
   const jumpStars=run.wave>1&&run.wave%3===0;
   for (const offset of [-5, -2.5, 0, 2.5, 5]) {
     run.objects.push({kind: 'star', lane: route, distance: run.nextWave + offset, y: jumpStars?2.85:1.05, value:jumpStars&&offset===0&&run.wave%9===0?10:1, taken: 0});
@@ -139,7 +141,7 @@ export function step(run, dt) {
     const player = run.players[index];
     if (player.out) continue;
     player.distance = run.distance;
-    const milestone=Math.floor(run.distance/1000);if(milestone>(player.milestone||0)){player.stars+=milestone*10;player.milestone=milestone;}
+    const milestone=Math.floor(run.distance/1000);if(milestone>(player.milestone||0)){player.stars+=(milestone-(player.milestone||0))*10;player.milestone=milestone;}
     if (player.combo && run.time - player.comboTime > 2.6) player.combo = 0;
     player.x += (player.lane * laneWidth - player.x) * (1 - Math.exp(-15 * dt));
     player.slide = Math.max(0, player.slide - dt);
