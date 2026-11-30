@@ -10,7 +10,7 @@ const oldY=p.y;const mag=Math.min(1,Math.hypot(input.x||0,input.z||0));const ang
 p.coyote=p.grounded?.12:Math.max(0,p.coyote-dt);p.buffer=input.jump&&!p.jumpHeld?.14:Math.max(0,p.buffer-dt);p.jumpHeld=!!input.jump;
 if(p.buffer&&p.coyote){p.vy=c.jump;p.support=null;p.grounded=false;p.coyote=p.buffer=0;}
 if(!input.jump&&p.vy>3)p.vy=3;
-p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=c.gravity*dt;p.y+=p.vy*dt;p.grounded=false;p.support=null;
+const oldX=p.x,oldZ=p.z;for(const axis of ['x','z']){const v=axis==='x'?'vx':'vz';p[axis]+=p[v]*dt;for(const b of items){const top=b.y+b.h/2,bottom=b.y-b.h/2;if(p.y>=top-.05||p.y+1.45<=bottom||!overlap(p,b,c.radius))continue;p[axis]=axis==='x'?oldX:oldZ;p[v]=0;break;}}p.vy-=c.gravity*dt;p.y+=p.vy*dt;p.grounded=false;p.support=null;
 let floor=null;for(const b of items){if(!overlap(p,b,c.radius))continue;const top=b.y+b.h/2;const prevTop=top-(b.dy||0);if(p.vy<=0&&oldY>=prevTop-.05&&p.y<=top&&(!floor||top>floor.y+floor.h/2))floor=b;}
 if(floor){p.y=floor.y+floor.h/2;p.vy=0;p.grounded=true;p.support=floor;}
 return p;}
