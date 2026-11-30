@@ -29,7 +29,7 @@ export function attractedPlayer(run, star) {
     Math.abs(star.distance - run.distance) < 11 &&
     Math.abs(star.y - (player.y + 1)) < 3.8);
 }
-export const runningSpeed = time => 12 + 48 * -Math.expm1(-time / 68);
+export const runningSpeed = time => 12 + 72 * -Math.expm1(-time / 95);
 export const difficultyAt = distance => -Math.expm1(-distance / 675);
 
 export function makeRun(avatars, random = Math.random) {
@@ -88,7 +88,7 @@ function spawn(run) {
   const first = Math.floor(run.random() * 3) - 1;
   const other = [-1, 0, 1].filter(lane => lane !== first);
   const choices = onBridge ? ['roadworks','bar','bus'] : kinds;
-  const kind = choices[Math.floor(run.random() * choices.length)];
+  const kind = run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
   run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0});
   const difficulty = difficultyAt(run.nextWave);
   if (run.wave > 1 && run.random() < .20 + .55*difficulty + (onBridge ? .06 : 0)) {
@@ -96,8 +96,9 @@ function spawn(run) {
     run.objects.push({kind: kinds[Math.floor(run.random() * kinds.length)], lane: second, distance: run.nextWave, taken: 0});
   }
   const route = other[Math.floor(run.random() * other.length)];
+  const jumpStars=run.wave>1&&run.wave%3===0;
   for (const offset of [-5, -2.5, 0, 2.5, 5]) {
-    run.objects.push({kind: 'star', lane: route, distance: run.nextWave + offset, y: 1.05, taken: 0});
+    run.objects.push({kind: 'star', lane: route, distance: run.nextWave + offset, y: jumpStars?2.85:1.05, taken: 0});
   }
   if (obstacles[kind].roof) {
     const roof = obstacles[kind];
@@ -207,8 +208,7 @@ export function step(run, dt) {
       if (player.glide || player.protection || player.ignored === object) continue;
       const hazard = obstacles[object.kind];
       if (depth > hazard.length / 2 + 0.31 || side > hazard.halfWidth + 0.23) continue;
-      const clears = player.y >= hazard.height ||
-        (hazard.opening && player.y + height < hazard.opening);
+      const clears = hazard.opening ? (player.slide>0 && player.y+height<hazard.opening) : player.y >= hazard.height;
       if (!clears && player.shield) {
         player.shield = 0;
         player.ignored = object;
