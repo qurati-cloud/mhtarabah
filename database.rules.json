@@ -108,6 +108,9 @@
             },
             "collected": {
               ".validate": "newData.isString() && newData.val().length <= 4096 && newData.val().matches(/^[0-9,:-]*$/)"
+            },
+            "style": {
+              ".validate": "newData.isString() && newData.val().matches(/^(default|classic|formal|sportwear)$/)"
             }
           }
         },
