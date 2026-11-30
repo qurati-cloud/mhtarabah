@@ -433,7 +433,7 @@ export function createWorld(canvas, context) {
   scene.fog = new THREE.Fog(0xa7d9df, 36, 137);
   const camera = new THREE.PerspectiveCamera(59, 1, .10, 155);
   camera.position.set(0, 4.65, 8.2);
-  scene.add(new THREE.HemisphereLight(0xf4fcff, 0xbd9d76, 2.14));
+  const ambient=new THREE.HemisphereLight(0xf4fcff,0xbd9d76,2.14);scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffe2ae, 2.65);
   sun.position.set(-12, 23, 3);
   scene.add(sun);
@@ -489,7 +489,9 @@ export function createWorld(canvas, context) {
     pool.get(object.kind).push(model);
     renderObjects.delete(object);
   }
+  const daySky=new THREE.Color(0xa7d9df),nightSky=new THREE.Color(0x344b70),weatherSky=new THREE.Color(0xa5b3bc);
   function draw(run, time) {
+    const night=(1-Math.cos(run.distance/2600*Math.PI*2))*.5;const mist=Math.max(0,Math.sin(run.distance/1700))*0.38;scene.background.copy(daySky).lerp(nightSky,night*.85).lerp(weatherSky,mist);scene.fog.color.copy(scene.background);scene.fog.far=137-mist*45;ambient.intensity=2.14-night*.85;sun.intensity=2.65-night*1.8;
     const railway = railwayScene(run.distance);
     rail.track.position.z = -58 + run.distance%2.5;
     rail.station.position.z = run.distance-railway.station;
