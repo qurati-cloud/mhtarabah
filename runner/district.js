@@ -88,7 +88,7 @@ export function districtModel(index) {
 }
 
 export const roadsideBoard = {offset:7.0, width:6.2, height:2.98, centerY:4.65};
-export const advertisingBoard = {width:13.2, height:3.3, centerY:7.2};
+export const advertisingBoard = {width:13.2, height:3.3, centerY:12.5};
 
 export function advertisingHeight() { return advertisingBoard.centerY; }
 
