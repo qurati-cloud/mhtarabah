@@ -362,21 +362,21 @@ export function createCanvasWorld(canvas) {
       items.push({z,draw:()=>{
         ctx.save();
         ctx.globalAlpha=opacity;
-        for (const side of [-1,1]) prism(side*5.16,0,z,.23,centerY-height/2,.29,blue);
+        for (const side of [-1,1]) prism(side*6.45,0,z,.23,centerY-height/2,.29,blue);
         ctx.restore();
       }});
       signFaces.push({z,draw:()=>{
         ctx.save();
         ctx.globalAlpha=opacity;
         const [x,y,s]=project(0,centerY,z);
-        ctx.fillStyle='#ffd37e';ctx.fillRect(x-5*s,y-1.25*s,10*s,2.5*s);
-        ctx.fillStyle='#122b48';ctx.fillRect(x-4.86*s,y-1.11*s,9.72*s,2.22*s);
+        ctx.fillStyle='#ffd37e';ctx.fillRect(x-6.6*s,y-1.65*s,13.2*s,3.3*s);
+        ctx.fillStyle='#122b48';ctx.fillRect(x-6.42*s,y-1.47*s,12.84*s,2.94*s);
         ctx.textAlign='center';ctx.textBaseline='middle';
         ctx.direction='ltr';
-        ctx.font='bold '+Math.max(5,.79*s)+'px sans-serif';
-        ctx.fillStyle='#fff8e7';ctx.fillText(adForDistance(distance)?.line1??adLines[0],x,y-.46*s,9.7*s);
-        ctx.fillStyle='#ffd37e';ctx.fillText(adForDistance(distance)?.line2??adLines[1],x,y+.5*s,9.7*s);
-        const src=adForDistance(distance)?.image||null;if(src!==adSource){adSource=src;adImage=src?new Image():null;if(adImage)adImage.src=src;}if(adImage?.complete&&adImage.naturalWidth){ctx.fillStyle='#122b48';ctx.fillRect(x-4.9*s,y-1.15*s,9.8*s,2.3*s);const k=Math.min(9.8*s/adImage.naturalWidth,2.3*s/adImage.naturalHeight);ctx.drawImage(adImage,x-adImage.naturalWidth*k/2,y-adImage.naturalHeight*k/2,adImage.naturalWidth*k,adImage.naturalHeight*k);}
+        ctx.font='bold '+Math.max(7,1.05*s)+'px sans-serif';
+        ctx.fillStyle='#fff8e7';ctx.fillText(adForDistance(distance)?.line1??adLines[0],x,y-.61*s,12.8*s);
+        ctx.fillStyle='#ffd37e';ctx.fillText(adForDistance(distance)?.line2??adLines[1],x,y+.66*s,12.8*s);
+        const src=adForDistance(distance)?.image||null;if(src!==adSource){adSource=src;adImage=src?new Image():null;if(adImage)adImage.src=src;}if(adImage?.complete&&adImage.naturalWidth){ctx.fillStyle='#122b48';ctx.fillRect(x-6.47*s,y-1.52*s,12.94*s,3.04*s);const k=Math.min(12.94*s/adImage.naturalWidth,3.04*s/adImage.naturalHeight);ctx.drawImage(adImage,x-adImage.naturalWidth*k/2,y-adImage.naturalHeight*k/2,adImage.naturalWidth*k,adImage.naturalHeight*k);}
         ctx.restore();
       }});
     }
