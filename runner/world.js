@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { laneWidth, obstacles, powerups, attractedPlayer } from './simulation.js';
 import {roadX,forkOffset,climateAt,trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
 
-import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
+import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight, advertisingAllowed} from './district.js';
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const sphere = new THREE.SphereGeometry(1, 18, 12);
@@ -531,7 +531,7 @@ export function createWorld(canvas, context) {
       group.visible = group.position.z > -145;
       if (group.userData.roof) group.userData.roof.visible = !mixedHeight;
     }
-    const ads = nextSigns(run.distance);
+    const ads = nextSigns(run.distance).filter(at=>advertisingAllowed(run,at));
     for (const [i,sign] of signs.entries()) {
       sign.visible = ads[i] !== undefined;
       if (sign.visible) {
@@ -572,7 +572,7 @@ export function createWorld(canvas, context) {
       slot.visible = !upcoming.some(({kind,start,length})=>kind==='bridge' &&
         middle>start && middle<start+length);
     }
-    const phrases = roadsidePhrases(run.distance,run.roadPhrases);
+    const phrases = roadsidePhrases(run.distance,run.roadPhrases).filter(sign=>advertisingAllowed(run,sign.at));
     for(const [i,board] of phraseBoards.entries()) {
       const sign=phrases[i];
       board.group.visible = Boolean(sign);
