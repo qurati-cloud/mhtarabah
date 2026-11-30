@@ -191,7 +191,7 @@ try {
  }
 
  // Additional fixed labels: never capture changing scores, user information or quiz answers.
- if(page==='runner.html'){try{await import('../runner/shop.js')}catch(e){console.warn(e)}}
+ if(page==='runner.html'&&!new URLSearchParams(location.search).has('safe')){try{await import('../runner/shop.js')}catch(e){console.warn(e)}}
  for(const [id, defaultText] of Object.entries(window.mhPageTextDefaults||{})){const node=document.createElement('span');node.textContent=defaultText;fields.push({node,key:page+':dynamic:'+id});}
  const fixedSelectors='main button,main summary,main .note,main .stat small,main .top strong,main label,main h3,main h4,main legend,main [data-static-text]';
  const additional=[...document.querySelectorAll(fixedSelectors)].filter(node=>
