@@ -112,11 +112,11 @@ function makeAvatar(avatar) {
   const trail = oval(body, 0x56d9f5, 0, .33, .33, .22, .32, .16);
   const aura = part(body, ringGeo, new THREE.MeshBasicMaterial({color:0x84e8af}), 0, .84, 0, 1.62, 1.96, 1);
   const rides={};
-  for(const kind of ['bike','scooter','car','sport','motorcycle']){
+  for(const kind of ['bike','scooter','car','sport','motorcycle','suv','sedan','hatchback','pickup']){
     const ride=new THREE.Group();body.add(ride);rides[kind]=ride;ride.visible=false;
-    const car=kind==='car'||kind==='sport', sport=kind==='sport', bike=kind==='bike';
+    const car=['car','sport','suv','sedan','hatchback','pickup'].includes(kind), sport=kind==='sport', bike=kind==='bike';
     const paint=sport?0xc83b42:kind==='motorcycle'?0x404b68:car?0x287ab5:0x329c88;
-    ride.userData.wheels=[];ride.userData.pedals=[];
+    ride.userData.paint=paint;ride.userData.wheels=[];ride.userData.pedals=[];
     for(const z of [-.55,.55])for(const side of car?[-1,1]:[0]){
       const axle=new THREE.Group();axle.position.set(side*.43,.24,z);ride.add(axle);
       const wheel=part(axle,new THREE.CylinderGeometry(.23,.23,car?.17:.09,24),0x242932,0,0,0,1,1,1);wheel.rotation.z=Math.PI/2;
@@ -130,15 +130,15 @@ function makeAvatar(avatar) {
       oval(ride,paint,0,.48,.48,.54,.17,.36);
       block(ride,0x263a49,0,.58,.15,.69,.16,.40);
       for(const side of [-1,1]){block(ride,0xffefbd,side*.34,.48,-.77,.22,.10,.05);block(ride,0xb62b35,side*.34,.48,.77,.22,.10,.05);}
-      const steering=part(ride,ringGeo,0x303a42,0,.82,-.29,.32,.32,1);steering.rotation.x=-.5;
+      if(kind==='suv'){block(ride,paint,0,.67,.12,1.04,.45,1.12);block(ride,0x344d60,0,.91,.12,.92,.22,.96);block(ride,paint,0,1.05,.12,1,.08,1.02);for(const side of [-1,1])block(ride,0x30343b,side*.42,1.12,.12,.06,.06,.95);}else if(kind==='sedan'){oval(ride,0x344d60,0,.72,.02,.46,.28,.43);block(ride,paint,0,.91,.02,.66,.06,.48);}else if(kind==='hatchback'){block(ride,paint,0,.65,.30,.94,.38,.66);block(ride,0x344d60,0,.86,.26,.85,.22,.58);block(ride,paint,0,.99,.26,.91,.07,.65);}else if(kind==='pickup'){block(ride,0x30343b,0,.49,.43,.75,.07,.55);for(const side of [-1,1])block(ride,paint,side*.46,.62,.43,.10,.24,.62);block(ride,paint,0,.62,.75,.92,.24,.08);block(ride,0x344d60,0,.79,-.15,.78,.30,.43);}else if(sport){block(ride,paint,0,.72,.65,.98,.07,.20);for(const side of [-1,1])block(ride,paint,side*.34,.62,.65,.06,.22,.06);}const steering=part(ride,ringGeo,0x303a42,0,.82,-.29,.32,.32,1);steering.rotation.x=-.5;
     }else{
       block(ride,0x424955,0,.66,-.48,.09,.72,.09);
       block(ride,0x424955,0,1,-.48,.58,.08,.08);
       if(kind!=='scooter'){oval(ride,0x303740,0,.65,.18,.17,.07,.20);oval(ride,paint,0,.49,-.04,.17,.19,.28);}
-      if(bike){for(const side of [-1,1]){const pedal=new THREE.Group();pedal.position.set(side*.17,.30,.04);ride.add(pedal);block(pedal,0x414a53,0,.12,0,.045,.24,.045);block(pedal,0x252d35,side*.07,.24,0,.18,.045,.10);ride.userData.pedals.push(pedal);}}
+      if(kind==='scooter'){block(ride,paint,0,.34,.10,.38,.09,.86);oval(ride,paint,0,.49,-.45,.23,.20,.23);}if(kind==='motorcycle'){oval(ride,paint,0,.61,-.13,.31,.24,.38);block(ride,0x9da5ad,0,.38,.12,.31,.24,.36);oval(ride,0xffe9b2,0,.78,-.58,.15,.14,.07);block(ride,0xaeb7be,.19,.29,.30,.08,.09,.58);}if(bike){const frame=block(ride,paint,0,.48,.05,.08,.08,.76);frame.rotation.x=.35;for(const side of [-1,1]){const pedal=new THREE.Group();pedal.position.set(side*.17,.30,.04);ride.add(pedal);block(pedal,0x414a53,0,.12,0,.045,.24,.045);block(pedal,0x252d35,side*.07,.24,0,.18,.045,.10);ride.userData.pedals.push(pedal);}}
     }
   }
-  for(const [kind,ride] of Object.entries(rides)){const paint=kind==='sport'?0xc83b42:kind==='motorcycle'?0x404b68:kind==='car'?0x287ab5:0x329c88;ride.userData.paint=paint;ride.userData.paintMaterials=[];ride.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===paint){o.material=o.material.clone();ride.userData.paintMaterials.push(o.material)}});}
+  for(const [kind,ride] of Object.entries(rides)){const paint=ride.userData.paint;ride.userData.paintMaterials=[];ride.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===paint){o.material=o.material.clone();ride.userData.paintMaterials.push(o.material)}});}
   const clothing=[];torso.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===cloth){o.material=o.material.clone();clothing.push(o.material)}});return {group, body, torso, arms, ground, trail, aura,clothing,cloth,rides};
 }
 
@@ -620,5 +620,5 @@ export function createShopPreview(canvas,avatar){
  let frame=0,angle=0;
  function draw(){model.group.rotation.y=angle;renderer.render(scene,camera);}
  function loop(){angle+=.008;draw();frame=requestAnimationFrame(loop);}loop();
- return {set(color,vehicle,paint){for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];model.torso.position.y=mounted?.38:0;model.torso.scale.y=mounted?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?-.85:0;draw();},dispose(){cancelAnimationFrame(frame);renderer.dispose();renderer.forceContextLoss();}};
+ return {set(color,vehicle,paint){for(const m of model.clothing)m.color.set(color||model.cloth);for(const [id,obj] of Object.entries(model.rides)){obj.visible=id===vehicle;for(const m of obj.userData.paintMaterials)m.color.set(paint||obj.userData.paint);}const mounted=!!model.rides[vehicle];camera.position.set(mounted?3.5:3,mounted?2.8:2.5,mounted?5.5:4.8);camera.lookAt(0,mounted?.8:1,0);model.torso.position.y=mounted?.38:0;model.torso.scale.y=mounted?.75:1;for(const arm of model.arms)arm.rotation.x=mounted?-.85:0;draw();},dispose(){cancelAnimationFrame(frame);renderer.dispose();renderer.forceContextLoss();}};
 }
