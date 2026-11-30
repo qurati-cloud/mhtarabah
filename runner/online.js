@@ -13,7 +13,7 @@ const el=id=>document.getElementById(id);
 const status=t=>el('status').textContent=t;
 const defaults=['السلام عليكم','هل أنت مستعد؟','هيا نبدأ','أحسنت!','مبارك الفوز','نلعب مرة أخرى؟','شكرًا لك','إلى اللقاء'];
 let api,db,user,room,slot,run,graphics,offset=0,phrases={},remote=null,peer=null,unsub=[],epoch=0,lastSent=0,finished=false,playing=false,frameId=0,clock=0,seen=0,waiting=false,reportedOut=false;
-let walletLast=0,walletStars=0,walletPending=false;
+let walletLast=0,walletStars=0,walletPending=false,walletFailures=0;
 let selectedMode='versus', matchMode='versus', ranks=defaultRanks, statsKey=null, history=[], teamBest={distance:0,stars:0}, ownFinal=null, peerLeft=false;
 const path=p=>api.ref(db,p);
 const modeName=m=>m==='team'?gameText("online1"):gameText("online2");
@@ -113,7 +113,7 @@ function watchRoom(){
  });
 }
 function start(seed){
- walletLast=0;walletStars=0;walletPending=false;playing=true;finished=false;seen=0;clock=0;lastSent=0;remote=null;reportedOut=false;ownFinal=null;peerLeft=false;
+ walletLast=0;walletStars=0;walletPending=false;walletFailures=0;playing=true;finished=false;seen=0;clock=0;lastSent=0;remote=null;reportedOut=false;ownFinal=null;peerLeft=false;
  el('lobby').hidden=true;el('track').hidden=el('chat').hidden=false;
  try{if(!graphics){const c=el('world');let ctx;try{ctx=c.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});}catch{}if(ctx)try{graphics=createWorld(c,ctx);}catch{}if(!graphics){c.hidden=true;el('worldFallback').hidden=false;graphics=createCanvasWorld(el('worldFallback'));}}graphics.resize();
  run=makeRun(['mohammad','habiba'],seeded(seed));run.players.forEach(p=>{p.x=0;p.lane=0;});const local=run.players[slot==='host'?0:1];local.outfit=outfit(local.avatar);local.outfitStyle=outfitStyle(local.avatar);local.shoeColor=shoeColor(local.avatar);local.shoeStyle=shoeStyle(local.avatar);local.vehicle=vehicle(local.avatar);local.vehicleColor=vehicleColor(local.avatar);run.players[slot==='host'?1:0].out=true;graphics.reset(run);
@@ -130,13 +130,13 @@ function tick(){
  if(elapsed-clock>3){leave();status(gameText("online10"));return;}
  const remoteStars=new Set(typeof peer?.collected==='string'?peer.collected.split(','):[]);for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;
  while(clock+1/90<=elapsed){step(run,1/90);clock+=1/90;for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;}
- if(p.stars>walletStars&&!walletPending&&(p.out||now()-walletLast>=2000)){const id='online:'+room+':'+slot,earned=p.stars;walletLast=now();walletPending=true;creditRound(id,earned).then(()=>{walletStars=earned;}).catch(e=>{console.warn(e);status('تعذّر حفظ النجوم');}).finally(()=>{walletPending=false;});}
+ if(p.stars>walletStars&&!walletPending&&(now()-walletLast>=2000||p.out&&walletFailures===0)){const id='online:'+room+':'+slot,earned=p.stars;walletLast=now();walletPending=true;creditRound(id,earned).then(()=>{walletStars=earned;walletFailures=0;}).catch(e=>{walletFailures++;console.warn(e);status('تعذّر حفظ النجوم');}).finally(()=>{walletPending=false;});}
  const snapshot={x:p.x,y:p.y,slide:p.slide,glide:p.glide,out:p.out,stars:p.stars,distance:p.distance,at:api.serverTimestamp()};
  if(!reportedOut&&now()-lastSent>=200||p.out&&!reportedOut){lastSent=now();if(p.out)reportedOut=true;const isFinal=p.out;api.set(path('races/'+room+'/state/'+slot),{...snapshot,vehicle:p.vehicle||'none',outfit:p.outfit||'',paint:p.vehicleColor||'',style:p.outfitStyle||'default',shoe:p.shoeColor||'#30343b',shoeStyle:p.shoeStyle||'shoe_original',collected:run.objects.filter(o=>o.kind==='star'&&(o.taken&(1<<me))).map(starKey).join(',').slice(0,4096)}).catch(()=>api.set(path('races/'+room+'/state/'+slot),snapshot)).then(()=>{if(isFinal)ownFinal=true;}).catch(e=>{if(isFinal)reportedOut=false;notice(e);});}
  const ghost=run.players[other];
  if(peer){const original={...ghost};Object.assign(ghost,peer,{avatar:original.avatar,shield:0,support:null,vehicle:peer.vehicle||'none',outfit:peer.outfit||null,outfitStyle:peer.style||'default',vehicleColor:peer.paint||null,shoeColor:peer.shoe||'#30343b',shoeStyle:peer.shoeStyle||'shoe_original'});graphics.draw(run,run.time);Object.assign(ghost,original);}else graphics.draw(run,run.time);
  el('onlineHud').textContent=formatGameText(gameText("online31"),{distance:Math.floor(p.distance),stars:p.stars,peerDistance:Math.floor(peer?.distance||0),peerStars:peer?.stars||0});
- if(p.out&&peer?.out&&ownFinal&&!walletPending&&walletStars>=p.stars){finished=true;playing=false;const a=p.distance,b=peer.distance||0;const result=a>b?'win':a<b?'loss':'draw';if(peerLeft){status(gameText("online11"));return;}saveOutcome(result,p,peer);if(matchMode==='team'){const score=teamScore(p,peer);status(formatGameText(gameText("online32"),{distance:Math.floor(score.distance),stars:score.stars}));}else status(result==='win'?gameText("online12"):result==='loss'?gameText("online13"):gameText("online14"));return;}
+ if(p.out&&peer?.out&&ownFinal&&!walletPending&&(walletStars>=p.stars||walletFailures>=3)){finished=true;playing=false;const a=p.distance,b=peer.distance||0;const result=a>b?'win':a<b?'loss':'draw';if(peerLeft){status(gameText("online11"));return;}saveOutcome(result,p,peer);if(matchMode==='team'){const score=teamScore(p,peer);status(formatGameText(gameText("online32"),{distance:Math.floor(score.distance),stars:score.stars}));}else status(result==='win'?gameText("online12"):result==='loss'?gameText("online13"):gameText("online14"));return;}
  status(p.out?gameText("online15"):gameText("online16"));
  frameId=requestAnimationFrame(tick);
 }
