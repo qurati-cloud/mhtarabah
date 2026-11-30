@@ -55,7 +55,7 @@ function tree(group, x, z, variant) {
   oval(group, 0x70a46c, x-.31, 1.87, z, .51, .62, .53);
 }
 
-function waterfrontSegment(index) {
+function waterfrontSegment(index,region=0) {
   const segment = new THREE.Group();
   block(segment, 0x515967, 0, -.13, 0, 9.4, .24, 24);
   for (const side of [-1, 1]) {
@@ -68,13 +68,13 @@ function waterfrontSegment(index) {
       block(segment, 0xffecb4, side * 5.2, 2.12, z, .36, .16, .31);
     }
   }
-  block(segment, 0x25859e, -12.25, -.29, 0, 11.1, .12, 24);
+  block(segment, [0x25859e,0x64854d,0xd4b078,0xe1e8eb,0x789477][region], -12.25, -.29, 0, 11.1, .12, 24);
   block(segment, 0x9ed5d6, -7.2, .36, 0, .15, .1, 24);
   for (const z of [-9,-3,3,9]) {
     block(segment, 0xd2dfd9, -7.2, .19, z, .15, .42, .14);
     block(segment, index % 2 ? 0x75b4bf : 0x5faab9, -10.6, -.221, z, 2.2, .018, .21);
   }
-  tree(segment, -6.37, -3.7, index % 2);
+  if(region===0){tree(segment,-6.37,-3.7,index%2);}else if(region===1){for(let j=0;j<5;j++)tree(segment,-8-j%2*3,-10+j*4,j%2);}else if(region===2){for(let j=0;j<3;j++)oval(segment,0xc39b65,-11,-.1,-8+j*8,4,1.6,3);}else if(region===3){for(let j=0;j<3;j++){oval(segment,0x8499a5,-12,1,-8+j*8,4,4,4);oval(segment,0xe9f1f5,-12,3,-8+j*8,2.2,2,2.2);}}else{for(let j=0;j<3;j++){block(segment,0xc6ae8c,-10,1,-8+j*8,3,2,3);block(segment,0x8c6150,-10,2.1,-8+j*8,3.3,.25,3.3);}}
   tree(segment, 6.2, 6, index % 2);
   return segment;
 }
@@ -443,11 +443,7 @@ export function createWorld(canvas, context) {
   for (const [x,y,z,w,h,d] of [[-24,-1,-110,28,10,12],[-8,-2,-124,22,8,12],[20,-5,-133,28,13,14]]) {
     oval(scene, 0x8cab9a, x,y,z,w,h,d);
   }
-  const scenery = Array.from({length: 7}, (_,i) => {
-    const group = waterfrontSegment(i);
-    scene.add(group);
-    return group;
-  });
+  const scenery = Array.from({length:5},(_,region)=>Array.from({length:7},(_,i)=>{const group=waterfrontSegment(i,region);group.visible=false;scene.add(group);return group;}));
   const labels = new Map();
   const district = Array.from({length:districtCount},(_,i)=>districtPrototype(i, labels));
   const districtSlots = Array.from({length:7},()=>new THREE.Group());
@@ -550,8 +546,10 @@ export function createWorld(canvas, context) {
     }
     const offset = run.distance % 24;
     const segment = Math.floor(run.distance / 24);
-    for (let i = 0; i < scenery.length; i++) {
-      const piece = scenery[(i + segment) % scenery.length];
+    for(const region of scenery)for(const piece of region)piece.visible=false;
+    for (let i = 0; i < 7; i++) {
+      const region=Math.floor(Math.max(0,run.distance-11+i*24-offset)/1800)%5;
+      const piece = scenery[region][(i + segment) % 7];
       piece.position.z = 11 - i * 24 + offset;
       const middle = run.distance - piece.position.z;
       piece.visible = !upcoming.some(({kind,start,length})=>kind === 'bridge' &&
