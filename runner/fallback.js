@@ -1,5 +1,5 @@
 import {laneWidth, obstacles, powerups, attractedPlayer} from './simulation.js';
-import {trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
+import {climateAt,trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
 import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
 
 // Perspective canvas renderer for devices that cannot open a WebGL context.
@@ -399,6 +399,7 @@ export function createCanvasWorld(canvas) {
     });
     items.sort((a,b)=>b.z-a.z).forEach(item=>item.draw());
     signFaces.sort((a,b)=>b.z-a.z).forEach(item=>item.draw());
+    const climate=climateAt(run.distance);if(climate.weather){ctx.save();ctx.globalAlpha=.38;ctx.fillStyle='#e5f4ff';for(let i=0;i<65;i++){const x=(i*79.31)%width,y=((i*43.71+time*(climate.weather===2?25:230))%height);ctx.fillRect(x,y,climate.weather===2?3:1,climate.weather===2?3:8);}ctx.restore();}
   }
   resize();
   return {resize,reset(){cameraX=lift=0;},draw};
