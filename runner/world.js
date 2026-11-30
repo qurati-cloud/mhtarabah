@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { laneWidth, obstacles, powerups, attractedPlayer } from './simulation.js';
-import {climateAt,trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
+import {roadX,forkOffset,climateAt,trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
 
 import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
 
@@ -489,7 +489,9 @@ export function createWorld(canvas, context) {
   }
   const daySky=new THREE.Color(0xa7d9df),nightSky=new THREE.Color(0x344b70),weatherSky=new THREE.Color(0xa5b3bc);
   const weatherPositions=new Float32Array(180*3),weatherGeo=new THREE.BufferGeometry();weatherGeo.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));const weatherMat=new THREE.PointsMaterial({color:0xe5f4ff,size:.085,transparent:true,opacity:.55,depthWrite:false});const weatherPoints=new THREE.Points(weatherGeo,weatherMat);weatherPoints.frustumCulled=false;scene.add(weatherPoints);
+  const forkTiles=Array.from({length:36},()=>{const g=new THREE.Group();block(g,0x515967,0,-.10,0,3.0,.18,4.2);block(g,0xf0d89b,1.42,.01,0,.09,.025,4.2);block(g,0xf0d89b,-1.42,.01,0,.09,.025,4.2);scene.add(g);return g;});
   function draw(run, time) {
+    for(let i=0;i<forkTiles.length;i++){const at=Math.floor(run.distance/4)*4+i*4-12,g=forkTiles[i],off=forkOffset(at,1);g.visible=off>.03;g.position.set(roadX(at,1),.025,run.distance-at);g.rotation.y=-Math.atan2(roadX(at+2,1)-roadX(at-2,1),4);}
     const climate=climateAt(run.distance);daySky.setHex(climate.sky);ambient.groundColor.setHex(climate.ground);weatherPoints.visible=globalThis.mhRunnerChallenges?.weather!==false&&climate.weather!==0;weatherMat.size=climate.weather===2?.13:.055;
     if(weatherPoints.visible){for(let i=0;i<180;i++){weatherPositions[i*3]=((i*7.13)%19)-9.5+Math.sin(time+i)*.15;weatherPositions[i*3+1]=((i*3.71-time*(climate.weather===2?1.2:8))%10+10)%10;weatherPositions[i*3+2]=-((i*11.37)%65);}weatherGeo.attributes.position.needsUpdate=true;}
     const night=(1-Math.cos(run.distance/2600*Math.PI*2))*.5;const mist=Math.max(0,Math.sin(run.distance/1700))*0.38;scene.background.copy(daySky).lerp(nightSky,night*.85).lerp(weatherSky,mist);scene.fog.color.copy(scene.background);scene.fog.far=137-mist*45;ambient.intensity=2.14-night*.85;sun.intensity=2.65-night*1.8;
@@ -592,7 +594,7 @@ export function createWorld(canvas, context) {
         renderObjects.set(object, model);
       }
       const {group} = renderObjects.get(object);
-      group.position.set(object.lane * laneWidth, object.y || 0, run.distance - object.distance);
+      group.position.set(roadX(object.distance,object.lane), object.y || 0, run.distance - object.distance);
       if(object.kind==='star')group.scale.setScalar(object.value===10?1.65:object.value===2?1.2:1);
       if (object.kind === 'star' || Object.hasOwn(powerups, object.kind)) {
         const target = attractedPlayer(run, object);
