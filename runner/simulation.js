@@ -1,4 +1,4 @@
-import {roadX, forkOffset, overTunnel, trackFeatures} from './track.js';
+import {roadX, forkOffset, forkClearance, overTunnel, trackFeatures} from './track.js';
 export const laneWidth = 2.85;
 const gravity = 27;
 const jumpSpeed = 14.6;
@@ -89,6 +89,7 @@ export function move(player, command) {
 }
 
 function spawn(run) {
+  if(forkClearance(run.nextWave,run.challengeConfig)){for(let z=-4;z<=4;z+=2)run.objects.push({kind:'star',lane:1,distance:run.nextWave+z,y:1.05,value:2,taken:0});run.wave++;run.nextWave+=22;return;}
   const enabled=k=>run.challengeConfig?.[k]!==false;
   const every=(k,n)=>run.wave%Math.max(2,Math.min(50,Number(run.challengeConfig?.[k+'Every'])||n))===0;
   const feature = trackFeatures(run.nextWave)[0];
@@ -144,15 +145,15 @@ export function step(run, dt) {
   while (run.nextWave < run.distance + 105) spawn(run);
   for(const o of run.objects)if(o.kind==='liftBridge')o.y=.65*(1+Math.sin(run.time*1.5+o.distance*.03));
   for(const o of run.objects)if(o.bridgeAt!==undefined)o.y=o.baseY+.65*(1+Math.sin(run.time*1.5+o.bridgeAt*.03));
-  for(const o of run.objects)if(o.moving){const progress=Math.max(0,Math.min(1,(65-(o.distance-run.distance))/40));o.lane=o.baseLane+(o.baseLane===1?-1:1)*(.5-.5*Math.cos(progress*Math.PI));}
+  for(const o of run.objects)if(o.moving){const progress=Math.max(0,Math.min(1,(65-(o.distance-run.distance))/40));o.lane=o.baseLane+(o.baseLane===1?-1:o.baseLane===0?-1:1)*(.5-.5*Math.cos(progress*Math.PI));}
   for (let index = 0; index < run.players.length; index++) {
     const player = run.players[index];
     if (player.out) continue;
     player.distance = run.distance;
-    player.forkLocked=forkOffset(run.distance,1,run.challengeConfig)>1.5;
+    player.forkLocked=forkOffset(run.distance,1,run.challengeConfig)>4.5;
     const milestone=Math.floor(run.distance/1000);if(milestone>(player.milestone||0)){player.stars+=(milestone-(player.milestone||0))*10;player.milestone=milestone;}
     if (player.combo && run.time - player.comboTime > 2.6) player.combo = 0;
-    player.x += (roadX(run.distance,player.lane,run.challengeConfig) - player.x) * (1 - Math.exp(-15 * dt));
+    player.x += (roadX(run.distance,player.lane,run.challengeConfig) - player.x) * (1 - Math.exp(-22 * dt));
     player.slide = Math.max(0, player.slide - dt);
     for (const kind of powerKinds) player[kind] = Math.max(0, player[kind] - dt);
     player.protection = Math.max(0, player.protection - dt);
