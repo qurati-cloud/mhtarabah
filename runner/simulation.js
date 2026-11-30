@@ -101,12 +101,12 @@ function spawn(run) {
   const difficulty = difficultyAt(run.nextWave);
   if(enabled('roof')&&kind==='truck'&&run.wave>14)run.objects.push({kind:'roofBar',lane:first,distance:run.nextWave+5,y:obstacles.truck.height,taken:0});
   if(kind==='truck'&&run.wave%14===0){run.objects.push({kind:'truck',lane:first,distance:run.nextWave+39,taken:0});for(let z=23;z<55;z+=2.5)run.objects.push({kind:'star',lane:first,distance:run.nextWave+z,y:3.25,taken:0});}
-  if (kind!=='truck' && kind!=='launcher' && kind!=='pit' && kind!=='liftBridge' && kind!=='lowTunnel' && run.wave > 1 && run.random() < Math.min(.9,(.20 + .55*difficulty + (onBridge ? .06 : 0))*(Number(run.challengeConfig?.density)||100)/100)) {
+  if (!run.objects.find(o=>o.distance===run.nextWave&&o.moving) && kind!=='truck' && kind!=='launcher' && kind!=='pit' && kind!=='liftBridge' && kind!=='lowTunnel' && run.wave > 1 && run.random() < Math.min(.9,(.20 + .55*difficulty + (onBridge ? .06 : 0))*(Number(run.challengeConfig?.density)||100)/100)) {
     const second = other.splice(Math.floor(run.random() * 2), 1)[0];
     run.objects.push({kind: choices.filter(k=>k!=='truck')[Math.floor(run.random() * choices.filter(k=>k!=='truck').length)], lane: second, distance: run.nextWave, taken: 0});
   }
   const route = other[Math.floor(run.random() * other.length)];
-  if(run.wave>12&&run.wave%10===0&&other.length===2){const bonusLane=other.find(l=>l!==route);run.objects.push({kind:'bar',lane:bonusLane,distance:run.nextWave+6,taken:0});for(let z=9;z<=15;z+=2)run.objects.push({kind:'star',lane:bonusLane,distance:run.nextWave+z,y:1.05,value:2,taken:0});}
+  if(run.wave>12&&run.wave%10===0&&other.length===2&&!run.objects.some(o=>o.distance===run.nextWave&&o.moving)){const bonusLane=other.find(l=>l!==route);run.objects.push({kind:'bar',lane:bonusLane,distance:run.nextWave+6,taken:0});for(let z=9;z<=15;z+=2)run.objects.push({kind:'star',lane:bonusLane,distance:run.nextWave+z,y:1.05,value:2,taken:0});}
   const jumpStars=run.wave>1&&run.wave%3===0;
   for (const offset of [-5, -2.5, 0, 2.5, 5]) {
     run.objects.push({kind: 'star', lane: route, distance: run.nextWave + offset, y: jumpStars?2.85:1.05, value:jumpStars&&offset===0&&run.wave%9===0?10:1, taken: 0});
@@ -131,7 +131,7 @@ function spawn(run) {
     run.objects.push({kind: 'star', lane: airLane, distance: run.nextWave + offset,
       y: flightHeight + .85, taken: 0});
   }
-  if(kind==='liftBridge')for(let z=-3;z<=3;z+=2)run.objects.push({kind:'star',lane:first,distance:run.nextWave+z,y:2.5,taken:0});
+  if(kind==='liftBridge')for(const o of run.objects)if(o.kind==='star'&&o.lane===first&&Math.abs(o.distance-run.nextWave)<4&&o.y<4){o.bridgeAt=run.nextWave;o.baseY=o.y;}
   run.wave++;
   run.nextWave += (kind==='truck'?(run.wave%14===1?60:18):0)+Math.max(18, runningSpeed(run.time,run.speedConfig)*.69 + 7) + run.random()*4;
 }
@@ -141,6 +141,7 @@ export function step(run, dt) {
   run.distance += dt * runningSpeed(run.time,run.speedConfig);
   while (run.nextWave < run.distance + 105) spawn(run);
   for(const o of run.objects)if(o.kind==='liftBridge')o.y=.65*(1+Math.sin(run.time*1.5+o.distance*.03));
+  for(const o of run.objects)if(o.bridgeAt!==undefined)o.y=o.baseY+.65*(1+Math.sin(run.time*1.5+o.bridgeAt*.03));
   for(const o of run.objects)if(o.moving){const progress=Math.max(0,Math.min(1,(65-(o.distance-run.distance))/40));o.lane=o.baseLane+(o.baseLane===1?-1:1)*(.5-.5*Math.cos(progress*Math.PI));}
   for (let index = 0; index < run.players.length; index++) {
     const player = run.players[index];
