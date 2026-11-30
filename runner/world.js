@@ -598,20 +598,20 @@ export function createWorld(canvas, context) {
       const phase = run.time * (12 + Math.min(9, run.time*.06)) + index * 1.8;
       const gait = Math.sin(phase);
       const slide = player.slide > 0;
-      const ride=player.glide||slide?'none':player.vehicle;for(const [kind,obj] of Object.entries(model.rides))obj.visible=kind===ride;const mounted=!!model.rides[ride];if(mounted){for(const m of model.rides[ride].userData.paintMaterials)m.color.set(player.vehicleColor||model.rides[ride].userData.paint);for(const wheel of model.rides[ride].userData.wheels)wheel.rotation.x=-run.distance/.23;for(const [i,pedal] of model.rides[ride].userData.pedals.entries())pedal.rotation.x=run.distance*2+i*Math.PI;for(const jet of model.rides[ride].userData.jets){const airborne=player.y>.04&&!player.support;const cfg=window.mhGarageJet||{};jet.visible=airborne&&cfg.enabled!==false;jet.children[0].material.color.set(cfg.outer||'#ff7924');jet.children[1].material.color.set(cfg.inner||'#ffed9a');const thrust=airborne?Math.max(.22,Math.min(1.25,.65+(player.vy||0)*.055)):0;jet.scale.set(1+.12*Math.sin(time*37),thrust*Math.max(.1,Math.min(2,(Number(window.mhGarageJet?.strength)||100)/100))*(.9+.15*Math.sin(time*43)),1);}
-      const targetPitch=player.y>0?Math.max(-.18,Math.min(.18,-(player.vy||0)*.012)):0;model.rides[ride].rotation.x+=(targetPitch-model.rides[ride].rotation.x)*.18;}const seated=mounted&&ride!=='scooter';const seatHeight=ride==='suv'?.56:ride==='pickup'?.49:seated?.38:mounted?.12:0;model.torso.position.y+=(seatHeight-model.torso.position.y)*.22;model.torso.scale.y+=((seated?.75:1)-model.torso.scale.y)*.22;
+      const ride=player.vehicle;for(const [kind,obj] of Object.entries(model.rides))obj.visible=kind===ride;const mounted=!!model.rides[ride];if(mounted){for(const m of model.rides[ride].userData.paintMaterials)m.color.set(player.vehicleColor||model.rides[ride].userData.paint);for(const wheel of model.rides[ride].userData.wheels)wheel.rotation.x=-run.distance/.23;for(const [i,pedal] of model.rides[ride].userData.pedals.entries())pedal.rotation.x=run.distance*2+i*Math.PI;for(const jet of model.rides[ride].userData.jets){const airborne=(player.y>.04||player.glide)&&!player.support;const cfg=window.mhGarageJet||{};jet.visible=airborne&&cfg.enabled!==false;jet.children[0].material.color.set(cfg.outer||'#ff7924');jet.children[1].material.color.set(cfg.inner||'#ffed9a');const thrust=airborne?Math.max(.22,Math.min(1.25,.65+(player.vy||0)*.055)):0;jet.scale.set(1+.12*Math.sin(time*37),thrust*Math.max(.1,Math.min(2,(Number(window.mhGarageJet?.strength)||100)/100))*(.9+.15*Math.sin(time*43)),1);}
+      const targetPitch=player.glide?-.10:player.y>0?Math.max(-.18,Math.min(.18,-(player.vy||0)*.012)):0;model.rides[ride].rotation.x+=(targetPitch-model.rides[ride].rotation.x)*.18;}const seated=mounted&&ride!=='scooter';const seatHeight=ride==='suv'?.56:ride==='pickup'?.49:seated?.38:mounted?.12:0;model.torso.position.y+=(seatHeight-model.torso.position.y)*.22;model.torso.scale.y+=((seated?.75:1)-model.torso.scale.y)*.22;
       for(const [i,foot] of model.feet.entries()){const swing=Math.sin(phase+i*Math.PI);foot.visible=!slide&&(!mounted||['bike','motorcycle','scooter'].includes(ride));foot.position.y=mounted?(ride==='bike'?.30+.11*Math.cos(run.distance*2+i*Math.PI):.35):.12+(groundedFoot(player)?Math.max(0,swing)*.12:0);foot.position.z=mounted?(ride==='bike'?.04+.11*Math.sin(run.distance*2+i*Math.PI):.12):swing*.16;}
       model.trail.visible = player.glide;
       model.aura.visible = Boolean(player.shield);
       const grounded = player.y === 0 || player.support;
       model.ground.position.y = (player.support ? player.y : 0) + .018;
-      model.body.scale.y = slide ? .43 : 1;
+      model.body.scale.y += ((slide ? (mounted?.48:.43) : 1)-model.body.scale.y)*.32;
       model.body.position.y = player.y + (!mounted && !slide && grounded ? Math.abs(gait) * .062 : 0);
-      model.torso.rotation.x = mounted ? (ride==='sport'?-.32:ride==='scooter'?-.08:-.20) : slide ? -0.28 : -.12;
+      const torsoPitch=slide?-.48:mounted?(player.glide?-.25:ride==='sport'?-.32:ride==='scooter'?-.08:-.20):-.12;model.torso.rotation.x+=(torsoPitch-model.torso.rotation.x)*.25;
       const lean=Math.max(-.20,Math.min(.20,(player.x - (player.remoteLane ?? player.lane) * laneWidth) * .16));model.body.rotation.z+=(lean-model.body.rotation.z)*.2;
       for (let i = 0; i < 2; i++) {
         const swing = gait * (i ? 1 : -1);
-        model.arms[i].rotation.x = mounted ? (ride==='scooter'?-1.05:ride==='bike'?-1.15:-.85) : slide ? -.62 : !grounded ? -.81 : -swing*.64;
+        const armPitch=mounted?(ride==='scooter'?-1.05:ride==='bike'?-1.15:-.85):slide?-.62:!grounded?-.81:-swing*.64;model.arms[i].rotation.x+=(armPitch-model.arms[i].rotation.x)*.35;
       }
     });
     renderer.render(scene, camera);
