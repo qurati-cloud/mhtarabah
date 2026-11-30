@@ -28,7 +28,7 @@ export function roadSignOpacity(distance, at) {
     const t = Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
   };
-  let opacity = Math.min(ramp((125-ahead)/48),ramp((ahead-1)/8));
+  let opacity = Math.min(ramp((180-ahead)/25),ramp((ahead+5)/6));
   for(const {kind,start,length} of trackFeatures(camera-24)) {
     if(kind!=='tunnel' || at<start) continue;
     const end = start+length;
@@ -50,7 +50,7 @@ const adPeriod=stretch*sections.length;
 const adSlots=[150,650];
 export function adSignOpacity(distance,at){
  const ramp=v=>{const t=Math.max(0,Math.min(1,v));return t*t*(3-2*t);};
- return Math.min(ramp((125-(at-distance))/48),ramp((at+10-distance)/10));
+ return Math.min(ramp((180-(at-distance))/25),ramp((at+10-distance)/5));
 }
 export const nextSigns=distance=>{
  const cycle=Math.max(0,Math.floor(distance/adPeriod));
