@@ -28,7 +28,8 @@ const shoeCatalog=[['shoe_original','#30343b',0],['shoe_black','#15171b',250],['
 export function shoeStyle(avatar){return shopState().equipped[avatar+':shoe']||'shoe_original'}
 export function shoeColor(avatar){return shoeCatalog.find(x=>x[0]===shopState().equipped[avatar+':shoe'])?.[1]||'#30343b'}
 const toolsCatalog=[['magnet','مغناطيس النجوم',500],['shield','درع الحماية',750],['flight','أداة الطيران',1000],['shoes','حذاء القفز',600],['golden','مضاعفة النجوم',1200]];
-const normalize=v=>({balance:Math.max(0,Number(v?.balance)||0),owned:v?.owned||{},equipped:v?.equipped||{},rounds:v?.rounds||{},supplies:v?.supplies||{},toolSelection:v?.toolSelection||{}});
+const walletMap=v=>v&&typeof v==='object'&&!Array.isArray(v)?{...v}:{};
+const normalize=v=>({balance:Number.isFinite(Number(v?.balance))?Math.max(0,Math.floor(Number(v.balance))):0,owned:walletMap(v?.owned),equipped:walletMap(v?.equipped),rounds:walletMap(v?.rounds),supplies:walletMap(v?.supplies),toolSelection:walletMap(v?.toolSelection)});
 export function shopState(){try{return normalize(JSON.parse(progress.getItem(key)||'null')?.[walletField])}catch{return normalize(null)}}
 const vehicles=[['none','الجري العادي',0],['bike','دراجة هوائية',2500],['scooter','سكوتر',5000],['car','سيارة صغيرة',15000],['motorcycle','دراجة نارية',10000],['sport','سيارة رياضية',30000],['suv','SUV',22000],['sedan','Sedan',18000],['hatchback','Hatchback',12000],['pickup','Pickup',24000]];
 export function vehicleColor(avatar,id=vehicle(avatar)){const e=shopState().equipped;return (e[avatar+':paint:'+id]??e[avatar+':paint'])||null}
@@ -36,7 +37,7 @@ export function vehicle(avatar){return shopState().equipped[avatar+':vehicle']||
 export function outfitStyle(avatar){const id=shopState().equipped[avatar];return designs.some(x=>x[0]===id)?id:'default'}
 export function outfit(avatar){const s=shopState();return clothing().find(x=>x[0]===s.equipped[avatar])?.[2]||null}
 function updateWallet(fn){return updateProgress(key,v=>({...v,[walletField]:fn(v?.[walletField])}));}
-export async function creditRound(id,stars){return updateWallet(v=>{const s=normalize(v);const old=s.rounds[id]||0;const next=Math.max(old,Math.floor(stars));s.balance+=next-old;s.rounds[id]=next;return s})}
+export async function creditRound(id,stars){return updateWallet(v=>{const s=normalize(v);const old=Math.max(0,Number(s.rounds[id])||0);const next=Math.max(old,Number.isFinite(Number(stars))?Math.floor(Number(stars)):0);s.balance+=next-old;s.rounds[id]=next;return s})}
 export const availableTools=avatar=>toolsCatalog.filter(([id])=>settings[id]?.enabled!==false&&shopState().toolSelection[avatar+':'+id]!==false).map(([id,name])=>({id,name:item(id,name,0).name,count:Number(shopState().supplies[avatar+':'+id])||0}));
 export async function consumeTool(avatar,id){if(settings[id]?.enabled===false||!toolsCatalog.some(x=>x[0]===id))throw Error(garageText('garage_3'));return updateWallet(v=>{const s=normalize(v),k=avatar+':'+id;if(!(s.supplies[k]>0))throw Error(garageText('garage_4'));s.supplies[k]--;return s})}
 export async function openShop(avatar,onChange,editImages=false){
