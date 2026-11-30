@@ -288,7 +288,7 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 let initializing=false;
-const gpuMarker='mh-runner-gpu-starting';
+const gpuMarker='mh-runner-gpu-hd-starting-v2';
 let gpuFailed=false;try{gpuFailed=localStorage.getItem(gpuMarker)==='1'}catch{}
 function markGpu(value){try{if(value)localStorage.setItem(gpuMarker,'1');else localStorage.removeItem(gpuMarker)}catch{}}
 function switchToFallback(){const canvas=el('world');canvas.hidden=true;const fallback=el('worldFallback');fallback.hidden=false;graphics=createCanvasWorld(fallback);graphics.resize();if(run)graphics.reset(run);gpuFailed=true;markGpu(true);}
@@ -299,7 +299,7 @@ async function initGraphics(){
  initializing=true;
  try {
  const canvas=el('world');let context;
- if(!gpuFailed&&!new URLSearchParams(location.search).has('safe'))try{markGpu(true);context=canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'});}catch{}
+ if(!gpuFailed&&!new URLSearchParams(location.search).has('safe'))try{markGpu(true);context=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});}catch{}
  if(context)try{const {createWorld}=await import('./world.js');graphics=createWorld(canvas,context);}catch(e){console.warn(e);}
  if(!graphics){switchToFallback();}
  graphics.resize();
