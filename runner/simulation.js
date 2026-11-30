@@ -88,16 +88,17 @@ export function move(player, command) {
 }
 
 function spawn(run) {
+  const enabled=k=>globalThis.mhRunnerChallenges?.[k]!==false;
   const feature = trackFeatures(run.nextWave)[0];
   const onBridge = feature.kind === 'bridge' && run.nextWave >= feature.start &&
     run.nextWave < feature.start + feature.length;
   const first = Math.floor(run.random() * 3) - 1;
   const other = [-1, 0, 1].filter(lane => lane !== first);
   const choices = onBridge ? ['roadworks','bar','bus'] : kinds.filter(k=>k!=='truck');
-  const kind = onBridge&&run.wave>12&&run.wave%5===0?'liftBridge':run.wave>10&&run.wave%13===0?'lowTunnel':run.wave>7&&run.wave%8===0?'pit':!onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
-  run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0, moving:kind==='car'&&run.wave>12&&run.wave%5===0, baseLane:first});
+  const kind = enabled('bridge')&&onBridge&&run.wave>12&&run.wave%5===0?'liftBridge':enabled('tunnel')&&run.wave>10&&run.wave%13===0?'lowTunnel':enabled('pit')&&run.wave>7&&run.wave%8===0?'pit':enabled('launcher')&&!onBridge&&run.wave>8&&run.wave%11===0?'launcher':enabled('truck')&&!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
+  run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0, moving:enabled('moving')&&kind==='car'&&run.wave>12&&run.wave%5===0, baseLane:first});
   const difficulty = difficultyAt(run.nextWave);
-  if(kind==='truck'&&run.wave>14)run.objects.push({kind:'roofBar',lane:first,distance:run.nextWave+5,y:obstacles.truck.height,taken:0});
+  if(enabled('roof')&&kind==='truck'&&run.wave>14)run.objects.push({kind:'roofBar',lane:first,distance:run.nextWave+5,y:obstacles.truck.height,taken:0});
   if(kind==='truck'&&run.wave%14===0){run.objects.push({kind:'truck',lane:first,distance:run.nextWave+39,taken:0});for(let z=23;z<55;z+=2.5)run.objects.push({kind:'star',lane:first,distance:run.nextWave+z,y:3.25,taken:0});}
   if (kind!=='truck' && kind!=='launcher' && kind!=='pit' && run.wave > 1 && run.random() < .20 + .55*difficulty + (onBridge ? .06 : 0)) {
     const second = other.splice(Math.floor(run.random() * 2), 1)[0];
