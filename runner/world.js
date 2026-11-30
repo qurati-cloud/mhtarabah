@@ -101,12 +101,15 @@ function makeAvatar(avatar) {
     part(torso,new THREE.CylinderGeometry(.218,.245,.17,24),0xf2eee0,0,1.81,.008,1,1,.95);
     oval(torso,0xf2eee0,0,1.89,.008,.218,.052,.207);
   }
+  const hem=part(torso,new THREE.CylinderGeometry(girl?.45:.41,girl?.45:.41,.045,24),trim,0,.045,0,1,1,.72);
+  if(!girl){block(torso,trim,0,1.14,.19,.035,.34,.018);for(let i=0;i<3;i++)oval(torso,trim,0,1.25-i*.10,.21,.024,.024,.014);}
   const arms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(side * .29, 1.31, .02);
     torso.add(arm);
     oval(arm, cloth, 0, -.19, 0, .128, .26, .125);
+    oval(arm, trim, 0, -.34, 0, .106, .045, .106);
     oval(arm, skin, 0, -.408, 0, .075, .084, .075);
     arms.push(arm);
   }
@@ -118,7 +121,7 @@ function makeAvatar(avatar) {
     const ride=new THREE.Group();body.add(ride);rides[kind]=ride;ride.visible=false;
     const car=['car','sport','suv','sedan','hatchback','pickup'].includes(kind), sport=kind==='sport', bike=kind==='bike';
     const paint=sport?0xc83b42:kind==='motorcycle'?0x404b68:car?0x287ab5:0x329c88;
-    ride.userData.paint=paint;ride.userData.jets=[];for(const x of car?[-.29,.29]:[0]){const jet=new THREE.Group();jet.position.set(x,.23,0);ride.add(jet);jet.visible=false;const outer=part(jet,new THREE.ConeGeometry(.15,.64,16),new THREE.MeshBasicMaterial({color:0xff7924,transparent:true,opacity:.88,depthWrite:false}),0,-.30,0,1,1,1);outer.rotation.z=Math.PI;const inner=part(jet,new THREE.ConeGeometry(.075,.43,12),new THREE.MeshBasicMaterial({color:0xffed9a,transparent:true,opacity:.95,depthWrite:false}),0,-.18,0,1,1,1);inner.rotation.z=Math.PI;ride.userData.jets.push(jet);}ride.userData.wheels=[];ride.userData.pedals=[];
+    ride.userData.paint=paint;ride.userData.jets=[];for(const x of car?[-.29,.29]:[0]){const jet=new THREE.Group();jet.position.set(x,.23,0);ride.add(jet);jet.visible=false;const outer=part(jet,new THREE.ConeGeometry(.15,.64,16),new THREE.MeshBasicMaterial({color:0xff7924,transparent:true,opacity:.88,depthWrite:false}),0,-.30,0,1,1,1);outer.rotation.z=Math.PI;outer.renderOrder=2;const inner=part(jet,new THREE.ConeGeometry(.075,.43,12),new THREE.MeshBasicMaterial({color:0xffed9a,transparent:true,opacity:.95,depthWrite:false}),0,-.18,0,1,1,1);inner.rotation.z=Math.PI;inner.renderOrder=3;ride.userData.jets.push(jet);}ride.userData.wheels=[];ride.userData.pedals=[];
     for(const z of [-.55,.55])for(const side of car?[-1,1]:[0]){
       const axle=new THREE.Group();axle.position.set(side*.43,.24,z);ride.add(axle);
       const wheel=part(axle,new THREE.CylinderGeometry(.23,.23,car?.17:.09,24),0x242932,0,0,0,1,1,1);wheel.rotation.z=Math.PI/2;
@@ -128,6 +131,7 @@ function makeAvatar(avatar) {
     }
     block(ride,paint,0,.35,0,car?1.05:.18,.20,1.35);
     if(car){
+      block(ride,0x343b42,0,.31,-.78,.86,.12,.08);block(ride,0x343b42,0,.31,.78,.86,.12,.08);for(const side of [-1,1]){block(ride,0x34414b,side*.55,.58,-.12,.12,.075,.14);block(ride,0xb5c0c7,side*.53,.48,.13,.025,.045,.14);}
       oval(ride,paint,0,.48,-.48,.54,sport?.18:.25,.36);
       oval(ride,paint,0,.48,.48,.54,.17,.36);
       block(ride,0x263a49,0,.58,.15,.69,.16,.40);
