@@ -107,6 +107,7 @@ export function createCanvasWorld(canvas) {
       prism(x,.55,z-.65,2.02,.15,.03,light);
       return;
     }
+    if(kind==='lowTunnel'){for(const side of [-1,1])prism(x+side*1.1,0,z,.15,1.64,3.2,blue);prism(x,1.04,z,2.45,.68,3.2,gold);return;}
     if (kind === 'bar' || kind === 'roofBar') {
       for (const side of [-1,1]) prism(x+side*1.1,base,z,.13,1.56,.23,gold);
       prism(x,base+1.04,z,2.45,.60,.28,gold);
@@ -391,7 +392,7 @@ export function createCanvasWorld(canvas) {
         }
       } else if (Object.hasOwn(powerups,obj.kind)) {
         if(run.players.some((p,i)=>!p.out && !(obj.taken & (1<<i)))) items.push({z,draw:()=>pickup(obj,z,time)});
-      } else items.push({z,draw:()=>vehicle(obj.kind,x,z)});
+      } else items.push({z,draw:()=>vehicle(obj.kind,x,z,obj.y||0)});
     }
     run.players.forEach((player,index)=>{
       if(!player.out)items.push({z:0,draw:()=>avatar(player,index,time,visible.length===2)});
