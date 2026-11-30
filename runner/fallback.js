@@ -400,7 +400,7 @@ export function createCanvasWorld(canvas) {
     });
     items.sort((a,b)=>b.z-a.z).forEach(item=>item.draw());
     signFaces.sort((a,b)=>b.z-a.z).forEach(item=>item.draw());
-    const climate=climateAt(run.distance);if(climate.weather){ctx.save();ctx.globalAlpha=.38;ctx.fillStyle='#e5f4ff';for(let i=0;i<65;i++){const x=(i*79.31)%width,y=((i*43.71+time*(climate.weather===2?25:230))%height);ctx.fillRect(x,y,climate.weather===2?3:1,climate.weather===2?3:8);}ctx.restore();}
+    const climate=climateAt(run.distance);if(globalThis.mhRunnerChallenges?.weather!==false&&climate.weather){ctx.save();ctx.globalAlpha=.38;ctx.fillStyle='#e5f4ff';for(let i=0;i<65;i++){const x=(i*79.31)%width,y=((i*43.71+time*(climate.weather===2?25:230))%height);ctx.fillRect(x,y,climate.weather===2?3:1,climate.weather===2?3:8);}ctx.restore();}
   }
   resize();
   return {resize,reset(){cameraX=lift=0;},draw};
