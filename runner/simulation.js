@@ -143,6 +143,7 @@ export function step(run, dt) {
   run.time += dt;
   run.distance += dt * runningSpeed(run.time,run.speedConfig);
   while (run.nextWave < run.distance + 105) spawn(run);
+  run.objects=run.objects.filter(o=>!obstacles[o.kind]||![-1,0,1].some(k=>forkClearance(o.distance+k*(obstacles[o.kind].length/2+3),run.challengeConfig)));
   for(const o of run.objects)if(o.kind==='liftBridge')o.y=.65*(1+Math.sin(run.time*1.5+o.distance*.03));
   for(const o of run.objects)if(o.bridgeAt!==undefined)o.y=o.baseY+.65*(1+Math.sin(run.time*1.5+o.bridgeAt*.03));
   for(const o of run.objects)if(o.moving){const progress=Math.max(0,Math.min(1,(65-(o.distance-run.distance))/40));o.lane=o.baseLane+(o.baseLane===1?-1:o.baseLane===0?-1:1)*(.5-.5*Math.cos(progress*Math.PI));}
