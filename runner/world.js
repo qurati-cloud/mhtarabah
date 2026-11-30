@@ -330,7 +330,7 @@ function billboardMaterial() {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
   let previous;map.userData.refresh=distance=>{const ad=adForDistance(distance);const key=JSON.stringify(ad||null);if(key===previous)return;previous=key;paint(ad);map.needsUpdate=true;if(ad?.image){const img=new Image();img.onload=()=>{if(previous!==key)return;ctx.fillStyle='#122b48';ctx.fillRect(0,0,1024,256);const scale=Math.min(1000/img.width,232/img.height);ctx.drawImage(img,512-img.width*scale/2,128-img.height*scale/2,img.width*scale,img.height*scale);map.needsUpdate=true};img.src=ad.image;}};
-  return new THREE.MeshBasicMaterial({map,fog:false,depthTest:false,depthWrite:false});
+  return new THREE.MeshBasicMaterial({map,fog:false,depthTest:true,depthWrite:true});
 }
 function fadeSign(group, opacity) {
   group.traverse(node=>{
