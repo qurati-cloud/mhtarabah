@@ -202,6 +202,7 @@ function makeHazard(kind) {
     part(group, ringGeo, ringMat, 0, 0, 0, 1, 1, 1);
     return {group};
   }
+  if(kind==='lowTunnel'){for(const side of [-1,1])block(group,0x526c7c,side*1.1,.82,0,.15,1.64,3.2);block(group,0xe8b45c,0,1.38,0,2.45,.68,3.2);for(const z of [-1.5,1.5])block(group,0x354a58,0,1.38,z,2.45,.16,.12);return {group};}
   if (kind === 'bar' || kind === 'roofBar') {
     for (const side of [-1, 1]) block(group, 0xecb350, side * 1.1, .79, 0, .14, 1.58, .25);
     block(group, 0xfdc85e, 0, 1.35, 0, 2.46, .58, .28);
