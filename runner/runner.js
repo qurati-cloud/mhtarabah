@@ -1,4 +1,4 @@
-import {openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle} from './shop.js';
+import {openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle,shoeColor} from './shop.js';
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
@@ -43,7 +43,7 @@ function syncMenu() {
   showBest();
   if (graphics && state !== 'menu') {
     run = makeRun(selection());
-  run.players.forEach(p=>{p.outfit=outfit(p.avatar);p.outfitStyle=outfitStyle(p.avatar);p.vehicle=vehicle(p.avatar);p.vehicleColor=vehicleColor(p.avatar)});
+  run.players.forEach(p=>{p.outfit=outfit(p.avatar);p.outfitStyle=outfitStyle(p.avatar);p.shoeColor=shoeColor(p.avatar);p.vehicle=vehicle(p.avatar);p.vehicleColor=vehicleColor(p.avatar)});
   run.roadPhrases = readPhrases();
     graphics.reset(run);
     graphics.draw(run, 0);
