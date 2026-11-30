@@ -319,11 +319,11 @@ function billboardMaterial() {
   ctx.strokeRect(9,9,1006,238);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fff8e7';
-  ctx.font = 'bold 78px Arial';
-  ctx.fillText(ad?.line1??adLines[0],512,109,980);
+  ctx.font = 'bold 94px Arial';
+  ctx.fillText(ad?.line1??adLines[0],512,105,980);
   ctx.fillStyle = '#ffd37e';
-  ctx.font = 'bold 67px Arial';
-  ctx.fillText(ad?.line2??adLines[1],512,199,980);
+  ctx.font = 'bold 80px Arial';
+  ctx.fillText(ad?.line2??adLines[1],512,207,980);
   }
   paint(window.mhRunnerAd);
   const map = new THREE.CanvasTexture(canvas);
@@ -348,7 +348,7 @@ function makeBillboard(face) {
   const group = new THREE.Group();
   const {width,height,centerY} = advertisingBoard;
   const postHeight = centerY-height/2;
-  const posts = [-1,1].map(side=>block(group,0x315063,side*5.16,postHeight/2,0,.25,postHeight,.36));
+  const posts = [-1,1].map(side=>block(group,0x315063,side*6.45,postHeight/2,0,.25,postHeight,.36));
   const board = part(group,new THREE.PlaneGeometry(width,height),face.clone(),0,centerY,.05,1,1,1);
   board.renderOrder = 20;
   posts.forEach(post=>{post.material = post.material.clone();});
@@ -433,7 +433,7 @@ export function createWorld(canvas, context) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xa7d9df);
   scene.fog = new THREE.Fog(0xa7d9df, 36, 137);
-  const camera = new THREE.PerspectiveCamera(59, 1, .10, 155);
+  const camera = new THREE.PerspectiveCamera(59, 1, .10, 205);
   camera.position.set(0, 4.65, 8.2);
   const ambient=new THREE.HemisphereLight(0xf4fcff,0xbd9d76,2.14);scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffe2ae, 2.65);
@@ -586,6 +586,7 @@ export function createWorld(canvas, context) {
       }
       fadeSign(board.group,roadSignOpacity(run.distance,sign.at));
       board.group.position.set(sign.x,0,run.distance-sign.at);
+      board.group.rotation.y=Math.atan2(camera.position.x-sign.x,camera.position.z-board.group.position.z);
     }
     const objects = new Set(run.objects);
     for (const [object, model] of renderObjects) if (!objects.has(object)) recycle(object, model);
