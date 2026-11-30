@@ -1,0 +1,4 @@
+# Project development instructions
+
+## Mandatory editable content policy
+Every new or modified user-facing feature must register all static and dynamic UI text, labels, buttons, instructions, errors and messages in the existing text editor using stable keys. Register images and icons in the existing image editor, including defaults and replacement controls. Expose configurable prices, durations, quantities, ordering, links and visibility in the appropriate management interface. Preserve existing saved keys, user data and role permissions. Do not expose private user content to global editors. Verify editor coverage, persistence, mobile rendering and cache updates before marking a feature complete. Apply this policy to all pages and games, including runner garage and neighborhood building. No paid services without approval.
