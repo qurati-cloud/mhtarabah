@@ -76,7 +76,7 @@ export function createCanvasWorld(canvas) {
     polygon('#fff3a7',[px,py],points[0],points[1],points[2]);
   }
   function pickup(object,z,time) {
-    const [x,y,s]=project(roadX(object.distance,object.lane),object.y+Math.sin(time*4)*.18,z);
+    const [x,y,s]=project(roadX(object.distance,object.lane,run.challengeConfig),object.y+Math.sin(time*4)*.18,z);
     const {color,symbol}=powerups[object.kind];
     if(object.kind==='golden') {
       ellipse('#bc75ff66',x,y,s*.9,s*.9);
@@ -235,7 +235,7 @@ export function createCanvasWorld(canvas) {
     quad('#55636d',-4.62,4.62,near,far);
     quad('#edd3a5',4.62,18,near,far);
     for(const side of [-1,1]) quad('#f3dfbd',side*4.57-.08,side*4.57+.08,near,far,.002);
-    for(let z=128;z>-7;z-=4){const at=run.distance+z;if(forkOffset(at,1)>.03){const a=roadX(at,1),b=roadX(at+4,1);polygon('#515967',project(a-1.5,.025,z),project(a+1.5,.025,z),project(b+1.5,.025,z+4),project(b-1.5,.025,z+4));}}
+    for(let z=128;z>-7;z-=4){const at=run.distance+z;if(forkOffset(at,1,run.challengeConfig)>.03){const a=roadX(at,1,run.challengeConfig),b=roadX(at+4,1,run.challengeConfig);polygon('#515967',project(a-1.5,.025,z),project(a+1.5,.025,z),project(b+1.5,.025,z+4),project(b-1.5,.025,z+4));}}
     const offset=run.distance%6;
     for(let z=122-offset;z>near;z-=6) {
       for(const side of [-1,1]) quad('#f9e7ba',side*1.44-.033,side*1.44+.033,z,z+2.9,.004);
@@ -383,7 +383,7 @@ export function createCanvasWorld(canvas) {
     for(const obj of run.objects) {
       const z=obj.distance-run.distance;
       if(z < -5-(obstacles[obj.kind]?.length||0)/2 || z>113+(obstacles[obj.kind]?.length||0)/2)continue;
-      const x=roadX(obj.distance,obj.lane);
+      const x=roadX(obj.distance,obj.lane,run.challengeConfig);
       if(obj.kind==='star') {
         if(!obj.taken) {
           const target=attractedPlayer(run,obj);
