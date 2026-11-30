@@ -1,6 +1,6 @@
 import {laneWidth, obstacles, powerups, attractedPlayer} from './simulation.js';
 import {roadX,forkOffset,climateAt,trackFeatures, nextSigns, adSignOpacity, roadSignOpacity, adLines, adForDistance, railwayScene} from './track.js';
-import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight} from './district.js';
+import {districtCount, districtModel, roadsidePhrases, makeTextPanel, roadsideBoard, advertisingBoard, advertisingHeight, advertisingAllowed} from './district.js';
 
 // Perspective canvas renderer for devices that cannot open a WebGL context.
 export function createCanvasWorld(canvas) {
@@ -256,7 +256,7 @@ export function createCanvasWorld(canvas) {
         run.distance+z>start && run.distance+z<start+length))continue;
       items.push({z,draw:()=>district(z,districtIndex+i)});
     }
-    for(const sign of roadsidePhrases(run.distance,run.roadPhrases)) {
+    for(const sign of roadsidePhrases(run.distance,run.roadPhrases).filter(sign=>advertisingAllowed(run,sign.at))) {
       const z=sign.at-run.distance;
       const opacity=roadSignOpacity(run.distance,sign.at);
       const {width,height,centerY} = roadsideBoard;
@@ -354,7 +354,7 @@ export function createCanvasWorld(canvas) {
         }});
       }
     }
-    for (const distance of nextSigns(run.distance)) {
+    for (const distance of nextSigns(run.distance).filter(at=>advertisingAllowed(run,at))) {
       const z=distance-run.distance;
       const opacity=adSignOpacity(run.distance,distance);
       const {height} = advertisingBoard;
