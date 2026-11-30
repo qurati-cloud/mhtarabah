@@ -490,6 +490,7 @@ const ai=button('إزالة الخلفية بـ AI',()=>{}),undo=button('ترا�
    nav.insertBefore(editor, panel);
    controls.push(editor);
    if(adPage){const ad=button('تحرير اللافتة الإعلانية',()=>openAdEditor(false));nav.insertBefore(ad,panel);controls.push(ad);}
+   if(page==='runner.html'){const garageImages=button('تحرير صور الكاراج',async()=>{try{const {openShop}=await import('../runner/shop.js');await openShop('mohammad',null,true)}catch(e){alert('تعذر فتح محرر صور الكاراج')}});nav.insertBefore(garageImages,panel);controls.push(garageImages);}
    if(imageCards.length){const cardsEditor=button('تحرير البطاقات',openCardEditor);nav.insertBefore(cardsEditor,panel);controls.push(cardsEditor);}
 
    for (const field of cardFields) {
