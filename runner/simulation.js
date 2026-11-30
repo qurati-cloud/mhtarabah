@@ -3,11 +3,12 @@ export const laneWidth = 2.85;
 const gravity = 27;
 const jumpSpeed = 14.6;
 const slideSeconds = 0.78;
-const kinds = ['car', 'bus', 'longBus', 'bar', 'roadworks'];
+const kinds = ['car', 'bus', 'longBus', 'truck', 'bar', 'roadworks'];
 export const obstacles = {
   roadworks: {height: .92, length: 1.4, halfWidth: 1.14},
   car: {height: 1.12, length: 2.8, halfWidth: 0.88},
   bus: {height: 2.15, length: 5.2, halfWidth: 0.98, roof: true},
+  truck: {height: 2.35, length: 34.5, halfWidth: 1.05, roof: true},
   longBus: {height: 2.35, length: 11.5, halfWidth: 0.98, roof: true},
   bar: {height: 1.72, opening: 1.04, length: 0.5, halfWidth: 1.15}
 };
@@ -87,13 +88,13 @@ function spawn(run) {
     run.nextWave < feature.start + feature.length;
   const first = Math.floor(run.random() * 3) - 1;
   const other = [-1, 0, 1].filter(lane => lane !== first);
-  const choices = onBridge ? ['roadworks','bar','bus'] : kinds;
-  const kind = run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
+  const choices = onBridge ? ['roadworks','bar','bus'] : kinds.filter(k=>k!=='truck');
+  const kind = !onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
   run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0});
   const difficulty = difficultyAt(run.nextWave);
-  if (run.wave > 1 && run.random() < .20 + .55*difficulty + (onBridge ? .06 : 0)) {
+  if (kind!=='truck' && run.wave > 1 && run.random() < .20 + .55*difficulty + (onBridge ? .06 : 0)) {
     const second = other.splice(Math.floor(run.random() * 2), 1)[0];
-    run.objects.push({kind: kinds[Math.floor(run.random() * kinds.length)], lane: second, distance: run.nextWave, taken: 0});
+    run.objects.push({kind: choices.filter(k=>k!=='truck')[Math.floor(run.random() * choices.filter(k=>k!=='truck').length)], lane: second, distance: run.nextWave, taken: 0});
   }
   const route = other[Math.floor(run.random() * other.length)];
   const jumpStars=run.wave>1&&run.wave%3===0;
@@ -121,7 +122,7 @@ function spawn(run) {
       y: flightHeight + .85, taken: 0});
   }
   run.wave++;
-  run.nextWave += Math.max(18, runningSpeed(run.time)*.69 + 7) + run.random()*4;
+  run.nextWave += (kind==='truck'?18:0)+Math.max(18, runningSpeed(run.time)*.69 + 7) + run.random()*4;
 }
 
 export function step(run, dt) {
