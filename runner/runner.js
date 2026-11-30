@@ -2,7 +2,7 @@ import {openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeT
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
-import { createWorld } from './world.js';
+
 import { createCanvasWorld } from './fallback.js';
 
 const el = id => document.getElementById(id);
@@ -294,7 +294,7 @@ try {
   let context;
   try { context = new URLSearchParams(location.search).has('safe')?null:canvas.getContext('webgl2', {antialias:false,powerPreference:'low-power'}); } catch {}
   if (context) {
-    try { graphics = createWorld(canvas, context); } catch (error) { console.warn(error); }
+    try { const {createWorld}=await import('./world.js'); graphics = createWorld(canvas, context); } catch (error) { console.warn(error); }
   }
   if (!graphics) {
     canvas.hidden = true;
