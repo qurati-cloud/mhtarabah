@@ -120,6 +120,7 @@ function start(seed){
  frameId=requestAnimationFrame(tick);
  }catch(e){leave();notice(e);}
 }
+const starKey=o=>[Math.round(o.distance*1000),o.lane,Math.round(o.y*1000)].join(':');
 function tick(){
  if(!playing||!room)return;
  if(!settingsFor(user.uid).allowed){leave().then(()=>{el('lobby').hidden=true;status('أوقف ولي الأمر التحديات عبر الإنترنت.');});return;}
@@ -127,10 +128,11 @@ function tick(){
  const elapsed=Math.max(0,(now()-epoch)/1000);
  if(now()<epoch){el('onlineHud').textContent=gameText("online21")+Math.ceil((epoch-now())/1000);graphics.draw(run,0);frameId=requestAnimationFrame(tick);return;}
  if(elapsed-clock>3){leave();status(gameText("online10"));return;}
- while(clock+1/90<=elapsed){step(run,1/90);clock+=1/90;}
+ const remoteStars=new Set(typeof peer?.collected==='string'?peer.collected.split(','):[]);for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;
+ while(clock+1/90<=elapsed){step(run,1/90);clock+=1/90;for(const o of run.objects)if(o.kind==='star'&&remoteStars.has(starKey(o)))o.taken|=1<<other;}
  if(p.stars>walletStars&&!walletPending&&(p.out||now()-walletLast>=2000)){const id='online:'+room+':'+slot,earned=p.stars;walletLast=now();walletPending=true;creditRound(id,earned).then(()=>{walletStars=earned;}).catch(e=>{console.warn(e);status('تعذّر حفظ النجوم');}).finally(()=>{walletPending=false;});}
  const snapshot={x:p.x,y:p.y,slide:p.slide,glide:p.glide,out:p.out,stars:p.stars,distance:p.distance,at:api.serverTimestamp()};
- if(!reportedOut&&now()-lastSent>=200||p.out&&!reportedOut){lastSent=now();if(p.out)reportedOut=true;const isFinal=p.out;api.set(path('races/'+room+'/state/'+slot),{...snapshot,vehicle:p.vehicle||'none',outfit:p.outfit||'',paint:p.vehicleColor||''}).catch(()=>api.set(path('races/'+room+'/state/'+slot),snapshot)).then(()=>{if(isFinal)ownFinal=true;}).catch(e=>{if(isFinal)reportedOut=false;notice(e);});}
+ if(!reportedOut&&now()-lastSent>=200||p.out&&!reportedOut){lastSent=now();if(p.out)reportedOut=true;const isFinal=p.out;api.set(path('races/'+room+'/state/'+slot),{...snapshot,vehicle:p.vehicle||'none',outfit:p.outfit||'',paint:p.vehicleColor||'',collected:run.objects.filter(o=>o.kind==='star'&&(o.taken&(1<<me))).map(starKey).join(',').slice(0,4096)}).catch(()=>api.set(path('races/'+room+'/state/'+slot),snapshot)).then(()=>{if(isFinal)ownFinal=true;}).catch(e=>{if(isFinal)reportedOut=false;notice(e);});}
  const ghost=run.players[other];
  if(peer){const original={...ghost};Object.assign(ghost,peer,{avatar:original.avatar,shield:0,support:null,vehicle:peer.vehicle||'none',outfit:peer.outfit||null,vehicleColor:peer.paint||null});graphics.draw(run,run.time);Object.assign(ghost,original);}else graphics.draw(run,run.time);
  el('onlineHud').textContent=formatGameText(gameText("online31"),{distance:Math.floor(p.distance),stars:p.stars,peerDistance:Math.floor(peer?.distance||0),peerStars:peer?.stars||0});
