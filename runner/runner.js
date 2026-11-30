@@ -41,7 +41,7 @@ function syncMenu() {
   el('soloHelp').hidden = mode !== 'solo';
   el('duoHelp').hidden = mode !== 'duo';
   showBest();
-  if (graphics) {
+  if (graphics && state !== 'menu') {
     run = makeRun(selection());
   run.players.forEach(p=>{p.outfit=outfit(p.avatar);p.outfitStyle=outfitStyle(p.avatar);p.vehicle=vehicle(p.avatar);p.vehicleColor=vehicleColor(p.avatar)});
   run.roadPhrases = readPhrases();
@@ -156,8 +156,9 @@ function paintHud() {
 let toolBusy=false, assisted=false;
 const toolBar=document.createElement('div');toolBar.style.cssText='display:flex;gap:5px;flex-wrap:wrap;justify-content:center';el('hud').append(toolBar);
 function renderTools(){toolBar.replaceChildren();toolBar.hidden=mode!=='solo'||state!=='playing';if(toolBar.hidden)return;for(const t of availableTools(avatar)){if(!t.count)continue;const b=document.createElement('button');b.textContent=t.name+' ('+t.count+')';b.onclick=async()=>{if(toolBusy||state!=='playing'||mode!=='solo')return;const current=run,p=current.players[0];if(p.out||p[t.id]>0)return;toolBusy=true;assisted=true;try{await consumeTool(avatar,t.id);if(run===current&&!p.out)p[t.id]=toolDuration(t.id);}catch(e){alert(e.message)}finally{toolBusy=false;renderTools()}};toolBar.append(b)}}
-function begin() {
-  if(toolBusy)return;assisted=false;roundId=crypto.randomUUID();
+async function begin() {
+  if(toolBusy||initializing)return;
+  if(!await initGraphics())return;assisted=false;roundId=crypto.randomUUID();
   if (!graphics) return;
   run = makeRun(selection());
   run.players.forEach(p=>{p.outfit=outfit(p.avatar);p.outfitStyle=outfitStyle(p.avatar);p.vehicle=vehicle(p.avatar);p.vehicleColor=vehicleColor(p.avatar)});
@@ -286,30 +287,20 @@ function frame(time) {
   }
   requestAnimationFrame(frame);
 }
-if (document.fonts) {
-  await document.fonts.load('700 70px "Roadside Arabic"', 'العربية').catch(() => {});
+let initializing=false;
+async function initGraphics(){
+ if(graphics)return true;
+ if(initializing)return false;
+ initializing=true;
+ try {
+ const canvas=el('world');let context;
+ if(!new URLSearchParams(location.search).has('safe'))try{context=canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'});}catch{}
+ if(context)try{const {createWorld}=await import('./world.js');graphics=createWorld(canvas,context);}catch(e){console.warn(e);}
+ if(!graphics){canvas.hidden=true;const fallback=el('worldFallback');fallback.hidden=false;graphics=createCanvasWorld(fallback);}
+ graphics.resize();
+ new ResizeObserver(()=>{if(graphics&&run&&state==='playing'){graphics.resize();}}).observe(track);
+ return true;
+ }catch(e){console.warn(e);el('graphicsError').hidden=false;return false;}finally{initializing=false;}
 }
-try {
-  const canvas = el('world');
-  let context;
-  try { context = new URLSearchParams(location.search).has('safe')?null:canvas.getContext('webgl2', {antialias:false,powerPreference:'low-power'}); } catch {}
-  if (context) {
-    try { const {createWorld}=await import('./world.js'); graphics = createWorld(canvas, context); } catch (error) { console.warn(error); }
-  }
-  if (!graphics) {
-    canvas.hidden = true;
-    const fallback = el('worldFallback');
-    fallback.hidden = false;
-    graphics = createCanvasWorld(fallback);
-  }
-  syncMenu();
-  new ResizeObserver(() => {
-    graphics.resize();
-    graphics.draw(run, run.time);
-  }).observe(track);
-  requestAnimationFrame(frame);
-} catch (error) {
-  console.warn('3D graphics unavailable', error);
-  el('graphicsError').hidden = false;
-  el('start').disabled = true;
-}
+syncMenu();
+requestAnimationFrame(frame);
