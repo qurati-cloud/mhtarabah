@@ -8,6 +8,7 @@ export const obstacles = {
   roadworks: {height: .92, length: 1.4, halfWidth: 1.14},
   car: {height: 1.12, length: 2.8, halfWidth: 0.88},
   bus: {height: 2.15, length: 5.2, halfWidth: 0.98, roof: true},
+  roofBar: {height: 1.72, opening: 1.04, length: .5, halfWidth: 1.05},
   pit: {height: .65, length: 2.8, halfWidth: 1.15},
   launcher: {height: 1.15, length: 7, halfWidth: 1.05, roof: true},
   truck: {height: 2.35, length: 34.5, halfWidth: 1.05, roof: true},
@@ -92,8 +93,9 @@ function spawn(run) {
   const other = [-1, 0, 1].filter(lane => lane !== first);
   const choices = onBridge ? ['roadworks','bar','bus'] : kinds.filter(k=>k!=='truck');
   const kind = run.wave>7&&run.wave%8===0?'pit':!onBridge&&run.wave>8&&run.wave%11===0?'launcher':!onBridge&&run.wave>5&&run.wave%7===0?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
-  run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0});
+  run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0, moving:kind==='car'&&run.wave>12&&run.wave%5===0, baseLane:first});
   const difficulty = difficultyAt(run.nextWave);
+  if(kind==='truck'&&run.wave>14)run.objects.push({kind:'roofBar',lane:first,distance:run.nextWave+5,y:obstacles.truck.height,taken:0});
   if(kind==='truck'&&run.wave%14===0){run.objects.push({kind:'truck',lane:first,distance:run.nextWave+39,taken:0});for(let z=23;z<55;z+=2.5)run.objects.push({kind:'star',lane:first,distance:run.nextWave+z,y:3.25,taken:0});}
   if (kind!=='truck' && kind!=='launcher' && kind!=='pit' && run.wave > 1 && run.random() < .20 + .55*difficulty + (onBridge ? .06 : 0)) {
     const second = other.splice(Math.floor(run.random() * 2), 1)[0];
@@ -132,6 +134,7 @@ export function step(run, dt) {
   run.time += dt;
   run.distance += dt * runningSpeed(run.time);
   while (run.nextWave < run.distance + 105) spawn(run);
+  for(const o of run.objects)if(o.moving){const progress=Math.max(0,Math.min(1,(65-(o.distance-run.distance))/40));o.lane=o.baseLane+(o.baseLane===1?-1:1)*(.5-.5*Math.cos(progress*Math.PI));}
   for (let index = 0; index < run.players.length; index++) {
     const player = run.players[index];
     if (player.out) continue;
@@ -213,7 +216,8 @@ export function step(run, dt) {
       if (player.glide || player.protection || player.ignored === object) continue;
       const hazard = obstacles[object.kind];
       if (depth > hazard.length / 2 + 0.31 || side > hazard.halfWidth + 0.23) continue;
-      const clears = hazard.opening ? (player.slide>0 && player.y+height<hazard.opening) : player.y >= hazard.height;
+      const base=object.y||0;if(object.kind==='roofBar'&&player.y+height<base)continue;
+      const clears = hazard.opening ? (player.slide>0 && player.y+height<base+hazard.opening) : player.y >= base+hazard.height;
       if (!clears && player.shield) {
         player.shield = 0;
         player.ignored = object;
