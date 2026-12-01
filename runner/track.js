@@ -21,6 +21,7 @@ export function overTunnel(distance) {
     kind === 'tunnel' && distance >= start && distance < start + length);
 }
 
+export function roadsideClear(at,config){return !trackFeatures(at-35).some(({start,length})=>at>=start-35&&at<=start+length+35)&&!forkClearance(at,config);}
 export function roadSignOpacity(distance, at) {
   const ahead = at-distance;
   const camera = distance-12;
