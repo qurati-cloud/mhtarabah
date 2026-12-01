@@ -228,7 +228,9 @@ window.addEventListener('keydown', event => {
   const command = arrows[event.code] || wasd[event.code] || (event.code === 'Space' ? 'jump' : '');
   if (!command) return;
   event.preventDefault();
-  if (event.repeat) return;
+  if (event.repeat && command!=='left' && command!=='right') return;
+  if(event.repeat && event.timeStamp-(run.lastRepeat||0)<160)return;
+  if(event.repeat)run.lastRepeat=event.timeStamp;
   const player = mode === 'duo' && arrows[event.code] ? 1 : 0;
   move(run.players[player], command);
 });
@@ -260,7 +262,7 @@ canvas.addEventListener('pointermove', event => {
     ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'jump' : 'down'));
   swipe.used = true;
 });
-for (const type of ['pointerup','pointercancel']) {
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
   canvas.addEventListener(type, () => { swipe = undefined; });
 }
 }
