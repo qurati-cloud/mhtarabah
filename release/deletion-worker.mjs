@@ -13,6 +13,14 @@ const protectedEmail='quraaty@gmail.com';
 async function userFor(uid){
  try{return await auth.getUser(uid);}catch(e){if(e.code==='auth/user-not-found')return null;throw e;}
 }
+async function matchingRoomIds(path,guestField,uid){
+ const rooms=rt.ref(path);
+ const snapshots=await Promise.all(['host',guestField].map(field=>
+  rooms.orderByChild(field).equalTo(uid).once('value')));
+ const ids=new Set();
+ for(const snapshot of snapshots)snapshot.forEach(child=>{ids.add(child.key);});
+ return ids;
+}
 async function processRequest(doc){
  const uid=doc.id,request=doc.data();
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||!request.requestedAt?.toMillis||!['pending','processing'].includes(request.status))throw Error('Invalid request');
@@ -28,13 +36,14 @@ async function processRequest(doc){
  if(Date.now()<request.quiescentAfter.toMillis())return 'waiting';
  // All queries and deletions run in a privileged, non-browser context.
  // Query both sides; indexes are declared in database.rules.json.
- const rooms=rt.ref('races');
- const [host,guest]=await Promise.all([rooms.orderByChild('host').equalTo(uid).once('value'),rooms.orderByChild('guest/uid').equalTo(uid).once('value')]);
- const ids=new Set();
- for(const snapshot of [host,guest])snapshot.forEach(child=>{ids.add(child.key);});
- for(const id of ids){
+ const [races,adventures]=await Promise.all([
+  matchingRoomIds('races','guest/uid',uid),
+  matchingRoomIds('adventureRooms','guest',uid)
+ ]);
+ for(const id of races){
   await rt.ref().update({['races/'+id]:null,['raceLobby/'+id]:null});
  }
+ for(const id of adventures)await rt.ref('adventureRooms/'+id).remove();
  await rt.ref('parentalSettings/'+uid).remove();
  // Includes all nested profiles, progress, portraits and deletion markers.
  await db.recursiveDelete(db.doc('families/'+uid));

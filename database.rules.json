@@ -192,6 +192,7 @@
       }
     },
     "adventureRooms": {
+      ".indexOn": ["host", "guest"],
       "$id": {
         ".read": "auth != null && auth.token.email_verified == true && (data.child('host').val() == auth.uid || data.child('guest').val() == auth.uid)",
         ".write": "auth != null && auth.token.email_verified == true && root.child('parentalSettings').child(auth.uid).child('allowed').val() != false && !data.exists() && $id.matches(/^[a-f0-9]{24}$/) && newData.child('host').val() == auth.uid && newData.hasChildren(['host','mode','level','created']) && !newData.child('guest').exists() && !newData.child('state').exists() && !newData.child('left').exists()",
