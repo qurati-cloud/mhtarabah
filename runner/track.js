@@ -28,7 +28,7 @@ export function roadSignOpacity(distance, at) {
     const t = Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
   };
-  let opacity = Math.min(ramp((180-ahead)/25),ramp((ahead+5)/6));
+  let opacity = Math.min(ramp((180-ahead)/25),ramp((ahead-18)/18));
   for(const {kind,start,length} of trackFeatures(camera-24)) {
     if(kind!=='tunnel' || at<start) continue;
     const end = start+length;
@@ -86,5 +86,5 @@ export function climateAt(distance){const n=Math.floor(Math.max(0,distance)/1800
 // A deterministic side road: outer lane bends away and rejoins the main road.
 export function forkPhase(distance,config){const period=Math.max(600,Math.min(5000,Number(config?.forkDistance)||1200));return ((distance%period)+period)%period-(period-500);}
 export function forkOffset(distance,lane,config){if(lane!==1||config?.fork===false)return 0;const p=forkPhase(distance,config);if(p<0||p>360)return 0;const ramp=Math.min(1,p/110,(360-p)/110);return 6*ramp*ramp*(3-2*ramp);}
-export function forkClearance(distance,config){if(config?.fork===false)return false;const p=forkPhase(distance,config);return (p>=-65&&p<=125)||(p>=235&&p<=425)||p<=-175&&p+Math.max(600,Math.min(5000,Number(config?.forkDistance)||1200))<=425;}
+export function forkClearance(distance,config){if(config?.fork===false)return false;const p=forkPhase(distance,config);return p>=-65&&p<=425;}
 export function roadX(distance,lane,config){return lane*2.85+forkOffset(distance,lane,config);}
