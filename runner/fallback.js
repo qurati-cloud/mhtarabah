@@ -322,6 +322,7 @@ export function createCanvasWorld(canvas) {
             quad('#586674',-4.7,4.7,from,z,.01);
             for (const side of [-1,1]) {
               quad('#f8e0a2',side*1.43-.035,side*1.43+.035,from,Math.min(from+2.7,z),.016);
+              if(side>0&&forkOffset(run.distance+(from+z)/2,1,run.challengeConfig)>.15)continue;
               const x=side*4.87;
               quad(feature.trim,x-.07,x+.07,from,z,1);
               prism(x,0,from+.28,.14,1,.14,[feature.trim,feature.wall,feature.trim]);
@@ -346,6 +347,7 @@ export function createCanvasWorld(canvas) {
             ctx.globalAlpha=1;
           }
           for(const side of [-1,1]) {
+            if(side>0&&forkOffset(run.distance+(from+z)/2,1,run.challengeConfig)>.15)continue;
             const x=side*5.2;
             polygon(feature.wall,project(x,0,from),project(x,0,z),
               project(x,feature.style==='arch'?2:6.7,z),project(x,feature.style==='arch'?2:6.7,from));
