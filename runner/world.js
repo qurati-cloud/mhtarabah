@@ -255,7 +255,8 @@ function makeHazard(kind) {
   return {group};
 }
 
-function roadFeature({kind,style,length,wall,trim}) {
+function roadFeature({kind,style,length,wall,trim,start},config) {
+  const opening=z=>forkOffset(start+z,1,config)>.15;
   const group = new THREE.Group();
   const color = new THREE.Color(wall).getHex();
   const accent = new THREE.Color(trim).getHex();
@@ -264,12 +265,12 @@ function roadFeature({kind,style,length,wall,trim}) {
     block(group, 0x546474, 0, .02, -length/2, 9.65, .14, length);
     for (const side of [-1,1]) {
       for (let z=2; z<length-2; z+=6) block(group,0xffe7a9,side*1.43,.1,-z,.05,.02,2.9);
-      block(group, accent, side*4.93, .97, -length/2, .1, .15, length);
-      for (let z=1; z<length; z+=4) block(group, color, side*4.93, .56, -z, .18, 1.12, .17);
-      for (const z of [8,length-8]) block(group, color, side*5.15, 3.15, -z, .52, 6.3, .53);
+      for(let z=0;z<length;z+=2)if(side<0||!opening(z+1))block(group,accent,side*4.93,.97,-z-1,.1,.15,Math.min(2,length-z));
+      for (let z=1; z<length; z+=4) if(side<0||!opening(z)) block(group, color, side*4.93, .56, -z, .18, 1.12, .17);
+      for (const z of [8,length-8]) if(side<0||!opening(z)) block(group, color, side*5.15, 3.15, -z, .52, 6.3, .53);
       for (let z=9; z<length-8; z+=4) {
         const height = 2 + Math.abs(z-length/2)/length*7;
-        block(group, accent, side*5.1, height/2, -z, .055, height, .055);
+        if(side<0||!opening(z))block(group, accent, side*5.1, height/2, -z, .055, height, .055);
       }
     }
     for (const z of [8,length-8]) block(group, accent, 0, 6.1, -z, 10.7, .23, .42);
@@ -279,8 +280,7 @@ function roadFeature({kind,style,length,wall,trim}) {
   group.add(roof);
   const transparent = new THREE.MeshStandardMaterial({color:0x8fcfe8,transparent:true,opacity:.29,depthWrite:false});
   for (const side of [-1,1]) {
-    block(group, color, side*5.28, 2.1, -length/2, .55, 4.2, length);
-    block(group, accent, side*4.97, 1.25, -length/2, .06, .13, length);
+    for(let z=0;z<length;z+=2){if(side>0&&opening(z+1))continue;const d=Math.min(2,length-z);block(group,color,side*5.28,2.1,-z-d/2,.55,4.2,d);block(group,accent,side*4.97,1.25,-z-d/2,.06,.13,d);}
   }
   if (style === 'arch') {
     const canopy = new THREE.CylinderGeometry(5.3,5.3,length,20,1,true,0,Math.PI);
@@ -297,7 +297,7 @@ function roadFeature({kind,style,length,wall,trim}) {
       part(roof,arch,accent,0,2,-z,1,1,1);
     } else {
       block(roof,accent,0,6.62,-z,10.8,.2,.28);
-      for (const side of [-1,1]) block(group,accent,side*5.15,4,-z,.23,5,.28);
+      for (const side of [-1,1]) if(side<0||!opening(z)) block(group,accent,side*5.15,4,-z,.23,5,.28);
     }
     for (const side of [-1,1]) block(roof,0xfff0b5,side*3.26,5.9,-z,1.12,.07,.25);
   }
@@ -522,7 +522,7 @@ export function createWorld(canvas, context) {
       run.players.some(player=>!player.out && !player.glide);
     for (const feature of upcoming) {
       if (!features.has(feature.start)) {
-        const group = roadFeature(feature);
+        const group = roadFeature(feature,run.challengeConfig);
         scene.add(group);
         features.set(feature.start,group);
       }
