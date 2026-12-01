@@ -1,5 +1,5 @@
 import {connect} from '../auth/firebase.js';
-export const defaults={hammer:12,hook:15,parachute:10,repair:12,diving:15,mechanism:10,dailyTarget:3,dailyReward:15,weeklyTarget:15,weeklyReward:75,walk:3.2,run:6.5,gravity:19,jump:8.2};
+export const defaults={hammer:12,hook:15,parachute:10,repair:12,diving:15,mechanism:10,dailyTarget:3,dailyReward:15,weeklyTarget:15,weeklyReward:75,walk:3.2,run:6.5,gravity:19,jump:10.8};
 const labels={hammer:'سعر المطرقة',hook:'سعر الخطاف',parachute:'سعر المظلة',repair:'سعر عدة الإصلاح',diving:'سعر معدات الغوص',mechanism:'سعر مفتاح الآليات',dailyTarget:'عدد المراحل اليومية',dailyReward:'المكافأة اليومية',weeklyTarget:'عدد المراحل الأسبوعية',weeklyReward:'المكافأة الأسبوعية',walk:'سرعة المشي',run:'سرعة الجري',gravity:'الجاذبية',jump:'قوة القفز'};
 export const settings={...defaults};
 function normalize(v){return Object.fromEntries(Object.entries(defaults).map(([k,d])=>{const n=Number(v?.[k]);return [k,Number.isFinite(n)&&n>=1&&n<=(['walk','run','gravity','jump'].includes(k)?30:1000)?(['walk','run','gravity','jump'].includes(k)?n:Math.floor(n)):d]}));}
