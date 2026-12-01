@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مغامرات | محمد وحبيبة</title>
+<title>مغامرات ١ | محمد وحبيبة</title>
 <style>
 #arcade-stage,#arcade-stage *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}#arcade-stage button{touch-action:none;-webkit-user-drag:none}
 *{box-sizing:border-box}
@@ -52,11 +52,10 @@ body.adventure-page #mh-shared-nav button{font-size:12px!important;min-height:32
 body.adventure-page #mh-back-row{position:absolute!important;z-index:11;inset-inline-end:4px;top:auto;width:auto!important;align-self:flex-end}
 body.adventure-page .adventure-heading{padding:7px 36px 0}
 }
-#arcade-stage .adventure-pad #up{width:clamp(76px,15vw,112px);height:clamp(76px,15vw,112px);border-radius:50%;font-size:42px;background:#e59b29;color:#17283b;border:3px solid #fff8} #arcade-stage .pad-left{direction:ltr} #arcade-stage .pad-right{direction:ltr}
 </style><script>window.mhPageTextDefaults={"m1":"استعملت فرصة إضافية","m2":"حاول مجددًا!","m3":"حصلت على كرة نار!","m4":"درع يحميك من اصطدام واحد!","m5":"وجدت مفتاح الصندوق!","m6":"يحتاج الصندوق إلى "};window.mhPageText=id=>window.mhGameTextValues?.[location.pathname.split('/').pop()+':dynamic:'+id]??window.mhPageTextDefaults[id];</script></head>
 <body class="arcade-page adventure-page">
 <main>
-<div class="adventure-heading"><h1 data-text-key="adventure:title">مغامرات</h1></div>
+<div class="adventure-heading"><h1 data-text-key="adventure:title">مغامرات ١</h1></div>
 
 <div class="controls" id="character-picker" aria-label="اختيار الشخصية"><button type="button" data-character="mohammad" aria-pressed="true">محمد</button><button type="button" data-character="habiba" aria-pressed="false">حبيبة</button></div>
 <section id="arcade-stage" class="arcade-stage">
@@ -64,7 +63,7 @@ body.adventure-page .adventure-heading{padding:7px 36px 0}
  <canvas id="game" width="900" height="500"></canvas>
  <div class="arcade-hud">
   <span id="stars" aria-label="النجوم">0 ⭐</span><span id="stageKeys" aria-label="مفاتيح المرحلة">🔑 0</span><span id="rewardHud" aria-live="polite" style="display:none;background:#fff3c4;color:#493000;padding:5px 9px;border-radius:8px"></span>
-  <span id="distance" aria-label="تقدم المرحلة">0</span>
+  <span id="distance" aria-label="المسافة">0</span>
   <span id="speed" aria-label="المرحلة">1 / 500</span>
   <span id="time" aria-label="الوقت">00:00</span>
  </div>
@@ -74,7 +73,7 @@ body.adventure-page .adventure-heading{padding:7px 36px 0}
   <button id="pause" type="button" aria-label="إيقاف مؤقت">⏸</button>
  </div>
  <div id="bagPanel" hidden style="position:absolute;z-index:100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,340px);max-height:85%;overflow:auto;background:#fff;color:#24354a;border-radius:16px;padding:14px;box-shadow:0 8px 30px #0008;direction:rtl"><div style="display:flex;justify-content:space-between;align-items:center"><strong>🎒 حقيبة اللاعب <span id="bagKeys"></span></strong><button type="button" id="closeBag" aria-label="إغلاق الحقيبة">✕</button></div><div id="bag" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0"></div><button id="buyArmor" type="button">للحصول على درع (جوهرتان)</button></div><div class="arcade-controls">
-  <div class="steering adventure-pad" dir="ltr"><div class="pad-left"><button id="left" class="control" aria-label="رجوع">←</button><button id="right" class="control" aria-label="تقدم">→</button><button id="fire" class="control" aria-label="إطلاق النار" disabled>🔥</button><button id="down" class="control" aria-label="نزول وانحناء">↓</button></div><div class="pad-right"><button id="up" class="control" aria-label="قفز">↑</button></div></div>
+  <div class="steering adventure-pad" dir="ltr"><div class="pad-left"><button id="left" class="control" aria-label="رجوع">←</button><button id="up" class="control" aria-label="قفز">↑</button><button id="fire" class="control" aria-label="إطلاق النار" disabled>🔥</button></div><div class="pad-right"><button id="down" class="control" aria-label="نزول وانحناء">↓</button><button id="right" class="control" aria-label="تقدم">→</button></div></div>
   <button id="start">▶ ابدأ</button>
  </div>
 </section>
@@ -117,7 +116,7 @@ mohammadImages.run.src="mohammad-run.png";
 mohammadImages.jump.src="mohammad-jump.png";
 mohammadImages.duck.src="mohammad-duck.png";
 
-let selectedCharacter="mohammad"; try{if(localStorage.getItem("mh-adventure-character")==="habiba")selectedCharacter="habiba";}catch{}
+let selectedCharacter="mohammad";
 const habibaSheet=new Image();
 let habibaFrames=[];
 function prepareHabibaSheet(){
@@ -275,10 +274,10 @@ function buildLevel(n){
  const random=seededLevel(n),pick=(a,b)=>a+random()*(b-a),d=Math.pow((n-1)/499,.38);
  const theme=themes[Math.floor((n-1)/2)%themes.length],night=n%4>=2;
  const ground=[],foes=[],gems=[],bonuses=[],chests=[];
- let x=0;const sections=12+Math.floor(d*6)+Math.floor(random()*2);
+ let x=0;const sections=4+Math.floor(d*8)+Math.floor(random()*2);
  for(let i=0;i<sections;i++){
   const w=Math.round(pick(900,1120)+d*180);ground.push({x,y:GROUND,w,h:90});
-  const count=i===0||i===sections-1?0:3+Math.floor(d*2)+(random()<d*.45?1:0);
+  const count=i===0?0:4+Math.floor(d*2)+(random()<d*.45?1:0);
   for(let j=0;j<count;j++){
    const at=x+140+(w-270)*(j+.5)/count;
    const kind=(n>=2&&j===0&&(i%2===0||i===1))||(n>=12&&random()<.30+d*.18)?"bar":n>3&&random()<.18+d*.16?"spikes":"walker";
@@ -297,19 +296,19 @@ function buildLevel(n){
   const gap=i===sections-1?0:Math.round(pick(65,95)+d*35);
   x+=w+gap;
  }
- return {theme,night,ground,foes,gems,bonuses,chests,goal:x-220};
+ return {theme,night,ground,foes,gems,bonuses,chests,goal:x-100};
 }
 
 function reset(){
- level=Math.max(1,Math.min(MAX_LEVEL,Math.floor(saved.level||1)));worldX=100;checkpoint=100;feet=GROUND;vy=0;grounded=true;camera=0;clock=elapsed=score=distance=0;held.clear();shots=[];particles=[];fireUntil=0;shield=false;lastFire=-10;keysFound=saved.keys;saved.ammo=0;saved.ammoMask=0;rewardUntil=0;$("rewardHud").style.display="none";save();magnetUntil=flightUntil=armorUntil=0;
+ level=Math.max(1,Math.min(MAX_LEVEL,Math.floor(saved.level||1)));worldX=100;feet=GROUND;vy=0;grounded=true;camera=0;clock=elapsed=score=distance=0;held.clear();shots=[];particles=[];fireUntil=0;shield=false;lastFire=-10;keysFound=saved.keys;saved.ammo=0;saved.ammoMask=0;rewardUntil=0;$("rewardHud").style.display="none";save();magnetUntil=flightUntil=armorUntil=0;
  if(saved.claimedLevel!==level){saved.claimedLevel=level;saved.claimedMask=0;saved.ammoMask=0;save();}
  const map=buildLevel(level);worldTheme=map.theme;night=map.night;terrain=map.ground;hazards=map.foes;stars=map.gems;powerups=map.bonuses;treasures=map.chests;goal=map.goal;runner.x=worldX-55;runner.y=0;
 }
-function start(){reset();mode="running";$("message").textContent=worldTheme[1]+(night?" — ليلًا":" — نهارًا")+" · اجمع النجوم واتجه إلى بوابة النهاية!";}
-function jump(){if(mode==="running"&&grounded){vy=worldTheme[0]==="water"?-690:-940;grounded=false;}}
+function start(){reset();mode="running";$("message").textContent=worldTheme[1]+(night?" — ليلًا":" — نهارًا")+" · اجمع النجوم وانخفض تحت الحواجز المعلّقة!";}
+function jump(){if(mode==="running"&&grounded){vy=worldTheme[0]==="water"?-560:-740;grounded=false;}}
 function pause(){if(mode==="running"){mode="paused";held.clear();}else if(mode==="paused")mode="running";}
 function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
-function crash(){if(saved.extra>0){saved.extra--;save();}worldX=checkpoint;feet=GROUND;vy=0;grounded=true;held.clear();armorUntil=clock+2;camera=Math.max(0,worldX-260);runner.x=worldX-camera-55;runner.y=0;$("message").textContent="عدت إلى نقطة الحفظ";}
+function crash(){if(saved.extra>0){saved.extra--;save();worldX=100;feet=GROUND;vy=0;grounded=true;held.clear();armorUntil=clock+3;$("message").textContent=window.mhPageText("m1");return;}mode="crashed";held.clear();$("message").textContent=window.mhPageText("m2");}
 let magnetUntil=0,flightUntil=0,armorUntil=0,rewardUntil=0;
 const items=[["extra","فرصة إضافية"],["armor","درع"],["magnet","مغناطيس"],["ammo","ذخيرة"],["jewels","جواهر"]];
 function renderBag(){ $("stageKeys").textContent="🔑 "+(saved.claimedMask&1048575).toString(2).replace(/0/g,"").length; if(clock>=rewardUntil)$("rewardHud").style.display="none"; $("bagKeys").textContent="🔑 "+saved.keys; for(const [k,label] of items){let b=$("bag-"+k);if(!b){b=document.createElement("button");b.id="bag-"+k;b.type="button";$("bag").append(b);b.onclick=()=>useItem(k);}b.textContent=label+" : "+saved[k];b.disabled=!saved[k]||k==="extra"||k==="jewels"||k==="ammo";}}
@@ -331,7 +330,7 @@ function update(dt){
  const oldFeet=feet;if(held.has("down")&&!grounded)vy=Math.max(vy,650);worldX=Math.max(25,Math.min(goal+40,worldX+dir*(worldTheme[0]==="water"?245:310)*dt));vy+=(worldTheme[0]==="water"?850:1550)*dt;feet+=vy*dt;grounded=false;
  for(const h of hazards){if(h.kind==="bar"&&vy>=0&&oldFeet<=h.y+1&&feet>=h.y&&worldX+23>h.x&&worldX-23<h.x+h.w){feet=h.y;vy=0;grounded=true;}}
  for(const p of terrain){if(p.motion==="fall"&&p.y>=GROUND)continue;if(vy>=0&&oldFeet<=p.y+1&&feet>=p.y&&worldX+23>p.x&&worldX-23<p.x+p.w){feet=p.y;vy=0;grounded=true;}}
- const bh=isDuck()?43:95;const box={x:worldX-23,y:feet-bh,w:46,h:bh};
+ const bh=isDuck()?48:95;const box={x:worldX-23,y:feet-bh,w:46,h:bh};
  if(feet>H+100){crash();return;}
  for(const h of hazards){if(h.dead)continue;if(h.kind==="walker")h.x=h.origin+Math.sin(clock*h.pace+h.phase)*h.range;if(!overlap(box,h))continue;if(h.kind==="bar"&&feet<=h.y+1)continue;if(h.kind==="walker"&&vy>=0&&oldFeet<=h.y+9){h.hp=Math.max(0,(h.hp||1)-1);if(!h.hp){h.dead=true;score+=2;}feet=h.y;vy=-470;burst(h.x+21,h.y+20,"#ffd970");}else if(clock<armorUntil){continue;}else if(shield){shield=false;h.dead=h.kind==="walker";worldX=Math.max(25,worldX-facing*65);vy=-330;burst(worldX,feet-55,"#72dfff");}else{crash();return;}}
  for(const p of powerups){if(p.used||!overlap(box,{x:p.x-18,y:p.y-18,w:36,h:36}))continue;p.used=true;if(p.kind==="fire"){if(!(saved.ammoMask&(1<<p.id))){saved.ammoMask|=1<<p.id;saved.ammo+=1;save();$("message").textContent=window.mhPageText("m3");}}else if(p.kind==="shield"){shield=true;$("message").textContent=window.mhPageText("m4");}else{if(!(saved.claimedMask&(1<<p.id))){saved.claimedMask|=1<<p.id;saved.keys++;keysFound=saved.keys;save();renderBag();}$("message").textContent=window.mhPageText("m5");}burst(p.x,p.y,"#ffd970",22);}
@@ -339,7 +338,7 @@ function update(dt){
  for(const b of shots){const oldX=b.x;b.x+=b.vx*dt;b.y=Math.min(GROUND-21,b.y+260*dt);b.life-=dt;for(const h of hazards){if(!h.dead&&h.kind==="walker"&&overlap({x:Math.min(oldX,b.x)-12,y:b.y-12,w:Math.abs(b.x-oldX)+24,h:24},h)){b.life=0;h.hp=Math.max(0,(h.hp||1)-2);if(!h.hp){h.dead=true;score+=2;}burst(h.x+21,h.y+20,"#ff923d");break;}}}shots=shots.filter(b=>b.life>0);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);
  for(const star of stars)if(!star.collected&&(overlap(box,{x:star.x-15,y:star.y-15,w:30,h:30})||(clock<magnetUntil&&Math.hypot(star.x-worldX,star.y-feet+50)<180))){star.collected=true;score++;}
  camera=Math.max(0,Math.min(goal-W+130,worldX-260));distance=Math.max(distance,worldX/15);runner.x=worldX-camera-55;runner.y=GROUND-feet;
- if(grounded&&feet>=GROUND-1){for(const p of terrain){if(p.y===GROUND&&p.h===90&&p.x+55>checkpoint&&worldX>=p.x+55&&worldX<=p.x+110){checkpoint=p.x+55;$("message").textContent="نقطة حفظ";}}} if(worldX>=goal-35&&grounded&&feet>=GROUND-1)finish();
+ if(worldX>=goal&&grounded)finish();
 }
 function background(){
  const [type,name,top,bottom]=worldTheme,sky=ctx.createLinearGradient(0,0,0,H);
@@ -358,7 +357,7 @@ function background(){
  else{rect(x+20,GROUND-100,13,100,"#76583c");circle(x+26,GROUND-113,36,night?"#23564d":"#38864b");circle(x+5,GROUND-87,28,night?"#2a6254":"#5ca853");}}
  if(type==="road"||type==="highway"){rect(0,GROUND-25,W,25,"#535e69");for(let i=0;i<12;i++)rect(scroll(i,100,.65),GROUND-14,50,3,"#efe4ac");}
  }
- rect(0,GROUND,W,H-GROUND,type==="water"?"#185d83":"#25394b");
+ rect(0,GROUND,W,H-GROUND,type==="water"?"#185d83":type==="tunnel"?"#30303c":night?"#234261":"#527f9b");
 }
 const runningSheet=new Image();
 runningSheet.src="mohammad-running-frames.png";
@@ -571,7 +570,12 @@ function drawMohammad(){
    centerX-w/2,footY-h,w,h
   );
  }else{
-  ctx.save();ctx.translate(centerX,footY);ctx.scale(1,pose==="duck"?.6:1);round(-23,-82,46,65,12,"#e8e8dc");round(-20,-23,16,23,5,"#334c66");round(4,-23,16,23,5,"#334c66");circle(0,-101,23,"#eeb78d");round(-23,-125,46,19,8,"#faf7e9");circle(10,-103,3,"#283442");ctx.restore();
+  ctx.fillStyle="#28458f";
+  ctx.fillRect(
+   centerX-size.w/2,
+   footY-size.h,
+   size.w,size.h
+  );
  }
 }
 
@@ -612,7 +616,7 @@ function draw(){
   for(const t of treasures){const x=t.x-camera;round(x,t.y+13,56,35,6,"#8d5529");round(x,t.y+(t.open?-7:0),56,20,6,"#d3983c");round(x+23,t.y+18,12,15,3,"#ffe38b");ctx.fillStyle="#fff";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(t.open?"✓":"🔑 "+t.cost,x+28,t.y-12);if(t.rewardLabel&&clock<t.rewardUntil){ctx.save();ctx.font="bold 21px Arial";const rw=ctx.measureText(t.rewardLabel).width+28;const cx=Math.max(rw/2+6,Math.min(W-rw/2-6,x+28));const yy=t.y-68-Math.min(20,(8-(t.rewardUntil-clock))*8);round(cx-rw/2,yy-28,rw,38,10,"#fff3c4");ctx.fillStyle="#493000";ctx.textAlign="center";ctx.fillText(t.rewardLabel,cx,yy-3);ctx.restore();}ctx.textAlign="start";}
   for(const b of shots){const x=b.x-camera;ctx.save();ctx.shadowColor="#ff7b00";ctx.shadowBlur=20;const g=ctx.createRadialGradient(x,b.y,2,x,b.y,17);g.addColorStop(0,"#fffbd2");g.addColorStop(.45,"#ffca39");g.addColorStop(1,"#ff5d00");circle(x,b.y,17,g);ctx.restore();}
   for(const p of particles){ctx.save();ctx.globalAlpha=Math.max(0,p.life/.6);circle(p.x-camera,p.y,4,p.color);ctx.restore();}
-  const gx=goal-camera;round(gx-48,GROUND-150,96,150,15,"#e6b84c");round(gx-35,GROUND-125,70,125,12,"#236f69");ctx.fillStyle="white";ctx.font="bold 20px Tahoma";ctx.textAlign="center";ctx.fillText("النهاية",gx,GROUND-160);ctx.fillText("→",gx,GROUND-65);for(const p of terrain){if(p.y===GROUND&&p.h===90&&p.x>0){const cx=p.x+55-camera;rect(cx,GROUND-75,5,75,"#79532d");round(cx+5,GROUND-75,35,25,4,p.x+55<=checkpoint?"#48bd83":"#f6d36a");}}
+  rect(goal-camera,GROUND-155,7,155,"#79532d");round(goal-camera+7,GROUND-155,70,45,5,"#f9ca46");
  }
  if(shield){ctx.save();ctx.strokeStyle="#70e5ff";ctx.lineWidth=4;ctx.shadowColor="#70e5ff";ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(worldX-camera,feet-58,42,66,0,0,Math.PI*2);ctx.stroke();ctx.restore();}ctx.save();if(facing<0){const cx=runner.x+55;ctx.translate(cx*2,0);ctx.scale(-1,1);}drawMohammad();ctx.restore();
 
@@ -630,7 +634,7 @@ function draw(){
   ctx.fillText(labels[mode]||"",W/2,105);
  }
 
- (($("distance")) || {textContent:""}).textContent=Math.min(100,Math.floor(worldX/goal*100))+"%";
+ (($("distance")) || {textContent:""}).textContent=Math.floor(distance);
  (($("stars")) || {textContent:""}).textContent=score+" ⭐";renderBag();
  (($("speed")) || {textContent:""}).textContent=level+" / "+MAX_LEVEL;
  const seconds=Math.floor(elapsed);
@@ -663,7 +667,7 @@ function loop(now){
 
 document.querySelectorAll('[data-character]').forEach(b=>b.onclick=()=>{
  if(mode==="running"||mode==="paused")return;
- selectedCharacter=b.dataset.character;try{localStorage.setItem("mh-adventure-character",selectedCharacter);}catch{}
+ selectedCharacter=b.dataset.character;
  document.querySelectorAll('[data-character]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
 });
 $("start").onclick=start;
@@ -676,7 +680,6 @@ for(const event of ["contextmenu","selectstart","dragstart"])$("arcade-stage").a
 for(const id of ["left","right","up","down"]){const button=$(id);button.addEventListener("pointerdown",e=>{e.preventDefault();button.setPointerCapture(e.pointerId);if(id==="up")jump();else held.add(id);});for(const event of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(event,()=>held.delete(id));}
 window.addEventListener("blur",()=>{held.clear();if(mode==="running")pause();});
 function resizeHD(){const ratio=Math.min(2,Math.max(1,window.devicePixelRatio||1));canvas.width=W*ratio;canvas.height=H*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);}resizeHD();window.addEventListener("resize",resizeHD);
-document.querySelectorAll("[data-character]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.character===selectedCharacter)));
 reset();
 requestAnimationFrame(loop);
 </script>
