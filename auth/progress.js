@@ -76,6 +76,7 @@ if (profileId && /^[a-zA-Z0-9_-]+$/.test(profileId)) {
     const snapshot = await data.getDocs(collection);
     let pending = 0, failed = false;
     const values = new Map(snapshot.docs.map(doc => [doc.id, doc.data().value]));
+    data.onSnapshot(data.doc(collection,'mh_runner_record_v1'), current => {if(valid() && !current.metadata.fromCache && current.exists()) values.set('mh_runner_record_v1',current.data().value);}, e=>console.warn(e));
     updateProgress = async (key, update) => {
       if (!valid()) throw new Error('Family session changed');
       const ref = data.doc(collection, key);
