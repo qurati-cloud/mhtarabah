@@ -40,16 +40,17 @@ export function vehicle(avatar){return shopState().equipped[avatar+':vehicle']||
 export function outfitStyle(avatar){const id=shopState().equipped[avatar];return designs().some(x=>x[0]===id)?id:'default'}
 export function outfit(avatar){const s=shopState();return clothing().find(x=>x[0]===s.equipped[avatar])?.[2]||null}
 function updateWallet(fn){return updateProgress(key,v=>({...v,[walletField]:fn(v?.[walletField])}));}
-const missionDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Beirut'});
+const missionDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const defaultMissionGoals=[[100,25],[300,75],[700,150]];
 const missionGoals=()=>Array.isArray(settings.missionGoals)&&settings.missionGoals.length===3?settings.missionGoals:defaultMissionGoals;
-async function commitRound(id,stars){return updateWallet(v=>{const s=normalize(v);const old=Math.max(0,Number(s.rounds[id])||0);const next=Math.max(old,Number.isFinite(Number(stars))?Math.floor(Number(stars)):0);s.balance+=next-old;s.rounds[id]=next;const day=missionDay(),m=s.missions[day]||{stars:0,claimed:[]};m.goals=m.goals||missionGoals();m.stars=(Number(m.stars)||0)+next-old;m.claimed=Array.isArray(m.claimed)?m.claimed:[];for(const [goal,reward] of (m.goals||missionGoals()))if(m.stars>=goal&&!m.claimed.includes(goal)){m.claimed.push(goal);s.balance+=reward;}s.missions[day]=m;return s})}
+async function commitRound(id,stars){return updateWallet(v=>{const s=normalize(v);const old=Math.max(0,Number(s.rounds[id])||0);const next=Math.max(old,Number.isFinite(Number(stars))?Math.floor(Number(stars)):0);s.balance+=next-old;s.rounds[id]=next;const day=missionDay(),m=walletMap(s.missions[day]);m.goals=Array.isArray(m.goals)&&m.goals.every(g=>Array.isArray(g)&&g.length===2&&g.every(Number.isFinite))?m.goals:defaultMissionGoals;m.stars=(Number(m.stars)||0)+next-old;m.claimed=Array.isArray(m.claimed)?m.claimed:[];for(const [goal,reward] of (m.goals||missionGoals()))if(m.stars>=goal&&!m.claimed.includes(goal)){m.claimed.push(goal);s.balance+=reward;}s.missions[day]=m;return s})}
 const pendingOwner=localStorage.getItem('mh-selected-owner'),pendingProfile=localStorage.getItem('mh-selected-profile');
-const pendingKey=pendingOwner&&pendingProfile?'mh-runner-pending:'+pendingOwner+':'+pendingProfile:null;
+const pendingKey=pendingOwner&&pendingProfile?'mh-runner-pending:'+pendingOwner+':'+pendingProfile:!pendingOwner&&!pendingProfile?'mh-runner-pending:guest':null;
 const sameProfile=()=>pendingKey&&localStorage.getItem('mh-selected-owner')===pendingOwner&&localStorage.getItem('mh-selected-profile')===pendingProfile;
 function pendingRounds(){try{return sameProfile()?JSON.parse(localStorage.getItem(pendingKey)||'{}'):{} }catch{return {}}}
 export function queueRound(id,stars){if(!sameProfile())return;try{const q=pendingRounds();q[id]=Math.max(Number(q[id])||0,Math.floor(stars));localStorage.setItem(pendingKey,JSON.stringify(q))}catch(e){console.warn(e)}}
 function clearRound(id,stars){if(!sameProfile())return;try{const q=pendingRounds();if((q[id]||0)<=stars)delete q[id];localStorage.setItem(pendingKey,JSON.stringify(q))}catch(e){console.warn(e)}}
+export function pendingStarCount(){const s=shopState();return Object.entries(pendingRounds()).reduce((sum,[id,n])=>sum+Math.max(0,(Number(n)||0)-(Number(s.rounds[id])||0)),0)}
 export async function creditRound(id,stars){queueRound(id,stars);const result=await commitRound(id,stars);if((Number(result?.shopWallet?.rounds?.[id])||0)<stars)throw Error('Wallet credit not confirmed');clearRound(id,stars);window.dispatchEvent(new Event('mh-runner-wallet-updated'));return result}
 let retrying=false;
 export async function retryPendingRounds(){if(retrying||!sameProfile())return;retrying=true;try{for(const [id,stars] of Object.entries(pendingRounds())){if(!sameProfile())break;await creditRound(id,stars)}}catch(e){console.warn(e)}finally{retrying=false}}
