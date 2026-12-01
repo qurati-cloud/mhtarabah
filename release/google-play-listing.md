@@ -2,7 +2,7 @@
 
 ## Store listing
 - Developer: Wamda Studios
-- Package: com.wamdastudios.mhtarabah
+- Package: com.mhtarabah.app
 - Default language: Arabic
 - App name: محمد وحبيبة
 - Short description: ألعاب تعليمية وقراءة وأنشطة يومية للأطفال باللغة العربية.
