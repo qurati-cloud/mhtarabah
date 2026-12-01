@@ -1,4 +1,4 @@
-import {shopState,openShop,outfit,creditRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle,shoeColor,shoeStyle} from './shop.js';
+import {shopState,openShop,outfit,creditRound,queueRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle,shoeColor,shoeStyle} from './shop.js';
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
@@ -106,7 +106,7 @@ connect().then(connection => {
 function saveRecord() {
   if (!run || state === 'menu') return;
   const currentMode = mode;
-  const id=roundId,earned=scores().stars;if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},e=>{walletError=true;console.warn(e);});
+  const id=roundId,earned=scores().stars;if(id&&earned)queueRound(id,earned);if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},e=>{walletError=true;console.warn(e);});
   if(assisted)return;
   const next = maximum(records[currentMode], scores());
   records[currentMode] = next;
@@ -279,7 +279,8 @@ function frame(time) {
     }
     try{graphics.draw(run, run.time);if(!gpuFailed&&run.time>8)markGpu(false);}catch(e){console.warn(e);try{switchToFallback();graphics.draw(run,run.time);}catch(err){console.warn(err);overlay(false);}}
     paintHud();
-    if(run.time-lastWallet>=5){lastWallet=run.time;const id=roundId,earned=scores().stars;if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},()=>{walletError=true});}
+    if(roundId&&scores().stars>0&&scores().stars!==run.queuedStars){run.queuedStars=scores().stars;queueRound(roundId,run.queuedStars);}
+    if(run.time-lastWallet>=5){lastWallet=run.time;const id=roundId,earned=scores().stars;if(id&&earned)queueRound(id,earned);if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},()=>{walletError=true});}
     if (run.players.every(player => player.out)) overlay(true);
     else if (run.time - lastSave > 20) {
       lastSave = run.time;
