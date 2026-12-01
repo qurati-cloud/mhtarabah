@@ -89,7 +89,7 @@ export function move(player, command) {
 }
 
 function spawn(run) {
-  if(forkClearance(run.nextWave,run.challengeConfig)){for(let z=-4;z<=4;z+=2)run.objects.push({kind:'star',lane:1,distance:run.nextWave+z,y:1.05,value:2,taken:0});run.wave++;run.nextWave+=22;return;}
+  if(forkClearance(run.nextWave,run.challengeConfig)&&forkOffset(run.nextWave,1,run.challengeConfig)<4.5){for(let z=-4;z<=4;z+=2)run.objects.push({kind:'star',lane:1,distance:run.nextWave+z,y:1.05,value:2,taken:0});run.wave++;run.nextWave+=22;return;}
   const enabled=k=>run.challengeConfig?.[k]!==false;
   const every=(k,n)=>run.wave%Math.max(2,Math.min(50,Number(run.challengeConfig?.[k+'Every'])||n))===0;
   const feature = trackFeatures(run.nextWave)[0];
@@ -143,7 +143,7 @@ export function step(run, dt) {
   run.time += dt;
   run.distance += dt * runningSpeed(run.time,run.speedConfig);
   while (run.nextWave < run.distance + 105) spawn(run);
-  run.objects=run.objects.filter(o=>!obstacles[o.kind]||![-1,0,1].some(k=>forkClearance(o.distance+k*(obstacles[o.kind].length/2+3),run.challengeConfig)));
+  run.objects=run.objects.filter(o=>!obstacles[o.kind]||![-1,0,1].some(k=>{const at=o.distance+k*(obstacles[o.kind].length/2+3);return forkClearance(at,run.challengeConfig)&&(forkOffset(at,1,run.challengeConfig)<4.5||o.lane===1||o.moving);}));
   for(const o of run.objects)if(o.kind==='liftBridge'){o.previousY=o.y??(.65*(1+Math.sin((run.time-dt)*1.5+o.distance*.03)));o.y=.65*(1+Math.sin(run.time*1.5+o.distance*.03));}
   for(const o of run.objects)if(o.bridgeAt!==undefined)o.y=o.baseY+.65*(1+Math.sin(run.time*1.5+o.bridgeAt*.03));
   for(const o of run.objects)if(o.moving){const progress=Math.max(0,Math.min(1,(65-(o.distance-run.distance))/40));o.lane=o.baseLane+(o.baseLane===1?-1:o.baseLane===0?-1:1)*(.5-.5*Math.cos(progress*Math.PI));}
