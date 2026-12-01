@@ -66,7 +66,7 @@ export function move(player, command) {
   if (!player || player.out) return;
   if (command === 'left' || command === 'right') {
     const previous = player.lane;
-    if(player.forkLocked&&((previous===1&&command==='left')||(previous===0&&command==='right')))return;
+    if(player.forkLocked&&((previous===1&&command==='left')||(previous===0&&command==='right'))){player.pendingForkMove=command;return;}
     player.lane = Math.max(-1, Math.min(1, player.lane + (command === 'left' ? -1 : 1)));
     if (previous !== player.lane) player.combo = 0;
   } else if (player.flight || player.glide) {
@@ -153,7 +153,7 @@ export function step(run, dt) {
     const player = run.players[index];
     if (player.out) continue;
     player.distance = run.distance;
-    player.forkLocked=forkOffset(run.distance,1,run.challengeConfig)>4.5;
+    player.forkLocked=forkOffset(run.distance,1,run.challengeConfig)>4.5;if(!player.forkLocked&&player.pendingForkMove){const command=player.pendingForkMove;player.pendingForkMove=null;move(player,command);}
     const milestone=Math.floor(run.distance/1000);if(milestone>(player.milestone||0)){player.stars+=(milestone-(player.milestone||0))*10;player.milestone=milestone;}
     if (player.combo && run.time - player.comboTime > 2.6) player.combo = 0;
     player.x += (roadX(run.distance,player.lane,run.challengeConfig) - player.x) * (1 - Math.exp(-22 * dt));
