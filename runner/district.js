@@ -1,4 +1,4 @@
-import {openRoadSign, overTunnel, roadSignOpacity} from './track.js';
+import {openRoadSign, overTunnel, roadSignOpacity, roadsideClear} from './track.js';
 
 const buildings = [
   ['modest', 2.35, 5.5, 0xc5aa87, 0x8a6657],
@@ -95,6 +95,7 @@ export function advertisingHeight() { return advertisingBoard.centerY; }
 // Suppress advertising during flight and around flight pickups / launch ramps.
 export function advertisingAllowed(run, at) {
   if(run.players.some(p=>!p.out&&(p.glide||p.flight>0)))return false;
+  if(!roadsideClear(at,run.challengeConfig))return false;
   return !run.objects.some(o=>((o.kind==='flight'&&!o.taken)||o.kind==='launcher')&&at>=o.distance-35&&at<=o.distance+180);
 }
 
