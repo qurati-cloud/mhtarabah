@@ -1,4 +1,4 @@
-import {shopState,openShop,outfit,creditRound,queueRound,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle,shoeColor,shoeStyle} from './shop.js';
+import {shopState,openShop,outfit,creditRound,queueRound,pendingStarCount,vehicle,vehicleColor,availableTools,consumeTool,toolDuration,outfitStyle,shoeColor,shoeStyle} from './shop.js';
 import { progress, updateProgress } from '../auth/progress.js';
 import { connect, connectRunnerGuest } from '../auth/firebase.js';
 import { makeRun, move, runningSpeed, step } from './simulation.js';
@@ -21,7 +21,7 @@ const readPhrases = () => [...phraseSource.children].map(entry=>entry.textConten
 new MutationObserver(()=>{
   if (run) run.roadPhrases = readPhrases();
 }).observe(phraseSource,{subtree:true,childList:true,characterData:true});
-let walletSaving=Promise.resolve(),walletError=false;
+let walletSaving=Promise.resolve(),walletError=false,walletErrorDetail='';
 let lastWallet=0;
 let last = 0, lastSave = 0, saving = Promise.resolve();
 let records = {};
@@ -106,7 +106,7 @@ connect().then(connection => {
 function saveRecord() {
   if (!run || state === 'menu') return;
   const currentMode = mode;
-  const id=roundId,earned=scores().stars;if(id&&earned)queueRound(id,earned);if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},e=>{walletError=true;console.warn(e);});
+  const id=roundId,earned=scores().stars;if(id&&earned)queueRound(id,earned);if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},e=>{walletError=true;walletErrorDetail=e?.code||e?.message||String(e);console.warn(e);});
   if(assisted)return;
   const next = maximum(records[currentMode], scores());
   records[currentMode] = next;
@@ -197,7 +197,7 @@ function overlay(finished) {
   (finished ? el('again') : el('resume')).focus({preventScroll: true});
 }
 
-el('shop').onclick=async()=>{await walletSaving;if(walletError)alert('تعذّر حفظ بعض النجوم. تحقق من الاتصال.');openShop(avatar,syncMenu);};
+el('shop').onclick=async()=>{await walletSaving;if(walletError)alert('تعذّر حفظ بعض النجوم. تحقق من الاتصال. '+walletErrorDetail);openShop(avatar,syncMenu);};
 el('start').onclick = el('again').onclick = begin;
 el('pause').onclick = () => { if (state === 'playing') overlay(false); };
 el('resume').onclick = () => {
@@ -280,7 +280,7 @@ function frame(time) {
     try{graphics.draw(run, run.time);if(!gpuFailed&&run.time>8)markGpu(false);}catch(e){console.warn(e);try{switchToFallback();graphics.draw(run,run.time);}catch(err){console.warn(err);overlay(false);}}
     paintHud();
     if(roundId&&scores().stars>0&&scores().stars!==run.queuedStars){run.queuedStars=scores().stars;queueRound(roundId,run.queuedStars);}
-    if(run.time-lastWallet>=5){lastWallet=run.time;const id=roundId,earned=scores().stars;if(id&&earned)queueRound(id,earned);if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},()=>{walletError=true});}
+    if(run.time-lastWallet>=5){lastWallet=run.time;const id=roundId,earned=scores().stars;if(id&&earned)queueRound(id,earned);if(id&&earned)walletSaving=walletSaving.then(()=>creditRound(id,earned)).then(()=>{walletError=false},e=>{walletError=true;walletErrorDetail=e?.code||e?.message||String(e);console.warn(e);});}
     if (run.players.every(player => player.out)) overlay(true);
     else if (run.time - lastSave > 20) {
       lastSave = run.time;
@@ -310,7 +310,7 @@ async function initGraphics(){
  }catch(e){console.warn(e);el('graphicsError').hidden=false;return false;}finally{initializing=false;}
 }
 syncMenu();
-const refreshWalletBalance=()=>{el('walletBalance').textContent=number.format(shopState().balance);};
+const refreshWalletBalance=()=>{const pending=pendingStarCount();el('walletBalance').textContent=number.format(shopState().balance)+(pending?' (+ '+number.format(pending)+' …)':'');el('walletBalance').title=walletErrorDetail;};
 window.addEventListener('mh-runner-wallet-updated',refreshWalletBalance);
 setInterval(refreshWalletBalance,1000);
 requestAnimationFrame(frame);
