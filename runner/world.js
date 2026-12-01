@@ -569,7 +569,7 @@ export function createWorld(canvas, context) {
       }
       slot.position.z = 11-i*24+offset;
       const middle = run.distance-slot.position.z;
-      slot.visible = !upcoming.some(({kind,start,length})=>kind==='bridge' &&
+      slot.visible = ![-10,0,10].some(d=>forkOffset(middle+d,1,run.challengeConfig)>.03) && !upcoming.some(({kind,start,length})=>kind==='bridge' &&
         middle>start && middle<start+length);
     }
     const phrases = roadsidePhrases(run.distance,run.roadPhrases).filter(sign=>advertisingAllowed(run,sign.at));
