@@ -310,5 +310,7 @@ async function initGraphics(){
  }catch(e){console.warn(e);el('graphicsError').hidden=false;return false;}finally{initializing=false;}
 }
 syncMenu();
-setInterval(()=>{if(state==='menu')el('walletBalance').textContent=number.format(shopState().balance);},1000);
+const refreshWalletBalance=()=>{el('walletBalance').textContent=number.format(shopState().balance);};
+window.addEventListener('mh-runner-wallet-updated',refreshWalletBalance);
+setInterval(refreshWalletBalance,1000);
 requestAnimationFrame(frame);
