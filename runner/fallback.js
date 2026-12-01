@@ -252,7 +252,7 @@ export function createCanvasWorld(canvas) {
     const districtIndex=Math.floor(run.distance/24);
     for(let i=0;i<7;i++){
       const z=13+i*24-run.distance%24;
-      if(z < -8 || features.some(({kind,start,length})=>kind==='bridge' &&
+      if(z < -8 || [-10,0,10].some(d=>forkOffset(run.distance+z+d,1,run.challengeConfig)>.03) || features.some(({kind,start,length})=>kind==='bridge' &&
         run.distance+z>start && run.distance+z<start+length))continue;
       items.push({z,draw:()=>district(z,districtIndex+i)});
     }
