@@ -12,7 +12,7 @@ export const obstacles = {
   lowTunnel: {height:1.72,opening:1.04,length:3.2,halfWidth:1.15},
   roofBar: {height: 1.72, opening: 1.04, length: .5, halfWidth: 1.05},
   pit: {height: .65, length: 2.8, halfWidth: 1.15},
-  launcher: {height: 1.15, length: 7, halfWidth: 1.05, roof: true},
+  launcher: {height: 1.15, length: 14, halfWidth: 1.05, roof: true},
   truck: {height: 2.35, length: 34.5, halfWidth: 1.05, roof: true},
   longBus: {height: 2.35, length: 11.5, halfWidth: 0.98, roof: true},
   bar: {height: 1.72, opening: 1.04, length: 0.5, halfWidth: 1.15}
@@ -98,7 +98,8 @@ function spawn(run) {
   const first = Math.floor(run.random() * 3) - 1;
   const other = [-1, 0, 1].filter(lane => lane !== first);
   const choices = onBridge ? ['roadworks','bar','bus'] : kinds.filter(k=>k!=='truck');
-  const kind = enabled('bridge')&&onBridge&&run.wave>12&&every('bridge',5)?'liftBridge':enabled('tunnel')&&run.wave>10&&every('tunnel',13)?'lowTunnel':enabled('pit')&&run.wave>7&&every('pit',8)?'pit':enabled('launcher')&&!onBridge&&run.wave>8&&every('launcher',11)?'launcher':enabled('truck')&&!onBridge&&run.wave>5&&every('truck',7)?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
+  const launchSafe=()=>{const end=run.nextWave+obstacles.launcher.length/2+90;for(let at=run.nextWave-10;at<=end;at+=2)if(overTunnel(at)||forkClearance(at,run.challengeConfig))return false;return true;};
+  const kind = enabled('bridge')&&onBridge&&run.wave>12&&every('bridge',5)?'liftBridge':enabled('tunnel')&&run.wave>10&&every('tunnel',13)?'lowTunnel':enabled('pit')&&run.wave>7&&every('pit',8)?'pit':enabled('launcher')&&!onBridge&&launchSafe()&&run.wave>8&&every('launcher',11)?'launcher':enabled('truck')&&!onBridge&&run.wave>5&&every('truck',7)?'truck':run.wave>2 && run.wave%4===0 ? 'bar' : choices[Math.floor(run.random() * choices.length)];
   run.objects.push({kind, lane: first, distance: run.nextWave, taken: 0, moving:enabled('moving')&&kind==='car'&&run.wave>12&&every('moving',5), baseLane:first});
   const difficulty = difficultyAt(run.nextWave);
   if(enabled('roof')&&kind==='truck'&&run.wave>14)run.objects.push({kind:'roofBar',lane:first,distance:run.nextWave+5,y:obstacles.truck.height,taken:0});
@@ -110,6 +111,7 @@ function spawn(run) {
   const route = other[Math.floor(run.random() * other.length)];
   if(run.wave>12&&run.wave%10===0&&other.length===2&&!run.objects.some(o=>o.distance===run.nextWave&&o.moving)){const bonusLane=other.find(l=>l!==route);run.objects.push({kind:'bar',lane:bonusLane,distance:run.nextWave+6,taken:0});for(let z=9;z<=15;z+=2)run.objects.push({kind:'star',lane:bonusLane,distance:run.nextWave+z,y:1.05,value:2,taken:0});}
   if(forkOffset(run.nextWave,1,run.challengeConfig)>3.8&&first!==1){for(let z=-4;z<=4;z+=2)run.objects.push({kind:'star',lane:1,distance:run.nextWave+z,y:1.05,value:2,taken:0});}
+  if(kind==='launcher'){const speed=runningSpeed(run.time,run.speedConfig);for(let t=.2;t<=1.2;t+=.2){run.objects.push({kind:'star',lane:first,distance:run.nextWave+obstacles.launcher.length/2+.5+speed*t,y:2.15+19*t-13.5*t*t,value:2,taken:0});}}
   const jumpStars=run.wave>1&&run.wave%3===0;
   for (const offset of [-5, -2.5, 0, 2.5, 5]) {
     run.objects.push({kind: 'star', lane: route, distance: run.nextWave + offset, y: jumpStars?2.85:1.05, value:jumpStars&&offset===0&&run.wave%9===0?10:1, taken: 0});
@@ -205,7 +207,7 @@ export function step(run, dt) {
       const depth = Math.abs(run.distance - object.distance);
       const side = Math.abs(player.x - roadX(object.distance,object.lane,run.challengeConfig));
       if (object.kind === 'star' || Object.hasOwn(powerups, object.kind)) {
-        const touch = depth < 1.1 && side < .85 &&
+        const touch = depth < 1.35 && side < 1.05 &&
           object.y >= player.y - .25 && object.y <= player.y + height + .45;
         const pull = object.kind === 'star' && player.magnet > 0 && depth < 2.4 &&
           Math.abs(object.y - (player.y + 1)) < 3.8;
