@@ -28,7 +28,7 @@ export function roadSignOpacity(distance, at) {
     const t = Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
   };
-  let opacity = Math.min(ramp((180-ahead)/25),ramp((ahead-18)/18));
+  let opacity = Math.min(ramp((180-ahead)/25),ramp((ahead-7)/9));
   for(const {kind,start,length} of trackFeatures(camera-24)) {
     if(kind!=='tunnel' || at<start) continue;
     const end = start+length;
