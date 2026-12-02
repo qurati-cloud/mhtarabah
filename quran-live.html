@@ -320,11 +320,12 @@ audio.addEventListener('loadedmetadata', () => {
   }
 });
 audio.addEventListener('timeupdate', highlight);
+audio.addEventListener('seeked', highlight);
 audio.addEventListener('ended', () => { if (active) void playChapter(nextChapter(chapter)); });
 audio.addEventListener('error', () => { if (active) fail(audio.error); });
 
-byId('toggle').addEventListener('click', async () => {
-  if (active) { stop(); return; }
+async function startBroadcast() {
+  if (active) return;
   active = true;
   const token = ++playbackToken;
   byId('error').hidden = true;
@@ -341,8 +342,17 @@ byId('toggle').addEventListener('click', async () => {
   } catch (error) {
     if (active && token === playbackToken) fail(error);
   }
+}
+
+byId('toggle').addEventListener('click', () => {
+  if (active) stop();
+  else void startBroadcast();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) void startBroadcast();
 });
 window.addEventListener('pagehide', stop);
+void startBroadcast();
 </script>
 <script type="module" src="auth/navigation.js?v=20261202tv"></script>
 </body>
