@@ -335,10 +335,48 @@ body > main {
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="arcade/quiz.css">
 <style>#home .games > .home-card:last-child:nth-child(odd){grid-column:1 / -1}</style><style>
-#home .nidaa-radio-card { margin-block-end: 16px; }
-#home .nidaa-radio-card > .game { transform: none; }
-#home .nidaa-radio-logo { object-fit: contain; }
-#home .nidaa-radio-player { display: block; width: min(100%, 320px); }
+#home .nidaa-radio-card {
+  width: min(100%, 420px);
+  margin: 0 auto 16px;
+}
+#home .nidaa-radio-card > .game {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center !important;
+  min-height: 0 !important;
+  padding: 10px 14px !important;
+  gap: 12px !important;
+  text-align: start !important;
+  transform: none;
+}
+#home .nidaa-radio-logo { width: 46px; height: 46px; object-fit: contain; }
+#home .nidaa-radio-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 19px;
+  background: transparent;
+  cursor: pointer;
+}
+#home .nidaa-radio-toggle span {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: #a7450e;
+}
+#home .nidaa-radio-card .home-card-edit { z-index: 1; }
+#home .nidaa-radio-card > .game::after { content: ""; width: 40px; }
+#home .nidaa-radio-error { margin: 5px 0 0; text-align: center; }
 </style>
 </head>
 <body>
@@ -355,11 +393,14 @@ body > main {
 <div class="home-card tv-feature"><a href="radio.html" class="game tv-feature-link"><span class="icon tv-feature-icon">📺</span><span class="tv-feature-copy"><strong data-text-key="index.html:10">تلفزيون محمد وحبيبة</strong><span class="tv-feature-live"><i></i> البث المباشر</span></span><span class="tv-feature-play" aria-hidden="true">▶</span></a></div>
 <div class="home-card nidaa-radio-card">
   <div class="game">
-    <img class="icon nidaa-radio-logo" src="https://www.nidaa.fm/nidaa_logo.png" alt="" width="64" height="64">
+    <img class="icon nidaa-radio-logo" src="https://www.nidaa.fm/nidaa_logo.png" alt="" width="46" height="46">
     <strong id="nidaa-radio-title" data-text-key="index.html:11">إذاعة نداء المعرفة</strong>
-    <audio class="nidaa-radio-player" controls preload="none" dir="ltr" aria-labelledby="nidaa-radio-title"
-      src="https://nidaa.fm:8443/stream.mp3"></audio>
+    <button class="nidaa-radio-toggle" type="button" aria-labelledby="nidaa-radio-title" aria-pressed="false">
+      <span aria-hidden="true">▶</span>
+    </button>
+    <audio class="nidaa-radio-player" hidden preload="none" src="https://nidaa.fm:8443/stream.mp3"></audio>
   </div>
+  <p class="nidaa-radio-error" data-text-key="index.html:nidaa-error" role="status" hidden>تعذّر تشغيل البث. حاول مرة أخرى.</p>
 </div>
 <div class="games">
 <div class="home-card">
@@ -689,5 +730,40 @@ Object.assign(window, {goHome, move, retry});
 })();
 </script>
 <script type="module" src="auth/navigation.js?v=20261126a"></script>
+<script>
+{
+  const card = document.querySelector('.nidaa-radio-card');
+  const player = card.querySelector('audio');
+  const toggle = card.querySelector('button');
+  const indicator = toggle.querySelector('span');
+  const error = card.querySelector('.nidaa-radio-error');
+
+  function updatePlaybackState() {
+    toggle.setAttribute('aria-pressed', String(!player.paused));
+    indicator.textContent = player.paused ? '▶' : '■';
+  }
+
+  player.addEventListener('play', updatePlaybackState);
+  player.addEventListener('pause', updatePlaybackState);
+  player.addEventListener('ended', updatePlaybackState);
+
+  toggle.addEventListener('click', async () => {
+    error.hidden = true;
+    if (!player.paused) {
+      player.pause();
+      player.load();
+      return;
+    }
+
+    if (player.error) player.load();
+    try {
+      await player.play();
+    } catch (failure) {
+      if (failure.name !== 'AbortError') error.hidden = false;
+      updatePlaybackState();
+    }
+  });
+}
+</script>
 </body>
 </html>
