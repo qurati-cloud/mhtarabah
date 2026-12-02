@@ -350,7 +350,6 @@ body > main {
   text-align: start !important;
   transform: none;
 }
-#home .quran-live-card > .game > img { width: 46px !important; height: 46px !important; }
 #home .media-radio-logo { width: 46px; height: 46px; object-fit: contain; }
 #home .media-radio-toggle {
   position: absolute;
@@ -366,7 +365,7 @@ body > main {
   background: transparent;
   cursor: pointer;
 }
-#home .media-radio-toggle span, #home .media-play-icon {
+#home .media-radio-toggle span {
   display: grid;
   width: 40px;
   height: 40px;
@@ -376,7 +375,7 @@ body > main {
   background: #a7450e;
 }
 #home .media-radio-card .home-card-edit { z-index: 1; }
-#home .media-radio-card:not(.quran-live-card) > .game::after { content: ""; width: 40px; }
+#home .media-radio-card > .game::after { content: ""; width: 40px; }
 #home .media-radio-error { margin: 5px 0 0; text-align: center; }
 </style>
 <style>
@@ -397,6 +396,7 @@ body > main {
 }
 #mh-media .media-options { padding-block-start: 12px; }
 </style>
+<style>#home .quran-menu-summary { font-size: .82em; line-height: 1.45; }</style>
 </head>
 <body>
 
@@ -448,13 +448,6 @@ body > main {
     <audio class="media-radio-player" hidden preload="none" src="https://stream.nmradio.dk/stream"></audio>
   </div>
   <p class="media-radio-error" data-text-key="index.html:nmradio-error" role="status" hidden>تعذّر تشغيل البث. حاول مرة أخرى.</p>
-</div>
-<div class="home-card media-radio-card quran-live-card">
-  <a href="quran-live.html" class="game">
-    <img class="icon media-radio-logo" src="quran-icon.png?v=50" alt="" width="46" height="46">
-    <strong data-text-key="index.html:quran-live">ورتل القرءان ترتيلا</strong>
-    <span class="media-play-icon" aria-hidden="true">▶</span>
-  </a>
 </div>
   </div>
 </details>
@@ -509,16 +502,10 @@ body > main {
 </a>
 </div>
 <div class="home-card">
-<a href="quran-listen.html" class="game">
+<a href="quran-menu.html" class="game quran-main">
 <span class="icon"><img src="quran-icon.png?v=50" alt="" class="quran-picture"></span>
-<strong data-text-key="index.html:quran-listen">استمع إلى القرءان</strong>
-</a>
-</div>
-<div class="home-card">
-<a href="quran.html" class="game quran-main">
-<span class="icon"><img src="quran-icon.png?v=50" alt="" class="quran-picture"></span>
-<strong data-text-key="index.html:8">قرءان</strong>
-
+<strong data-text-key="index.html:quran-menu">القرآن الكريم</strong>
+<span class="quran-menu-summary" data-text-key="index.html:quran-menu-summary">بث ٢٤/٢٤ - انتقاء السور - القراءة</span>
 </a>
 </div>
 <div class="home-card">
@@ -806,7 +793,7 @@ Object.assign(window, {goHome, move, retry});
     panel.replaceChildren();
   }
 
-  const radios = [...hub.querySelectorAll('.media-radio-card:not(.quran-live-card)')].map(station => {
+  const radios = [...hub.querySelectorAll('.media-radio-card')].map(station => {
     const player = station.querySelector('audio');
     const toggle = station.querySelector('button');
     const indicator = toggle.querySelector('span');
