@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>القرءان الكريم ٢٤ ساعة</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff8ec; color: #493727; font: 17px Tahoma, Arial, sans-serif; }
+main { width: min(94%, 720px); margin: 20px auto; text-align: center; }
+button { font: inherit; color: inherit; background: #ffe4ae; border: 1px solid #d8a04b; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+#sheet { background: white; border: 2px solid #e8aa50; border-radius: 16px; padding: 16px; }
+#verses { font: clamp(23px, 5vw, 34px)/2.05 "Noto Naskh Arabic", "Traditional Arabic", serif; }
+#verses p { display: inline; }
+#verses mark { color: inherit; background: transparent; border-radius: 4px; }
+#verses .current { color: #442600; background: #ffdc82; }
+#page-number { margin: 12px 0 0; }
+#status { min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-text-key="quran-live.html:title">القرءان الكريم ٢٤ ساعة</h1>
+  <p data-text-key="quran-live.html:reader">محمد صديق المنشاوي · التلاوة المرتّلة</p>
+  <button id="toggle" type="button" aria-pressed="false" aria-labelledby="start-label">
+    <span id="start-label" data-text-key="quran-live.html:play">تشغيل البث</span>
+    <span id="stop-label" data-text-key="quran-live.html:stop" hidden>إيقاف البث</span>
+  </button>
+  <button id="enable-audio" type="button" hidden data-text-key="quran-live.html:enable">تشغيل الصوت</button>
+  <p id="status" role="status">
+    <span id="loading" data-text-key="quran-live.html:loading" hidden>جارٍ تجهيز البث المتزامن…</span>
+    <span id="error" data-text-key="quran-live.html:error" hidden>تعذّر تحميل البث. حاول مرة أخرى.</span>
+  </p>
+  <section id="sheet" hidden>
+    <div id="verses"></div>
+    <p id="page-number"></p>
+  </section>
+  <audio id="audio" hidden preload="none"></audio>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const audio = byId('audio');
+const api = 'https://api.quran.com/api/v4';
+const epoch = Date.UTC(2026, 0, 1);
+const storageKey = 'mh-minshawi-live-timings-v1';
+const numbers = Array.from({ length: 114 }, (_, i) => i + 1);
+let schedule;
+let index;
+let preparation;
+let chapter = 0;
+let track;
+let displayedPage = 0;
+let requestedPage = 0;
+let pageToken = 0;
+let playbackToken = 0;
+let active = false;
+let highlighted;
+let wordNodes = new Map();
+let timer;
+
+async function json(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+
+const trackCache = new Map();
+async function loadTrack(number) {
+  if (!trackCache.has(number)) {
+    const request = json(api + '/chapter_recitations/9/' + number + '?segments=true')
+      .then(({ audio_file: file }) => {
+        const verses = file.timestamps;
+        const duration = verses.at(-1)?.timestamp_to;
+        if (file.chapter_id !== number || !file.audio_url.startsWith('https://') ||
+          !Number.isFinite(duration) || duration <= 0 || !verses.every(v => v.segments?.length)) {
+          throw new Error('Incomplete timestamp data, chapter ' + number);
+        }
+        return { url: file.audio_url, verses, duration };
+      }).catch(error => { trackCache.delete(number); throw error; });
+    trackCache.set(number, request);
+  }
+  return trackCache.get(number);
+}
+
+async function durations() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+  if (Array.isArray(saved) && saved.length === 114 && saved.every(n => Number.isFinite(n) && n > 0)) return saved;
+  const result = [];
+  for (let offset = 0; offset < numbers.length; offset += 6) {
+    const batch = await Promise.all(numbers.slice(offset, offset + 6).map(loadTrack));
+    result.push(...batch.map(item => item.duration));
+  }
+  try { localStorage.setItem(storageKey, JSON.stringify(result)); } catch {}
+  return result;
+}
+
+async function prepare() {
+  if (!preparation) {
+    preparation = Promise.all([durations(), json('https://api.alquran.cloud/v1/quran/quran-uthmani')])
+      .then(([lengths, response]) => {
+        let start = 0;
+        schedule = lengths.map((duration, i) => {
+          const slot = { number: i + 1, start, end: start + duration };
+          start = slot.end;
+          return slot;
+        });
+        index = new Map(response.data.surahs.flatMap(surah => surah.ayahs.map(verse =>
+          [surah.number + ':' + verse.numberInSurah, verse.page])));
+      }).catch(error => { preparation = undefined; throw error; });
+  }
+  return preparation;
+}
+
+function position(now = Date.now()) {
+  const length = schedule.at(-1).end;
+  const offset = ((now - epoch) % length + length) % length;
+  const slot = schedule.find(item => offset < item.end);
+  return { number: slot.number, seconds: (offset - slot.start) / 1000 };
+}
+
+async function showPage(page) {
+  if (page === displayedPage || page === requestedPage) return;
+  requestedPage = page;
+  const token = ++pageToken;
+  try {
+    const { verses } = await json(api + '/verses/by_page/' + page + '?words=true&word_fields=text_uthmani&per_page=50');
+    if (token !== pageToken) return;
+    const nodes = new Map();
+    const fragment = document.createDocumentFragment();
+    for (const verse of verses) {
+      const line = document.createElement('p');
+      for (const word of verse.words) {
+        const element = document.createElement(word.char_type_name === 'word' ? 'mark' : 'span');
+        if (word.char_type_name === 'word') {
+          element.textContent = word.text_uthmani || word.text;
+          if (['الله', 'لله', 'بالله', 'والله', 'فالله', 'تالله', 'فلله', 'ولله'].includes(
+            element.textContent.replace(/\p{M}/gu, '').replace(/ٱ/g, 'ا'))) {
+            element.textContent = element.textContent.replace(/\p{M}/gu, '').replace(/ٱ/g, 'ا');
+          }
+          nodes.set(verse.verse_key + ':' + word.position, element);
+        } else {
+          element.textContent = '﴿' + verse.verse_key.split(':')[1].replace(/[0-9]/g, n => '٠١٢٣٤٥٦٧٨٩'[n]) + '﴾';
+        }
+        line.append(element, ' ');
+      }
+      fragment.append(line, ' ');
+    }
+    if (!nodes.size) throw new Error('Empty page');
+    displayedPage = page;
+    wordNodes = nodes;
+    byId('verses').replaceChildren(fragment);
+    byId('page-number').textContent = String(page).replace(/[0-9]/g, n => '٠١٢٣٤٥٦٧٨٩'[n]);
+    byId('sheet').hidden = false;
+    highlight();
+  } catch (error) {
+    if (token === pageToken && active) fail(error);
+  } finally {
+    if (token === pageToken) requestedPage = 0;
+  }
+}
+
+function highlight() {
+  if (!active || !track) return;
+  const time = audio.currentTime * 1000;
+  const verse = track.verses.find(item => time >= item.timestamp_from && time < item.timestamp_to);
+  if (!verse) return;
+  const page = index.get(verse.verse_key);
+  if (page) void showPage(page);
+  const segment = verse.segments.find(([, start, end]) => time >= start && time < end);
+  const node = segment && page === displayedPage ? wordNodes.get(verse.verse_key + ':' + segment[0]) : undefined;
+  if (node === highlighted) return;
+  highlighted?.classList.remove('current');
+  node?.classList.add('current');
+  highlighted = node;
+}
+
+function stop() {
+  active = false;
+  ++playbackToken;
+  ++pageToken;
+  requestedPage = 0;
+  clearInterval(timer);
+  audio.pause();
+  chapter = 0;
+  track = undefined;
+  highlighted?.classList.remove('current');
+  highlighted = undefined;
+  byId('toggle').setAttribute('aria-pressed', 'false');
+  byId('start-label').hidden = false;
+  byId('toggle').setAttribute('aria-labelledby', 'start-label');
+  byId('enable-audio').hidden = true;
+  byId('stop-label').hidden = true;
+  byId('loading').hidden = true;
+}
+
+function fail(error) {
+  console.error('Quran live playback', error);
+  stop();
+  byId('error').hidden = false;
+}
+
+async function synchronize() {
+  if (!active || !schedule) return;
+  const target = position();
+  if (chapter === target.number) {
+    if (track && audio.readyState && !audio.paused && Math.abs(audio.currentTime - target.seconds) > 2.5) {
+      audio.currentTime = Math.min(target.seconds, audio.duration);
+    }
+    return;
+  }
+  chapter = target.number;
+  audio.pause();
+  const token = ++playbackToken;
+  try {
+    const nextTrack = await loadTrack(chapter);
+    if (!active || token !== playbackToken) return;
+    track = nextTrack;
+    audio.src = track.url;
+    await audio.play();
+    if (!active || token !== playbackToken) return;
+    byId('loading').hidden = true;
+    highlight();
+  } catch (error) {
+    if (!active || token !== playbackToken) return;
+    if (error.name === 'NotAllowedError') {
+      byId('enable-audio').hidden = false;
+      byId('loading').hidden = true;
+      return;
+    }
+    fail(error);
+  }
+}
+
+byId('enable-audio').addEventListener('click', async () => {
+  if (!active || !track) return;
+  const target = position();
+  if (target.number === chapter && audio.readyState) audio.currentTime = Math.min(target.seconds, audio.duration);
+  try {
+    await audio.play();
+    byId('enable-audio').hidden = true;
+  } catch (error) {
+    if (active && error.name !== 'AbortError') fail(error);
+  }
+});
+
+audio.addEventListener('loadedmetadata', () => {
+  if (!active || !track) return;
+  const target = position();
+  if (target.number === chapter) audio.currentTime = Math.min(target.seconds, audio.duration);
+});
+audio.addEventListener('timeupdate', highlight);
+audio.addEventListener('ended', () => { void synchronize(); });
+audio.addEventListener('error', () => { if (active) fail(audio.error); });
+
+byId('toggle').addEventListener('click', async () => {
+  if (active) { stop(); return; }
+  active = true;
+  const token = ++playbackToken;
+  byId('error').hidden = true;
+  byId('loading').hidden = false;
+  byId('toggle').setAttribute('aria-pressed', 'true');
+  byId('start-label').hidden = true;
+  byId('stop-label').hidden = false;
+  byId('toggle').setAttribute('aria-labelledby', 'stop-label');
+  try {
+    await prepare();
+    if (!active || token !== playbackToken) return;
+    timer = setInterval(synchronize, 1000);
+    await synchronize();
+  } catch (error) {
+    if (active && token === playbackToken) fail(error);
+  }
+});
+window.addEventListener('pagehide', stop);
+</script>
+<script type="module" src="auth/navigation.js?v=20261202tv"></script>
+</body>
+</html>
