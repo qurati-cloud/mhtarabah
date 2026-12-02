@@ -350,6 +350,7 @@ body > main {
   text-align: start !important;
   transform: none;
 }
+#home .quran-live-card > .game > img { width: 46px !important; height: 46px !important; }
 #home .media-radio-logo { width: 46px; height: 46px; object-fit: contain; }
 #home .media-radio-toggle {
   position: absolute;
@@ -365,7 +366,7 @@ body > main {
   background: transparent;
   cursor: pointer;
 }
-#home .media-radio-toggle span {
+#home .media-radio-toggle span, #home .media-play-icon {
   display: grid;
   width: 40px;
   height: 40px;
@@ -375,7 +376,7 @@ body > main {
   background: #a7450e;
 }
 #home .media-radio-card .home-card-edit { z-index: 1; }
-#home .media-radio-card > .game::after { content: ""; width: 40px; }
+#home .media-radio-card:not(.quran-live-card) > .game::after { content: ""; width: 40px; }
 #home .media-radio-error { margin: 5px 0 0; text-align: center; }
 </style>
 <style>
@@ -448,10 +449,11 @@ body > main {
   </div>
   <p class="media-radio-error" data-text-key="index.html:nmradio-error" role="status" hidden>تعذّر تشغيل البث. حاول مرة أخرى.</p>
 </div>
-<div class="home-card">
+<div class="home-card media-radio-card quran-live-card">
   <a href="quran-live.html" class="game">
-    <span class="icon"><img src="quran-icon.png?v=50" alt="" class="quran-picture"></span>
-    <strong data-text-key="index.html:quran-live">القرءان الكريم ٢٤ ساعة</strong>
+    <img class="icon media-radio-logo" src="quran-icon.png?v=50" alt="" width="46" height="46">
+    <strong data-text-key="index.html:quran-live">ورتل القرءان ترتيلا</strong>
+    <span class="media-play-icon" aria-hidden="true">▶</span>
   </a>
 </div>
   </div>
@@ -804,7 +806,7 @@ Object.assign(window, {goHome, move, retry});
     panel.replaceChildren();
   }
 
-  const radios = [...hub.querySelectorAll('.media-radio-card')].map(station => {
+  const radios = [...hub.querySelectorAll('.media-radio-card:not(.quran-live-card)')].map(station => {
     const player = station.querySelector('audio');
     const toggle = station.querySelector('button');
     const indicator = toggle.querySelector('span');
