@@ -396,6 +396,15 @@ body > main {
 }
 #mh-media .media-options { padding-block-start: 12px; }
 </style>
+<style>
+#mh-fatiha { max-width: 620px; margin: 0 auto 16px; padding: 14px; border: 2px solid #f4a144; border-radius: 19px; background: white; }
+#mh-fatiha summary { cursor: pointer; font-weight: bold; }
+#mh-fatiha-text { font-size: clamp(19px, 4vw, 27px); line-height: 2.1; text-align: center; }
+#mh-fatiha-text p { display: inline; }
+#mh-fatiha-text span { border-radius: 5px; }
+#mh-fatiha-text .recited-word { background: #ffd774; color: #442600; }
+#mh-fatiha-toggle { margin-block-start: 12px; }
+</style>
 </head>
 <body>
 
@@ -448,6 +457,25 @@ body > main {
   </div>
   <p class="media-radio-error" data-text-key="index.html:nmradio-error" role="status" hidden>تعذّر تشغيل البث. حاول مرة أخرى.</p>
 </div>
+<details id="mh-fatiha">
+  <summary><span data-text-key="index.html:fatiha-title">سورة الفاتحة بصوت المنشاوي</span></summary>
+  <div id="mh-fatiha-text" lang="ar" dir="rtl">
+<p><span data-start="20" data-end="830">بِسْمِ</span> <span data-start="830" data-end="1490">ٱللَّهِ</span> <span data-start="1490" data-end="2610">ٱلرَّحْمَـٰنِ</span> <span data-start="2610" data-end="3945">ٱلرَّحِيمِ</span> <span class="fatiha-marker" aria-hidden="true">﴿١﴾</span></p>
+<p><span data-start="5040" data-end="6550">ٱلْحَمْدُ</span> <span data-start="6550" data-end="7510">لِلَّهِ</span> <span data-start="7510" data-end="8120">رَبِّ</span> <span data-start="8120" data-end="9695">ٱلْعَـٰلَمِينَ</span> <span class="fatiha-marker" aria-hidden="true">﴿٢﴾</span></p>
+<p><span data-start="10840" data-end="12520">ٱلرَّحْمَـٰنِ</span> <span data-start="12520" data-end="13925">ٱلرَّحِيمِ</span> <span class="fatiha-marker" aria-hidden="true">﴿٣﴾</span></p>
+<p><span data-start="15280" data-end="16580">مَـٰلِكِ</span> <span data-start="16580" data-end="17150">يَوْمِ</span> <span data-start="17150" data-end="18395">ٱلدِّينِ</span> <span class="fatiha-marker" aria-hidden="true">﴿٤﴾</span></p>
+<p><span data-start="19510" data-end="21000">إِيَّاكَ</span> <span data-start="21000" data-end="21690">نَعْبُدُ</span> <span data-start="21690" data-end="23100">وَإِيَّاكَ</span> <span data-start="23100" data-end="24965">نَسْتَعِينُ</span> <span class="fatiha-marker" aria-hidden="true">﴿٥﴾</span></p>
+<p><span data-start="25570" data-end="26770">ٱهْدِنَا</span> <span data-start="26770" data-end="27870">ٱلصِّرَٰطَ</span> <span data-start="27870" data-end="29525">ٱلْمُسْتَقِيمَ</span> <span class="fatiha-marker" aria-hidden="true">﴿٦﴾</span></p>
+<p><span data-start="30770" data-end="32000">صِرَٰطَ</span> <span data-start="32000" data-end="33090">ٱلَّذِينَ</span> <span data-start="33090" data-end="34130">أَنْعَمْتَ</span> <span data-start="34130" data-end="35160">عَلَيْهِمْ</span> <span data-start="35160" data-end="35800">غَيْرِ</span> <span data-start="35800" data-end="37140">ٱلْمَغْضُوبِ</span> <span data-start="37140" data-end="38160">عَلَيْهِمْ</span> <span data-start="38160" data-end="38560">وَلَا</span> <span data-start="38560" data-end="43485">ٱلضَّآلِّينَ</span> <span class="fatiha-marker" aria-hidden="true">﴿٧﴾</span></p>
+  </div>
+  <button type="button" id="mh-fatiha-toggle" aria-pressed="false" aria-labelledby="mh-fatiha-label">
+    <span aria-hidden="true">▶</span>
+    <span id="mh-fatiha-label" data-text-key="index.html:fatiha-play">تشغيل التلاوة</span>
+  </button>
+  <audio hidden preload="none" src="https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/1.mp3"></audio>
+  <p id="mh-fatiha-error" role="status" hidden data-text-key="index.html:fatiha-error">تعذّر تشغيل التلاوة. حاول مرة أخرى.</p>
+  <p><a href="https://quranicaudio.com/" data-text-key="index.html:fatiha-source">مصدر التلاوة: QuranicAudio</a></p>
+</details>
   </div>
 </details>
 <div class="games">
@@ -785,6 +813,60 @@ Object.assign(window, {goHome, move, retry});
   const trigger = card.querySelector('.tv-feature-link');
   const panel = document.querySelector('#mh-tv-inline');
   let observer;
+  const fatiha = document.querySelector('#mh-fatiha');
+  const recitation = fatiha.querySelector('audio');
+  const recitationToggle = document.querySelector('#mh-fatiha-toggle');
+  const recitationIcon = recitationToggle.querySelector('[aria-hidden]');
+  const recitationError = document.querySelector('#mh-fatiha-error');
+  const words = [...fatiha.querySelectorAll('[data-start]')];
+  let highlightedWord;
+
+  function updateRecitation() {
+    const time = recitation.currentTime * 1000;
+    const word = recitation.ended ? undefined : words.find(item =>
+      time >= Number(item.dataset.start) && time < Number(item.dataset.end));
+    if (word !== highlightedWord) {
+      highlightedWord?.classList.remove('recited-word');
+      word?.classList.add('recited-word');
+      highlightedWord = word;
+    }
+    recitationToggle.setAttribute('aria-pressed', String(!recitation.paused));
+    recitationIcon.textContent = recitation.paused ? '▶' : 'Ⅱ';
+  }
+
+  for (const event of ['play', 'pause', 'timeupdate', 'ended']) {
+    recitation.addEventListener(event, updateRecitation);
+  }
+  recitation.addEventListener('error', () => {
+    recitationError.hidden = false;
+    stopRecitation();
+  });
+
+  function stopRecitation() {
+    recitation.pause();
+    updateRecitation();
+  }
+
+  recitationToggle.addEventListener('click', async () => {
+    recitationError.hidden = true;
+    if (!recitation.paused) {
+      stopRecitation();
+      return;
+    }
+    closeTelevision();
+    radios.forEach(stop => stop());
+    if (recitation.error) recitation.load();
+    try {
+      await recitation.play();
+    } catch (error) {
+      if (error.name !== 'AbortError') recitationError.hidden = false;
+      updateRecitation();
+    }
+  });
+
+  fatiha.addEventListener('toggle', () => {
+    if (!fatiha.open) stopRecitation();
+  });
 
   function closeTelevision() {
     panel.hidden = true;
@@ -827,6 +909,7 @@ Object.assign(window, {goHome, move, retry});
         return;
       }
       closeTelevision();
+      stopRecitation();
       radios.filter(other => other !== stop).forEach(stopOther => stopOther());
       if (player.error) player.load();
       try {
@@ -842,6 +925,7 @@ Object.assign(window, {goHome, move, retry});
 
   hub.addEventListener('toggle', () => {
     if (hub.open) return;
+    stopRecitation();
     closeTelevision();
     radios.forEach(stop => stop());
   });
@@ -855,6 +939,7 @@ Object.assign(window, {goHome, move, retry});
       return;
     }
     radios.forEach(stop => stop());
+    stopRecitation();
     panel.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
     const frame = document.createElement('iframe');
