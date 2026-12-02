@@ -335,11 +335,11 @@ body > main {
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="arcade/quiz.css">
 <style>#home .games > .home-card:last-child:nth-child(odd){grid-column:1 / -1}</style><style>
-#home .nidaa-radio-card {
+#home .media-radio-card {
   width: min(100%, 420px);
   margin: 0 auto 16px;
 }
-#home .nidaa-radio-card > .game {
+#home .media-radio-card > .game {
   position: relative;
   display: grid !important;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -350,8 +350,8 @@ body > main {
   text-align: start !important;
   transform: none;
 }
-#home .nidaa-radio-logo { width: 46px; height: 46px; object-fit: contain; }
-#home .nidaa-radio-toggle {
+#home .media-radio-logo { width: 46px; height: 46px; object-fit: contain; }
+#home .media-radio-toggle {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -365,7 +365,7 @@ body > main {
   background: transparent;
   cursor: pointer;
 }
-#home .nidaa-radio-toggle span {
+#home .media-radio-toggle span {
   display: grid;
   width: 40px;
   height: 40px;
@@ -374,14 +374,27 @@ body > main {
   color: white;
   background: #a7450e;
 }
-#home .nidaa-radio-card .home-card-edit { z-index: 1; }
-#home .nidaa-radio-card > .game::after { content: ""; width: 40px; }
-#home .nidaa-radio-error { margin: 5px 0 0; text-align: center; }
+#home .media-radio-card .home-card-edit { z-index: 1; }
+#home .media-radio-card > .game::after { content: ""; width: 40px; }
+#home .media-radio-error { margin: 5px 0 0; text-align: center; }
 </style>
 <style>
 #mh-tv-admin { margin-block-start: 8px; padding: 8px 14px; border-radius: 10px; background: #ffdfa9; }
 #mh-tv-admin:not([hidden]) { display: inline-block; }
 #mh-tv-inline iframe { display: block; width: 100%; height: 360px; border: 0; }
+</style>
+<style>
+#mh-media { margin-block-end: 16px; }
+#mh-media > summary {
+  cursor: pointer;
+  padding: 14px 16px;
+  border: 2px solid #f4a144;
+  border-bottom-width: 5px;
+  border-radius: 19px;
+  background: #fff5e3;
+  font-weight: bold;
+}
+#mh-media .media-options { padding-block-start: 12px; }
 </style>
 </head>
 <body>
@@ -395,21 +408,37 @@ body > main {
 <section id="home" class="panel">
 
 
+<details id="mh-media" class="media-hub">
+  <summary><span data-text-key="index.html:media-hub">إذاعة وتلفزيون</span></summary>
+  <div class="media-options">
 <div class="home-card tv-feature"><a href="radio.html" class="game tv-feature-link"><span class="icon tv-feature-icon">📺</span><span class="tv-feature-copy"><strong data-text-key="index.html:10">تلفزيون محمد وحبيبة</strong><span class="tv-feature-live"><i></i> البث المباشر</span></span><span class="tv-feature-play" aria-hidden="true">▶</span></a>
   <a id="mh-tv-admin" href="radio.html#mhEditor" data-text-key="index.html:tv-manage" hidden>إدارة التلفزيون</a>
   <div id="mh-tv-inline" hidden></div>
 </div>
-<div class="home-card nidaa-radio-card">
+<div class="home-card media-radio-card">
   <div class="game">
-    <img class="icon nidaa-radio-logo" src="https://www.nidaa.fm/nidaa_logo.png" alt="" width="46" height="46">
+    <img class="icon media-radio-logo" src="https://www.nidaa.fm/nidaa_logo.png" alt="" width="46" height="46">
     <strong id="nidaa-radio-title" data-text-key="index.html:11">إذاعة نداء المعرفة</strong>
-    <button class="nidaa-radio-toggle" type="button" aria-labelledby="nidaa-radio-title" aria-pressed="false">
+    <button class="media-radio-toggle" type="button" aria-labelledby="nidaa-radio-title" aria-pressed="false">
       <span aria-hidden="true">▶</span>
     </button>
-    <audio class="nidaa-radio-player" hidden preload="none" src="https://nidaa.fm:8443/stream.mp3"></audio>
+    <audio class="media-radio-player" hidden preload="none" src="https://nidaa.fm:8443/stream.mp3"></audio>
   </div>
-  <p class="nidaa-radio-error" data-text-key="index.html:nidaa-error" role="status" hidden>تعذّر تشغيل البث. حاول مرة أخرى.</p>
+  <p class="media-radio-error" data-text-key="index.html:nidaa-error" role="status" hidden>تعذّر تشغيل البث. حاول مرة أخرى.</p>
 </div>
+<div class="home-card media-radio-card">
+  <div class="game">
+    <img class="icon media-radio-logo" src="https://2mfm.org.au/wp-content/uploads/2025/09/cropped-2MFM-logo-1-1-300x300.png" alt="" width="46" height="46">
+    <strong id="2mfm-radio-title" data-text-key="index.html:2mfm-title">إذاعة 2MFM</strong>
+    <button class="media-radio-toggle" type="button" aria-labelledby="2mfm-radio-title" aria-pressed="false">
+      <span aria-hidden="true">▶</span>
+    </button>
+    <audio class="media-radio-player" hidden preload="none" src="https://live.2mfm.org.au/"></audio>
+  </div>
+  <p class="media-radio-error" data-text-key="index.html:2mfm-error" role="status" hidden>تعذّر تشغيل البث. حاول مرة أخرى.</p>
+</div>
+  </div>
+</details>
 <div class="games">
 <div class="home-card">
 <a href="games.html" class="game games-main">
@@ -740,58 +769,83 @@ Object.assign(window, {goHome, move, retry});
 <script type="module" src="auth/navigation.js?v=20261202tv"></script>
 <script>
 {
-  const card = document.querySelector('.nidaa-radio-card');
-  const player = card.querySelector('audio');
-  const toggle = card.querySelector('button');
-  const indicator = toggle.querySelector('span');
-  const error = card.querySelector('.nidaa-radio-error');
-
-  function updatePlaybackState() {
-    toggle.setAttribute('aria-pressed', String(!player.paused));
-    indicator.textContent = player.paused ? '▶' : '■';
-  }
-
-  player.addEventListener('play', updatePlaybackState);
-  player.addEventListener('pause', updatePlaybackState);
-  player.addEventListener('ended', updatePlaybackState);
-
-  toggle.addEventListener('click', async () => {
-    error.hidden = true;
-    if (!player.paused) {
-      player.pause();
-      player.load();
-      updatePlaybackState();
-      return;
-    }
-
-    if (player.error) player.load();
-    try {
-      await player.play();
-    } catch (failure) {
-      if (failure.name !== 'AbortError') error.hidden = false;
-      updatePlaybackState();
-    }
-  });
-}
-</script>
-<script>
-{
-  const card = document.querySelector('.tv-feature');
+  const hub = document.querySelector('#mh-media');
+  const card = hub.querySelector('.tv-feature');
   const trigger = card.querySelector('.tv-feature-link');
   const panel = document.querySelector('#mh-tv-inline');
   let observer;
+
+  function closeTelevision() {
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    observer?.disconnect();
+    panel.replaceChildren();
+  }
+
+  const radios = [...hub.querySelectorAll('.media-radio-card')].map(station => {
+    const player = station.querySelector('audio');
+    const toggle = station.querySelector('button');
+    const indicator = toggle.querySelector('span');
+    const error = station.querySelector('.media-radio-error');
+
+    function updatePlaybackState() {
+      toggle.setAttribute('aria-pressed', String(!player.paused));
+      indicator.textContent = player.paused ? '▶' : '■';
+    }
+
+    function stop() {
+      if (!player.paused) {
+        player.pause();
+        player.load();
+      }
+      updatePlaybackState();
+    }
+
+    player.addEventListener('play', updatePlaybackState);
+    player.addEventListener('pause', updatePlaybackState);
+    player.addEventListener('ended', updatePlaybackState);
+    player.addEventListener('error', () => {
+      error.hidden = false;
+      stop();
+    });
+
+    toggle.addEventListener('click', async () => {
+      error.hidden = true;
+      if (!player.paused) {
+        stop();
+        return;
+      }
+      closeTelevision();
+      radios.filter(other => other !== stop).forEach(stopOther => stopOther());
+      if (player.error) player.load();
+      try {
+        await player.play();
+      } catch (failure) {
+        if (failure.name !== 'AbortError') error.hidden = false;
+        updatePlaybackState();
+      }
+    });
+
+    return stop;
+  });
+
+  hub.addEventListener('toggle', () => {
+    if (hub.open) return;
+    closeTelevision();
+    radios.forEach(stop => stop());
+  });
   trigger.setAttribute('aria-controls', panel.id);
   trigger.setAttribute('aria-expanded', 'false');
   trigger.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    panel.hidden = !panel.hidden;
-    trigger.setAttribute('aria-expanded', String(!panel.hidden));
-    if (panel.hidden) {
-      observer?.disconnect();
-      panel.replaceChildren();
+    if (!panel.hidden) {
+      closeTelevision();
       return;
     }
+    radios.forEach(stop => stop());
+    panel.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
     const frame = document.createElement('iframe');
     frame.title = trigger.querySelector('strong').textContent;
     frame.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
