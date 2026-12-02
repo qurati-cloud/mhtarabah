@@ -397,6 +397,13 @@ body > main {
 #mh-media .media-options { padding-block-start: 12px; }
 </style>
 <style>#home .quran-menu-summary { font-size: .82em; line-height: 1.45; }</style>
+<style>
+#home .quran-feature { grid-column: 1 / -1; }
+#home .quran-feature .quran-picture {
+  width: clamp(100px, 28vw, 144px) !important;
+  height: clamp(100px, 28vw, 144px) !important;
+}
+</style>
 </head>
 <body>
 
@@ -452,6 +459,13 @@ body > main {
   </div>
 </details>
 <div class="games">
+<div class="home-card quran-feature">
+<a href="quran-menu.html" class="game quran-main">
+<span class="icon"><img src="quran-icon.png?v=50" alt="" class="quran-picture"></span>
+<strong data-text-key="index.html:quran-menu">القرآن الكريم</strong>
+<span class="quran-menu-summary" data-text-key="index.html:quran-menu-summary">بث ٢٤/٢٤ - انتقاء السور - القراءة</span>
+</a>
+</div>
 <div class="home-card">
 <a href="games.html" class="game games-main">
 <span class="icon">🎮</span>
@@ -501,13 +515,7 @@ body > main {
 
 </a>
 </div>
-<div class="home-card">
-<a href="quran-menu.html" class="game quran-main">
-<span class="icon"><img src="quran-icon.png?v=50" alt="" class="quran-picture"></span>
-<strong data-text-key="index.html:quran-menu">القرآن الكريم</strong>
-<span class="quran-menu-summary" data-text-key="index.html:quran-menu-summary">بث ٢٤/٢٤ - انتقاء السور - القراءة</span>
-</a>
-</div>
+
 <div class="home-card">
 <a href="library.html" class="game"><span class="icon">📚</span><strong data-text-key="index.html:9">المكتبة</strong></a>
 </div>
