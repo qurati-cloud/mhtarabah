@@ -16,23 +16,61 @@ button { font: inherit; color: inherit; background: #ffe4ae; border: 1px solid #
 #verses .current { color: #442600; background: #ffdc82; }
 #page-number { margin: 12px 0 0; }
 #status { min-height: 1.5em; }
+#status:has(> span[hidden]:first-child + span[hidden]) { display: none; }
+#surah-label { margin: 0; font: bold 15px/1.35 Tahoma, Arial, sans-serif; overflow-wrap: anywhere; }
+#reader-home { display: none; }
+body.live-page { overflow: hidden; }
+body.live-page main {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  background: #fff8ec;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.live-page main > h1, .live-page main > p[data-text-key] { display: none; }
+.live-page #reader-home { display: inline-block; margin-inline-start: 12px; }
+.live-page #controls button { padding: 5px 12px; }
+.live-page #status { margin: 0; }
+.live-page #sheet {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  padding: 7px 8px;
+}
+#verse-window { min-height: 0; min-width: 0; }
+.live-page #verses { line-height: 1.65; }
+.live-page #page-number { margin: 0; font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
   <h1 data-text-key="quran-live.html:title">القرءان الكريم ٢٤ ساعة</h1>
   <p data-text-key="quran-live.html:reader">محمد صديق المنشاوي · التلاوة المرتّلة</p>
+  <div id="controls">
   <button id="toggle" type="button" aria-pressed="false" aria-labelledby="start-label">
     <span id="start-label" data-text-key="quran-live.html:play">تشغيل البث</span>
     <span id="stop-label" data-text-key="quran-live.html:stop" hidden>إيقاف البث</span>
   </button>
   <button id="enable-audio" type="button" hidden data-text-key="quran-live.html:enable">تشغيل الصوت</button>
+  <a id="reader-home" href="index.html" data-text-key="quran-live.html:home">الصفحة الرئيسية</a>
+  </div>
   <p id="status" role="status">
     <span id="loading" data-text-key="quran-live.html:loading" hidden>جارٍ تجهيز البث المتزامن…</span>
     <span id="error" data-text-key="quran-live.html:error" hidden>تعذّر تحميل البث. حاول مرة أخرى.</span>
   </p>
   <section id="sheet" hidden>
-    <div id="verses"></div>
+    <h2 id="surah-label"></h2>
+    <div id="verse-window"><div id="verses"></div></div>
     <p id="page-number"></p>
   </section>
   <audio id="audio" hidden preload="none"></audio>
@@ -46,6 +84,7 @@ const storageKey = 'mh-minshawi-live-timings-v1';
 const numbers = Array.from({ length: 114 }, (_, i) => i + 1);
 let schedule;
 let index;
+let surahNames;
 let preparation;
 let chapter = 0;
 let track;
@@ -105,6 +144,7 @@ async function prepare() {
           start = slot.end;
           return slot;
         });
+        surahNames = new Map(response.data.surahs.map(surah => [String(surah.number), surah.name]));
         index = new Map(response.data.surahs.flatMap(surah => surah.ayahs.map(verse =>
           [surah.number + ':' + verse.numberInSurah, verse.page])));
       }).catch(error => { preparation = undefined; throw error; });
@@ -118,6 +158,30 @@ function position(now = Date.now()) {
   const slot = schedule.find(item => offset < item.end);
   return { number: slot.number, seconds: (offset - slot.start) / 1000 };
 }
+
+const verseWindow = byId('verse-window');
+const verseText = byId('verses');
+
+function fitPage() {
+  if (!active || byId('sheet').hidden) return;
+  const height = verseWindow.clientHeight;
+  if (!height) return;
+  let low = 1;
+  let high = 44;
+  while (low < high) {
+    const size = Math.ceil((low + high) / 2);
+    verseText.style.fontSize = size + 'px';
+    if (verseText.scrollHeight <= height && verseText.scrollWidth <= verseWindow.clientWidth) {
+      low = size;
+    } else {
+      high = size - 1;
+    }
+  }
+  verseText.style.fontSize = low + 'px';
+}
+
+new ResizeObserver(fitPage).observe(verseWindow);
+document.fonts?.ready.then(fitPage);
 
 async function showPage(page) {
   if (page === displayedPage || page === requestedPage) return;
@@ -149,9 +213,13 @@ async function showPage(page) {
     if (!nodes.size) throw new Error('Empty page');
     displayedPage = page;
     wordNodes = nodes;
-    byId('verses').replaceChildren(fragment);
+    verseText.replaceChildren(fragment);
+    const chapters = new Set(verses.map(verse => verse.verse_key.split(':')[0]));
+    byId('surah-label').textContent = [...chapters].map(number => surahNames.get(number)).filter(Boolean).join(' — ');
     byId('page-number').textContent = String(page).replace(/[0-9]/g, n => '٠١٢٣٤٥٦٧٨٩'[n]);
     byId('sheet').hidden = false;
+    document.body.classList.add('live-page');
+    fitPage();
     highlight();
   } catch (error) {
     if (token === pageToken && active) fail(error);
@@ -177,6 +245,9 @@ function highlight() {
 
 function stop() {
   active = false;
+  displayedPage = 0;
+  byId('sheet').hidden = true;
+  document.body.classList.remove('live-page');
   ++playbackToken;
   ++pageToken;
   requestedPage = 0;
