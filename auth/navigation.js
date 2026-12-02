@@ -105,6 +105,8 @@ void (async()=>{try {
   authApi.onAuthStateChanged(auth, async user => {
     stopProfiles?.();
     nav.querySelector('#mh-admin-link')?.remove();
+    const tvAdmin = document.getElementById('mh-tv-admin');
+    if (tvAdmin) tvAdmin.hidden = true;
     account.textContent = user ? 'تسجيل الخروج' : 'تسجيل الدخول';
     account.onclick = async () => {
       if (!user) { location.href = login.href; return; }
@@ -157,6 +159,7 @@ void (async()=>{try {
     try {
       const role = user.email === 'quraaty@gmail.com' ? 'admin'
         : (await data.getDoc(data.doc(db, 'roles', user.uid))).data()?.role;
+      if (tvAdmin && auth.currentUser?.uid === user.uid && role === 'admin') tvAdmin.hidden = false;
       if (auth.currentUser?.uid === user.uid && isHome && ['admin', 'editor'].includes(role)) {
         const b = button(role === 'admin' ? 'لوحة المدير' : 'لوحة المحرر',
           () => location.href = new URL('../admin.html', import.meta.url).href);
