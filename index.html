@@ -334,7 +334,13 @@ body > main {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="arcade/quiz.css">
-<style>#home .games > .home-card:last-child:nth-child(odd){grid-column:1 / -1}</style></head>
+<style>#home .games > .home-card:last-child:nth-child(odd){grid-column:1 / -1}</style><style>
+#home .nidaa-radio-card { margin-block-end: 16px; }
+#home .nidaa-radio-card > .game { transform: none; }
+#home .nidaa-radio-logo { object-fit: contain; }
+#home .nidaa-radio-player { display: block; width: min(100%, 320px); }
+</style>
+</head>
 <body>
 
 <header>
@@ -347,6 +353,14 @@ body > main {
 
 
 <div class="home-card tv-feature"><a href="radio.html" class="game tv-feature-link"><span class="icon tv-feature-icon">📺</span><span class="tv-feature-copy"><strong data-text-key="index.html:10">تلفزيون محمد وحبيبة</strong><span class="tv-feature-live"><i></i> البث المباشر</span></span><span class="tv-feature-play" aria-hidden="true">▶</span></a></div>
+<div class="home-card nidaa-radio-card">
+  <div class="game">
+    <img class="icon nidaa-radio-logo" src="https://www.nidaa.fm/nidaa_logo.png" alt="" width="64" height="64">
+    <strong id="nidaa-radio-title" data-text-key="index.html:11">إذاعة نداء المعرفة</strong>
+    <audio class="nidaa-radio-player" controls preload="none" dir="ltr" aria-labelledby="nidaa-radio-title"
+      src="https://nidaa.fm:8443/stream.mp3"></audio>
+  </div>
+</div>
 <div class="games">
 <div class="home-card">
 <a href="games.html" class="game games-main">
