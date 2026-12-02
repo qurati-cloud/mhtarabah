@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>استمع إلى القرءان</title>
 <style>
+*, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: #fff8ec; color: #493727; font: 17px Tahoma, Arial, sans-serif; }
 main { width: min(90%, 540px); margin: 24px auto; }
 section { padding: 20px; border: 2px solid #e8aa50; border-radius: 19px; background: white; }
@@ -19,10 +20,10 @@ body.live-page main {
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  width: 100%;
+  width: auto;
   height: 100dvh;
   margin: 0;
-  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  padding: 6px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   background: #fff8ec;
   display: flex;
   flex-direction: column;
@@ -42,8 +43,8 @@ body.live-page main {
   gap: 4px;
   padding: 7px 8px;
 }
-#verse-window { min-height: 0; min-width: 0; }
-.live-page #verses { line-height: 1.65; }
+#verse-window { min-height: 0; min-width: 0; padding-inline: 4px; }
+.live-page #verses { line-height: 1.65; -webkit-text-size-adjust: none; text-size-adjust: none; }
 .live-page #page-number { margin: 0; font-size: 13px; }
 
 .live-page main > section:first-child { padding: 4px 8px; }
@@ -258,7 +259,7 @@ function fitPage() {
   while (low < high) {
     const size = Math.ceil((low + high) / 2);
     verseText.style.fontSize = size + 'px';
-    if (verseText.scrollHeight <= height && verseText.scrollWidth <= verseWindow.clientWidth) {
+    if (verseText.scrollHeight <= height && verseText.scrollWidth <= verseText.clientWidth) {
       low = size;
     } else {
       high = size - 1;
