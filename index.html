@@ -246,6 +246,7 @@ body > main {
 }
 #home .games {
   display: grid !important;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(2,minmax(0,1fr)) !important;
   gap: 16px !important;
   max-width: none !important;
@@ -334,7 +335,7 @@ body > main {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="arcade/quiz.css">
-<style>#home .games > .home-card:last-child:nth-child(odd){grid-column:1 / -1}</style><style>
+<style>
 #home .media-radio-card {
   width: min(100%, 420px);
   margin: 0 auto 16px;
@@ -399,9 +400,12 @@ body > main {
 <style>#home .quran-menu-summary { font-size: .82em; line-height: 1.45; }</style>
 <style>
 #home .quran-feature { grid-column: 1 / -1; }
-#home .quran-feature .quran-picture {
-  width: clamp(100px, 28vw, 144px) !important;
-  height: clamp(100px, 28vw, 144px) !important;
+#home .quran-feature .game { gap: 5px !important; }
+#home .quran-feature .quran-picture,
+#home .quran-feature .game > img {
+  width: clamp(74px, 23vw, 100px) !important;
+  height: clamp(74px, 23vw, 100px) !important;
+  object-fit: contain;
 }
 </style>
 </head>
