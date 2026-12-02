@@ -12,14 +12,58 @@ select, button { font: inherit; color: inherit; border: 1px solid #d8c6a3; borde
 select { width: 100%; margin: 8px 0 12px; }
 button { cursor: pointer; }
 audio { display: block; width: 100%; margin-block-start: 16px; }
+#surah-label { margin: 0; font: bold 15px/1.35 Tahoma, Arial, sans-serif; overflow-wrap: anywhere; }
+#reader-home { display: none; }
+body.live-page { overflow: hidden; }
+body.live-page main {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  background: #fff8ec;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.live-page main > h1, .live-page main > p[data-text-key] { display: none; }
+.live-page #reader-home { display: inline-block; margin-inline-start: 12px; }
+.live-page #controls button { padding: 5px 12px; }
+.live-page #status { margin: 0; }
+.live-page #sheet {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  padding: 7px 8px;
+}
+#verse-window { min-height: 0; min-width: 0; }
+.live-page #verses { line-height: 1.65; }
+.live-page #page-number { margin: 0; font-size: 13px; }
+
+.live-page main > section:first-child { padding: 4px 8px; }
+.live-page h1, .live-page #picker-label, .live-page #reciter { display: none; }
+.live-page select { width: auto; max-width: 55%; margin: 0; padding: 4px; }
+.live-page #play { padding: 4px 8px; }
+.live-page audio { margin-block-start: 4px; height: 38px; }
+#sheet { text-align: center; }
+#verses { font: clamp(23px, 5vw, 34px)/1.65 "Noto Naskh Arabic", "Traditional Arabic", serif; }
+#verses p { display: inline; }
+#verses mark { color: inherit; background: transparent; border-radius: 4px; }
+#verses .current { color: #442600; background: #ffdc82; }
 </style>
 </head>
 <body>
 <main>
 <section>
 <h1 data-text-key="quran-listen.html:title">استمع إلى القرءان</h1>
-<p data-text-key="quran-listen.html:reciter">محمد صديق المنشاوي · التلاوة المرتّلة</p>
-<label for="surah" data-text-key="quran-listen.html:choose">اختر السورة</label>
+<p id="reciter" data-text-key="quran-listen.html:reciter">محمد صديق المنشاوي · التلاوة المرتّلة</p>
+<label id="picker-label" for="surah" data-text-key="quran-listen.html:choose">اختر السورة</label>
 <select id="surah">
 <option value="1">1 — الفاتحة</option>
 <option value="2">2 — البقرة</option>
@@ -140,12 +184,169 @@ audio { display: block; width: 100%; margin-block-start: 16px; }
 <audio id="audio" controls preload="none" hidden style="display:none"></audio>
 <p id="error" role="status" hidden data-text-key="quran-listen.html:error">تعذّر تشغيل السورة. حاول مرة أخرى.</p>
 </section>
+<section id="sheet" hidden>
+  <h2 id="surah-label"></h2>
+  <div id="verse-window"><div id="verses"></div></div>
+  <p id="page-number"></p>
+</section>
+<p role="status" id="text-error" hidden data-text-key="quran-listen.html:text-error">تعذّر تحميل النص المتزامن.</p>
 </main>
 <script>
-const surah = document.getElementById('surah');
-const audio = document.getElementById('audio');
-const error = document.getElementById('error');
+const byId = id => document.getElementById(id);
+const surah = byId('surah');
+const audio = byId('audio');
+const error = byId('error');
+const api = 'https://api.quran.com/api/v4';
+let active = false;
+let track;
+let index;
+let surahNames;
+let indexRequest;
+let displayedPage = 0;
+let requestedPage = 0;
+let failedPage = 0;
+let pageToken = 0;
+let selectionToken = 0;
+let highlighted;
+let wordNodes = new Map();
+
+async function json(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+
+const trackCache = new Map();
+async function loadTrack(number) {
+  if (!trackCache.has(number)) {
+    const request = json(api + '/chapter_recitations/9/' + number + '?segments=true')
+      .then(({ audio_file: file }) => {
+        const verses = file.timestamps;
+        const duration = verses.at(-1)?.timestamp_to;
+        if (file.chapter_id !== number || !file.audio_url.startsWith('https://') ||
+          !Number.isFinite(duration) || duration <= 0 || !verses.every(v => v.segments?.length)) {
+          throw new Error('Incomplete timestamp data, chapter ' + number);
+        }
+        return { url: file.audio_url, verses, duration };
+      }).catch(error => { trackCache.delete(number); throw error; });
+    trackCache.set(number, request);
+  }
+  return trackCache.get(number);
+}
+
+
+function loadIndex() {
+  if (!indexRequest) {
+    indexRequest = json('https://api.alquran.cloud/v1/quran/quran-uthmani').then(({ data }) => {
+      surahNames = new Map(data.surahs.map(item => [String(item.number), item.name]));
+      index = new Map(data.surahs.flatMap(item => item.ayahs.map(verse =>
+        [item.number + ':' + verse.numberInSurah, verse.page])));
+    }).catch(error => { indexRequest = undefined; throw error; });
+  }
+  return indexRequest;
+}
+
+const verseWindow = byId('verse-window');
+const verseText = byId('verses');
+
+function fitPage() {
+  if (!active || byId('sheet').hidden) return;
+  const height = verseWindow.clientHeight;
+  if (!height) return;
+  let low = 1;
+  let high = 44;
+  while (low < high) {
+    const size = Math.ceil((low + high) / 2);
+    verseText.style.fontSize = size + 'px';
+    if (verseText.scrollHeight <= height && verseText.scrollWidth <= verseWindow.clientWidth) {
+      low = size;
+    } else {
+      high = size - 1;
+    }
+  }
+  verseText.style.fontSize = low + 'px';
+}
+
+new ResizeObserver(fitPage).observe(verseWindow);
+document.fonts?.ready.then(fitPage);
+
+async function showPage(page) {
+  if (page === displayedPage || page === requestedPage || page === failedPage) return;
+  requestedPage = page;
+  const token = ++pageToken;
+  try {
+    const { verses } = await json(api + '/verses/by_page/' + page + '?words=true&word_fields=text_uthmani&per_page=50');
+    if (token !== pageToken) return;
+    const nodes = new Map();
+    const fragment = document.createDocumentFragment();
+    for (const verse of verses) {
+      const line = document.createElement('p');
+      for (const word of verse.words) {
+        const element = document.createElement(word.char_type_name === 'word' ? 'mark' : 'span');
+        if (word.char_type_name === 'word') {
+          element.textContent = word.text_uthmani || word.text;
+          if (['الله', 'لله', 'بالله', 'والله', 'فالله', 'تالله', 'فلله', 'ولله'].includes(
+            element.textContent.replace(/\p{M}/gu, '').replace(/ٱ/g, 'ا'))) {
+            element.textContent = element.textContent.replace(/\p{M}/gu, '').replace(/ٱ/g, 'ا');
+          }
+          nodes.set(verse.verse_key + ':' + word.position, element);
+        } else {
+          element.textContent = '﴿' + verse.verse_key.split(':')[1].replace(/[0-9]/g, n => '٠١٢٣٤٥٦٧٨٩'[n]) + '﴾';
+        }
+        line.append(element, ' ');
+      }
+      fragment.append(line, ' ');
+    }
+    if (!nodes.size) throw new Error('Empty page');
+    byId('text-error').hidden = true;
+    displayedPage = page;
+    wordNodes = nodes;
+    verseText.replaceChildren(fragment);
+    const chapters = new Set(verses.map(verse => verse.verse_key.split(':')[0]));
+    byId('surah-label').textContent = [...chapters].map(number => surahNames.get(number)).filter(Boolean).join(' — ');
+    byId('page-number').textContent = String(page).replace(/[0-9]/g, n => '٠١٢٣٤٥٦٧٨٩'[n]);
+    byId('sheet').hidden = false;
+    document.body.classList.add('live-page');
+    fitPage();
+    highlight();
+  } catch (error) {
+    if (token === pageToken && active) { byId('text-error').hidden = false; failedPage = page; }
+  } finally {
+    if (token === pageToken) requestedPage = 0;
+  }
+}
+
+function highlight() {
+  if (!active || !track) return;
+  const time = audio.currentTime * 1000;
+  const verse = track.verses.find(item => time >= item.timestamp_from && time < item.timestamp_to);
+  if (!verse) return;
+  const page = index.get(verse.verse_key);
+  if (page) void showPage(page);
+  const segment = verse.segments.find(([, start, end]) => time >= start && time < end);
+  const node = segment && page === displayedPage ? wordNodes.get(verse.verse_key + ':' + segment[0]) : undefined;
+  if (node === highlighted) return;
+  highlighted?.classList.remove('current');
+  node?.classList.add('current');
+  highlighted = node;
+}
+
+
+function resetText() {
+  active = false;
+  track = undefined;
+  displayedPage = requestedPage = failedPage = 0;
+  ++pageToken;
+  highlighted?.classList.remove('current');
+  highlighted = undefined;
+  byId('sheet').hidden = true;
+  byId('text-error').hidden = true;
+  document.body.classList.remove('live-page');
+}
+
 surah.addEventListener('change', () => {
+  ++selectionToken;
+  resetText();
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
@@ -154,17 +355,33 @@ surah.addEventListener('change', () => {
   error.hidden = true;
 });
 audio.addEventListener('error', () => { error.hidden = false; });
-document.getElementById('play').addEventListener('click', async () => {
+for (const event of ['timeupdate', 'seeked', 'playing']) audio.addEventListener(event, highlight);
+byId('play').addEventListener('click', async () => {
+  const token = ++selectionToken;
+  resetText();
   error.hidden = true;
-  const url = 'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/' + surah.value + '.mp3';
+  const number = Number(surah.value);
+  const url = 'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/' + number + '.mp3';
   if (audio.src !== url || audio.error) audio.src = url;
   audio.hidden = false;
   audio.style.display = 'block';
+
+  const playback = audio.play().catch(failure => {
+    if (token === selectionToken && failure.name !== 'AbortError') error.hidden = false;
+  });
   try {
-    await audio.play();
+    const [timedTrack] = await Promise.all([loadTrack(number), loadIndex()]);
+    if (token !== selectionToken) return;
+    if (timedTrack.url !== url) throw new Error('Recording mismatch');
+    track = timedTrack;
+    active = true;
+    const verse = track.verses.find(item => audio.currentTime * 1000 < item.timestamp_to);
+    const page = index.get(verse?.verse_key || number + ':1');
+    if (page) void showPage(page);
   } catch (failure) {
-    if (failure.name !== 'AbortError') error.hidden = false;
+    if (token === selectionToken) byId('text-error').hidden = false;
   }
+  await playback;
 });
 </script>
 <script type="module" src="auth/navigation.js?v=20261202tv"></script>
