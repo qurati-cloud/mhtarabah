@@ -34,28 +34,30 @@ const girl = character === 'habiba';
 const cloth = girl ? 0xe45c9e : 0x245c9e;
 const skin = girl ? 0xe8ab82 : 0xe7a67b;
 const hair = 0x56301d;
-const robeGeo = new THREE.CylinderGeometry(.29, girl ? .39 : .38, 1.12, 24);
+const hemWidth = girl ? .34 : .33;
+const robeProfile = [
+  [0, 0], [hemWidth - .018, 0], [hemWidth, .025],
+  [hemWidth - .015, .26], [.26, .57], [.235, .79],
+  [.248, 1.01], [.234, 1.085], [.16, 1.13], [0, 1.13]
+];
+const robeGeo = new THREE.LatheGeometry(robeProfile.map(([radius, height]) =>
+  new THREE.Vector2(radius, height)), 32);
 const capGeo = new THREE.CylinderGeometry(.217, .242, .13, 32);
 const oval = (parent, color, x, y, z, w, height, depth) =>
   mesh(parent, ball, color, x, y, z, w, height, depth);
 
-// The shoulders and head share the silhouette of the supplied characters.
-mesh(avatar, robeGeo, cloth, 0, .78, 0, 1, 1, .76);
-oval(avatar, cloth, 0, 1.26, 0, .32, .17, .24);
+// A continuous garment surface keeps the shoulders and chest smooth.
+mesh(avatar, robeGeo, cloth, 0, .19, 0, 1, 1, .76);
 oval(avatar, skin, 0, 1.64, .055, .218, .269, .194);
 
 if (girl) {
-  const scarf = 0xe343b0;
-  const fold = 0xa8207f;
-  oval(avatar, scarf, 0, 1.69, -.052, .258, .30, .203);
-  oval(avatar, scarf, 0, 1.45, -.055, .25, .18, .193);
+  const scarf = 0xd34c9f;
+  oval(avatar, scarf, 0, 1.68, -.052, .253, .288, .202);
+  oval(avatar, scarf, 0, 1.43, -.055, .219, .163, .162);
   for (const side of [-1, 1]) {
-    oval(avatar, scarf, side * .195, 1.61, .07, .058, .205, .129);
+    oval(avatar, scarf, side * .191, 1.57, .04, .050, .198, .107);
   }
-  const drape = oval(avatar, scarf, 0, 1.28, .091, .32, .174, .188);
-  drape.rotation.z = -.24;
-  const band = oval(avatar, fold, -.025, 1.245, .193, .258, .037, .075);
-  band.rotation.z = -.24;
+  oval(avatar, scarf, 0, 1.353, .01, .153, .112, .135);
 } else {
   oval(avatar, hair, 0, 1.675, -.048, .237, .249, .157);
   for (const side of [-1, 1]) {
@@ -135,9 +137,9 @@ reference.src = new URL('./character-reference.webp', import.meta.url).href;
 const feet = [-1, 1].map(side => oval(avatar, 0x30343b, side * .17, .12, 0, .102, .083, .175));
 const arms = [-1, 1].map(side => {
   const arm = new THREE.Group();
-  arm.position.set(side * .29, 1.27, 0);
+  arm.position.set(side * .228, 1.235, 0);
   avatar.add(arm);
-  oval(arm, cloth, 0, -.166, 0, .116, .228, .111);
+  oval(arm, cloth, 0, -.166, 0, .085, .218, .091);
   oval(arm, skin, 0, -.387, .012, .064, .071, .062);
   return arm;
 });
