@@ -1,4 +1,4 @@
-import {mountCharacters} from './characters.js?v=20261203pose';
+import {mountCharacters} from './characters.js?v=20261203surface';
 import {settings} from './settings.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {createPlayer,platform,advancePlatforms,stepPlayer} from './physics.js';

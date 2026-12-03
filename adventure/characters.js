@@ -102,15 +102,51 @@ export function mountCharacters(scene, selected, onError) {
     face.value = image;
     hasFace.value = 1;
   }, undefined, () => {});
+  const cloth = new THREE.Color(girl ? 0xd834a0 : 0x193987);
+  const hair = new THREE.Color(girl ? 0xd834a0 : 0x4b2c21);
   material.onBeforeCompile = shader => {
     shader.uniforms.characterFront = face;
     shader.uniforms.hasCharacterFront = hasFace;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 characterUV;\nvarying float frontWeight;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ncharacterUV = vec2(position.x / '+width.toFixed(7)+' + 0.5, position.y / 1.96);\nfrontWeight = smoothstep(0.30, 0.85, normal.z);');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 characterUV;\nvarying float frontWeight;\nuniform sampler2D characterFront;\nuniform float hasCharacterFront;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nif (hasCharacterFront > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(characterFront, characterUV).rgb, frontWeight);');
+    shader.uniforms.garmentColor = { value: cloth };
+    shader.uniforms.headSideColor = { value: hair };
+    shader.uniforms.hijabCharacter = { value: girl ? 1 : 0 };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+varying vec3 characterPoint;
+varying vec3 characterNormal;
+varying vec2 characterUV;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+characterPoint = position;
+characterNormal = normal;
+characterUV = vec2(position.x / ${width.toFixed(7)} + 0.5, position.y / 1.96);`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 characterPoint;
+varying vec3 characterNormal;
+varying vec2 characterUV;
+uniform sampler2D characterFront;
+uniform float hasCharacterFront;
+uniform vec3 garmentColor;
+uniform vec3 headSideColor;
+uniform float hijabCharacter;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 n = normalize(characterNormal);
+float shade = 0.82 + 0.18 * max(0.0, dot(n, normalize(vec3(-0.35, 0.75, 0.4))));
+float height = characterPoint.y;
+float head = smoothstep(1.29, 1.47, height);
+float cap = smoothstep(1.74, 1.84, height) * (1.0 - hijabCharacter);
+vec3 clothSide = mix(garmentColor, mix(headSideColor, garmentColor, cap), head) * shade;
+float extremity = max(1.0 - smoothstep(0.11, 0.19, height),
+  smoothstep(0.39, 0.49, abs(characterPoint.x)) * (1.0 - smoothstep(1.08, 1.28, height)));
+vec3 base = mix(clothSide, diffuseColor.rgb, extremity * (1.0 - head));
+float front = smoothstep(0.13, 0.69, n.z) * smoothstep(0.015, 0.12, characterPoint.z);
+if (hasCharacterFront > 0.5) {
+  vec3 detail = texture2D(characterFront, characterUV).rgb;
+  float fabricDetail = mix(0.38, 1.0, head);
+  diffuseColor.rgb = mix(base, detail, front * fabricDetail);
+} else {
+  diffuseColor.rgb = mix(base, diffuseColor.rgb, front);
+}`);
   };
-  material.customProgramCacheKey = () => 'character-front-' + width;
+  material.customProgramCacheKey = () => 'character-surface-' + width;
 
   loadModel(selected === 'habiba' ? 'habiba' : 'mohammad').then(buffer => {
     if (disposed) return;
