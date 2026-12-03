@@ -98,6 +98,8 @@ export function mountCharacters(scene, selected, onError) {
       mesh.add(rig.root);
       rig.skeleton = new THREE.Skeleton([rig.root, ...rig.arms, ...rig.feet]);
       mesh.bind(rig.skeleton);
+      rig.arms[0].rotation.z = .45;
+      rig.arms[1].rotation.z = -.45;
       rig.group.add(mesh);
     }
   }).catch(error => {
