@@ -83,7 +83,7 @@ export function mountCharacters(scene, selected, onError) {
   const local = createRig(scene);
   const peer = createRig(scene);
   peer.group.visible = false;
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .86 });
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   let geometry, disposed = false;
 
   loadModel(selected === 'habiba' ? 'habiba' : 'mohammad').then(buffer => {
