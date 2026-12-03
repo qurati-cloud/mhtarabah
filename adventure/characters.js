@@ -35,6 +35,7 @@ export function decodeCharacter(buffer) {
     const offset = i * 3;
     const x = positions[offset], y = positions[offset + 1];
     const side = x < 0 ? 0 : 1;
+    const torsoWeight = THREE.MathUtils.smoothstep(y, .22, 1.32);
     color.setRGB(pixels[offset] / 255, pixels[offset + 1] / 255, pixels[offset + 2] / 255, THREE.SRGBColorSpace);
     color.toArray(colors, offset);
     let joint = 0, weight = 0;
@@ -46,8 +47,10 @@ export function decodeCharacter(buffer) {
       weight = THREE.MathUtils.smoothstep(Math.abs(x), .19, .35);
     }
     joints[i * 4 + 1] = joint;
-    weights[i * 4] = 1 - weight;
+    joints[i * 4 + 2] = 5;
+    weights[i * 4] = (1 - weight) * (1 - torsoWeight);
     weights[i * 4 + 1] = weight;
+    weights[i * 4 + 2] = (1 - weight) * torsoWeight;
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -63,10 +66,13 @@ export function decodeCharacter(buffer) {
 function createRig(scene) {
   const group = new THREE.Group();
   const root = new THREE.Bone();
+  const torso = new THREE.Bone();
+  torso.position.y = .80;
+  root.add(torso);
   const arms = [-1, 1].map(side => {
     const arm = new THREE.Bone();
-    arm.position.set(side * .19, 1.44, 0);
-    root.add(arm);
+    arm.position.set(side * .19, .64, 0);
+    torso.add(arm);
     return arm;
   });
   const feet = [-1, 1].map(side => {
@@ -76,7 +82,7 @@ function createRig(scene) {
     return foot;
   });
   scene.add(group);
-  return { group, root, arms, feet, skeleton: null };
+  return { group, root, torso, arms, feet, skeleton: null };
 }
 
 export function mountCharacters(scene, selected, onError) {
@@ -85,6 +91,26 @@ export function mountCharacters(scene, selected, onError) {
   peer.group.visible = false;
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   let geometry, disposed = false;
+  const girl = selected === 'habiba';
+  const width = girl ? 1.1071915 : 1.1725764;
+  const face = { value: null };
+  const hasFace = { value: 0 };
+  const texture = new THREE.TextureLoader().load(new URL(girl ? './habiba-front.webp' : './mohammad-front.webp', import.meta.url).href, image => {
+    if (disposed) return;
+    image.colorSpace = THREE.SRGBColorSpace;
+    image.needsUpdate = true;
+    face.value = image;
+    hasFace.value = 1;
+  }, undefined, () => {});
+  material.onBeforeCompile = shader => {
+    shader.uniforms.characterFront = face;
+    shader.uniforms.hasCharacterFront = hasFace;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 characterUV;\nvarying float frontWeight;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ncharacterUV = vec2(position.x / '+width.toFixed(7)+' + 0.5, position.y / 1.96);\nfrontWeight = smoothstep(0.30, 0.85, normal.z);');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 characterUV;\nvarying float frontWeight;\nuniform sampler2D characterFront;\nuniform float hasCharacterFront;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (hasCharacterFront > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(characterFront, characterUV).rgb, frontWeight);');
+  };
+  material.customProgramCacheKey = () => 'character-front-' + width;
 
   loadModel(selected === 'habiba' ? 'habiba' : 'mohammad').then(buffer => {
     if (disposed) return;
@@ -95,8 +121,10 @@ export function mountCharacters(scene, selected, onError) {
       mesh.frustumCulled = false;
       for (const arm of rig.arms) arm.rotation.x = 0;
       for (const foot of rig.feet) foot.position.set(foot.position.x, .12, 0);
+      rig.torso.position.y = .80;
+      rig.torso.rotation.x = 0;
       mesh.add(rig.root);
-      rig.skeleton = new THREE.Skeleton([rig.root, ...rig.arms, ...rig.feet]);
+      rig.skeleton = new THREE.Skeleton([rig.root, ...rig.arms, ...rig.feet, rig.torso]);
       mesh.bind(rig.skeleton);
       rig.arms[0].rotation.z = .45;
       rig.arms[1].rotation.z = -.45;
@@ -108,8 +136,13 @@ export function mountCharacters(scene, selected, onError) {
 
   return {
     avatar: local.group, arms: local.arms, feet: local.feet, peerAvatar: peer.group,
+    crouch(amount) {
+      local.torso.position.y = .80 - .73 * amount;
+      local.torso.rotation.x = .60 * amount;
+    },
     dispose() {
       disposed = true;
+      texture.dispose();
       for (const rig of [local, peer]) rig.skeleton?.dispose();
       geometry?.dispose();
       material.dispose();
