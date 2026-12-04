@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدينة محمد وحبيبة</title>
+<link rel="stylesheet" href="city/style.css">
+</head>
+<body>
+<main>
+  <h1 data-text-key="city.html:title">مدينة محمد وحبيبة</h1>
+  <div class="toolbar">
+    <fieldset>
+      <legend data-text-key="city.html:character">الشخصية</legend>
+      <button type="button" data-character="mohammad" aria-pressed="true" data-text-key="city.html:mohammad">محمد</button>
+      <button type="button" data-character="habiba" aria-pressed="false" data-text-key="city.html:habiba">حبيبة</button>
+    </fieldset>
+    <div class="mission">
+      <strong data-text-key="city.html:mission">المهمّة الحالية</strong>
+      <p id="mission"></p>
+    </div>
+  </div>
+  <section class="game" id="game" aria-label="التجوّل في المدينة">
+    <div id="viewport"></div>
+    <div class="landmarks" id="landmarks" aria-hidden="true">
+      <span data-position="-9,3.05,-5.5" data-text-key="city.html:pin-home">البيت</span>
+      <span data-position="9,3.05,-5.5" data-text-key="city.html:pin-shop">المحلّ</span>
+      <span data-position="9,3.05,16.5" data-text-key="city.html:pin-mosque">المسجد</span>
+      <span data-position="-11,3.5,12.4" data-text-key="city.html:pin-park">الحديقة</span>
+      <span data-position="19,2,-10" data-text-key="city.html:pin-airfield">المهبط</span>
+    </div>
+    <p id="status" role="status"></p>
+    <div class="controls" dir="ltr">
+      <div class="directions" role="group" aria-label="الحركة">
+        <button type="button" data-move="up" aria-label="إلى الأمام">↑</button>
+        <button type="button" data-move="left" aria-label="إلى اليسار">←</button>
+        <button type="button" data-move="down" aria-label="إلى الخلف">↓</button>
+        <button type="button" data-move="right" aria-label="إلى اليمين">→</button>
+      </div>
+      <div class="actions" dir="rtl">
+        <button id="action" disabled type="button" data-text-key="city.html:action">استعمل</button>
+        <button id="jump" type="button" data-text-key="city.html:jump">اقفز</button>
+        <button id="run" type="button" aria-pressed="false" data-text-key="city.html:run">اركض</button>
+        <button id="look-right" type="button" aria-label="انظر يمينًا">↻</button>
+        <button id="look-left" type="button" aria-label="انظر يسارًا">↺</button>
+      </div>
+    </div>
+  </section>
+  <p class="help" data-text-key="city.html:help">تحرّك بالأسهم أو بأزرار الاتجاهات على الشاشة. اضغط زر الاستعمال عند الاقتراب من شيء، أو حرف E على الكمبيوتر.</p>
+  <details class="media">
+    <summary data-text-key="city.html:media">دروس وتلاوات وأناشيد</summary>
+    <a href="videos.html?section=benefits" data-text-key="city.html:lessons">الدروس والفوائد</a>
+    <a href="videos.html?section=nasheed" data-text-key="city.html:nasheed">المدائح والأناشيد</a>
+    <a href="quran-listen.html" data-text-key="city.html:quran">التلاوات</a>
+  </details>
+  <audio id="recitation" preload="none"></audio>
+</main>
+<script src="city/messages.js"></script>
+<script type="module" src="auth/navigation.js?v=20261204quran"></script>
+<script type="module" src="city/game.mjs"></script>
+</body>
+</html>
