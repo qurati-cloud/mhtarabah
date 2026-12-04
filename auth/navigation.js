@@ -254,7 +254,8 @@ try {
  try { cachedTexts=JSON.parse(localStorage.getItem(textCacheKey)||'null'); } catch {}
  if(cachedTexts && typeof cachedTexts==='object' && !Array.isArray(cachedTexts)) applyTexts(cachedTexts);
  // Card images are stored individually, keeping the text document small.
- const imageCards = (isHome || page==='games.html') ? [...document.querySelectorAll('#home .game')].map(card=>{
+ const imageCardSelector = isHome || page==='games.html' ? '#home .game' : '[data-editable-card]';
+ const imageCards = [...document.querySelectorAll(imageCardSelector)].map(card=>{
   const title=card.querySelector('strong[data-text-key]');
   const art=card.querySelector('.runner-art,.icon');
   if(!title||!art)return null;
@@ -274,7 +275,7 @@ try {
   let cached;
   try {const raw=localStorage.getItem(cacheKey);if(raw!==null)cached=JSON.parse(raw);} catch {}
   if(cached!==undefined){item.apply(cached);item.ready=true;}
-  else {art.style.visibility='hidden';}
+  else if (!card.hasAttribute('data-editable-card')) {art.style.visibility='hidden';}
   item.resolve=value=>{
    item.apply(value);
    art.style.removeProperty('visibility');
@@ -282,7 +283,7 @@ try {
    try{localStorage.setItem(cacheKey,JSON.stringify(item.current));}catch{}
   };
   return item;
- }).filter(Boolean):[];
+ }).filter(Boolean);
  
  const {auth, authApi, data, db} = await connect();
  for(const item of imageCards){

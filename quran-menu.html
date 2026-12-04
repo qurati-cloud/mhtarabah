@@ -9,10 +9,15 @@
 body { margin: 0; background: #fff8ec; color: #493727; font: 17px Tahoma, Arial, sans-serif; }
 main { width: min(92%, 540px); margin: 24px auto; }
 h1 { margin: 0 0 18px; text-align: center; }
-.quran-options { display: grid; gap: 12px; }
+.quran-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.quran-options .icon { display: grid; place-items: center; width: 100%; }
+.quran-options .icon img { display: block; width: min(100%, 118px); height: 110px; object-fit: contain; }
 .quran-options a {
-  display: block;
-  padding: 16px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .6rem;
+  padding: 12px;
   color: inherit;
   background: white;
   border: 2px solid #e8aa50;
@@ -29,12 +34,24 @@ h1 { margin: 0 0 18px; text-align: center; }
 <main>
   <h1 data-text-key="quran-menu.html:title">القرآن الكريم</h1>
   <div class="quran-options">
-    <a href="quran-live.html" data-text-key="quran-menu.html:broadcast">بث ٢٤/٢٤</a>
-    <a href="quran-listen.html" data-text-key="quran-menu.html:listen">انتقاء السور</a>
-    <a href="quran-quiz.html" data-text-key="quran-menu.html:memorization">اختبر حفظك</a>
-    <a href="quran.html" data-text-key="quran-menu.html:read">القراءة</a>
+    <a href="quran-live.html" data-editable-card>
+      <span class="icon" aria-hidden="true"><img src="quran-icons/broadcast.webp" alt=""></span>
+      <strong data-text-key="quran-menu.html:broadcast">بث ٢٤/٢٤</strong>
+    </a>
+    <a href="quran-listen.html" data-editable-card>
+      <span class="icon" aria-hidden="true"><img src="quran-icons/listen.webp" alt=""></span>
+      <strong data-text-key="quran-menu.html:listen">انتقاء السور</strong>
+    </a>
+    <a href="quran-quiz.html" data-editable-card>
+      <span class="icon" aria-hidden="true"><img src="quran-menu-icon.webp" alt=""></span>
+      <strong data-text-key="quran-menu.html:memorization">اختبر حفظك</strong>
+    </a>
+    <a href="quran.html" data-editable-card>
+      <span class="icon" aria-hidden="true"><img src="quran-icons/read.webp" alt=""></span>
+      <strong data-text-key="quran-menu.html:read">القراءة</strong>
+    </a>
   </div>
 </main>
-<script type="module" src="auth/navigation.js?v=20261202tv"></script>
+<script type="module" src="auth/navigation.js?v=20261204quran"></script>
 </body>
 </html>
