@@ -1,3 +1,5 @@
+import {unambiguousUthmani} from './orthography.mjs';
+
 export function normalize(text) {
   return text.normalize('NFKC')
     .replace(/[أإآٱ]/g, 'ا')
@@ -24,11 +26,13 @@ export function makeQuiz(surah, start, end) {
       const opening = index === 0 && ((verse === 1 && openingSurahs.has(surah.number)) ||
         (surah.number === 42 && verse === 2));
       const written = normalize(word).replaceAll(' ', '');
-      const wawAsAlif = normalize(word.replace(/و\p{M}*?ٰ/gu, 'ا')).replaceAll(' ', '');
+      const spellingDiffers = written !== expected;
+      const spellingIsClear = spellingDiffers && unambiguousUthmani.has(written);
       return {
         display: word,
         expected,
-        spelling: written !== expected && wawAsAlif === expected ? written : null,
+        spelling: spellingIsClear ? written : null,
+        ambiguousSpelling: spellingDiffers && !spellingIsClear ? written : null,
         letters: opening ? Array.from(expected, letter => letterNames[letter].split(' ')) : null,
         speechParts: speech.split(' ').length,
         verse,
@@ -64,6 +68,14 @@ function wordLength(word, tokens, position) {
       (word.expected.endsWith('ة') && tokens[position] === word.expected.slice(0, -1) + 'ه')) return 1;
   if (word.letters?.every((names, index) => names.includes(tokens[position + index]))) {
     return word.letters.length;
+  }
+  // Dictation can insert spaces after attached conjunctions and prepositions.
+  let prefix = '';
+  for (let offset = 0; offset < 3; offset++) {
+    const token = tokens[position + offset];
+    if (!/^[وفبكل]$/.test(token ?? '')) break;
+    prefix += token;
+    if (prefix + tokens[position + offset + 1] === word.expected) return offset + 2;
   }
   // A word combined in the Uthmani spelling may be transcribed with spaces.
   if (word.speechParts > 1 &&
@@ -104,6 +116,7 @@ export function checkSpeech(words, cursor, transcript, confident, provisional = 
           remaining.every((token, index) => word.letters[index].includes(token))) {
         return {cursor, outcome: 'listening', pending: remaining.join(' ')};
       }
+      if (tokens[position] === word.ambiguousSpelling) return {cursor, outcome: 'uncertain'};
       if (confident && !provisional) word.attempts.push(tokens[position]);
       return {cursor, outcome: confident ? 'retry' : 'uncertain'};
     }
