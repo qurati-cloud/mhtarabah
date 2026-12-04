@@ -25,6 +25,7 @@ function round(parent, geometry, x, y, z, color) {
 export function createWorld(scene) {
   const blockers = [];
   const items = [];
+  const interiors=[];
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
@@ -70,12 +71,15 @@ export function createWorld(scene) {
   function room(x, z, color, doorColor, title) {
     const front = z + 3.5;
     box(scene, x, .015, z, 9, .08, 7.4, 0xe9cfa0);
-    wall(x, z - 3.5, 9, .26, color);
-    wall(x - 4.4, z, .26, 7, color);
-    wall(x + 4.4, z, .26, 7, color);
-    wall(x - 2.83, front, 3.15, .24, color, 1.3);
-    wall(x + 2.83, front, 3.15, .24, color, 1.3);
-    box(scene, x, 2.76, front, 8.9, .32, .42, doorColor);
+    const occluders=[
+      wall(x,z-3.5,9,.26,color),
+      wall(x-4.4,z,.26,7,color),
+      wall(x+4.4,z,.26,7,color),
+      wall(x-2.83,front,3.15,.24,color,1.3),
+      wall(x+2.83,front,3.15,.24,color,1.3),
+      box(scene,x,2.76,front,8.9,.32,.42,doorColor)
+    ];
+    interiors.push({x,z,occluders});
     door(x,front,2.35,doorColor,title);
   }
 
@@ -138,11 +142,17 @@ export function createWorld(scene) {
     vendor.avatar.position.set(x+2,.04,z-1);
     vendor.avatar.scale.setScalar(1.08);
     box(scene,x+2,.49,z-.36,1.8,.98,.63,0xa2714c);
+    box(scene,x+2,1.01,z-.36,1.88,.09,.70,0xc69c75);
+    block(x+2,z-.36,1.88,.70);
+    block(x+2,z-1,.64,.48);
     for(const [kind,dx,y] of [['shelfHigh',-2,1.78],['shelfMiddle',0,1.13],['shelfLow',-1,.48]]) {
       const px=x+dx;
-      box(scene,px,y-.16,z,1.12,.12,.62,0x81583e);
+      box(scene,px,y-.16,z,1.08,.12,.62,0x81583e);
+      box(scene,px,(y-.16)/2,z-.27,.96,y-.16,.08,0x866247);
+      for(const side of [-1,1]) box(scene,px+side*.49,(y-.16)/2,z,.065,y-.16,.59,0xa87c54);
+      block(px,z,1.08,.62);
       const prop=new THREE.Group();
-      prop.position.set(px,y,z);
+      prop.position.set(px,y,z+.16);
       scene.add(prop);
       if(product==='fruit') {
         round(prop,new THREE.SphereGeometry(.13,14,10),0,0,0,color);
@@ -155,7 +165,7 @@ export function createWorld(scene) {
         box(prop,0,.07,0,.29,.20,.15,color);
         box(prop,0,.072,.078,.25,.14,.014,0xffebc8);
       }
-      mark(kind,px,z+.75,{prop,product});
+      mark(kind,px,z+.78,{prop,product,range:1.05});
     }
   }
 
@@ -213,8 +223,9 @@ export function createWorld(scene) {
     mark(kind,x,z+.8,{rig});
   }
 
-  for (const [x,z] of [[-16,8],[-16,15],[-6,17],[-18,-10],[15,-14],[14,5],[-5,22],[6,20],[20,9]]) {
+  for (const [x,z] of [[-14,7],[-16,15],[-6,17],[-18,-10],[15,-14],[14,5],[-5,22],[6,20],[26.4,10.5]]) {
     round(scene,new THREE.CylinderGeometry(.16,.24,1.7,9),x,.83,z,0x816144);
+    block(x,z,.43,.43);
     round(scene,new THREE.DodecahedronGeometry(1.39),x,2.14,z,0x559452);
     round(scene,new THREE.DodecahedronGeometry(.92),x+.48,2.65,z-.32,0x7ca857);
   }
@@ -289,7 +300,7 @@ export function createWorld(scene) {
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
 
-  return {items,marker,floors,house,facade,obstructed(x,z,floor=1) {
+  return {items,marker,floors,house,facade,interiors,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>29 || Math.abs(z)>27 || blockers.some(block => {

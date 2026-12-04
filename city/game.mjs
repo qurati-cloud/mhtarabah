@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=306';
-import {createWorld} from './world.mjs?v=306';
+import {createWorld} from './world.mjs?v=307';
 
 import {stairPoint} from './floors.mjs?v=306';
 import {bindTelevision} from './television.mjs?v=304';
@@ -578,11 +578,12 @@ function initialize() {
     if (now > hintUntil) status.textContent = '';
     updateMission();
     const insideHouse=position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
+    const interior=world.interiors.find(room=>Math.abs(position.x-room.x)<4.42 && Math.abs(position.z-room.z)<3.55);
     const transition=animation?.item.flight ? animation.item : null;
     world.floors.update(floor,insideHouse,transition);
     world.facade.visible=!insideHouse;
     world.house.visible=floor!==0 || transition?.next===1;
-    const orbitRadius = flight ? (flight.role==='pilot'?flying?10.4:6.4:5.4) : floor===0 ? 2.7 : insideHouse ? 4.8 : 7.8;
+    const orbitRadius = flight ? (flight.role==='pilot'?flying?10.4:6.4:5.4) : floor===0 ? 2.7 : insideHouse || interior ? 4.8 : 7.8;
     const cameraElevation = floor===0 ? Math.min(elevation,.36) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
@@ -592,9 +593,9 @@ function initialize() {
       lookTarget.y + Math.sin(cameraElevation)*orbitRadius, lookTarget.z + Math.cos(viewAngle)*orbitDepth);
     camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));
     camera.lookAt(lookTarget);
-    if(insideHouse && !flight) {
+    if((insideHouse || interior) && !flight) {
       scene.updateMatrixWorld();
-      const partitions=[world.house,...world.floors.groups].filter(group=>group.visible);
+      const partitions=(insideHouse ? [world.house,...world.floors.groups] : interior.occluders).filter(group=>group.visible);
       for(const height of [.45,1,1.52]) {
         sightPoint.copy(avatar.position).y+=height;
         sight.subVectors(sightPoint,camera.position);
@@ -602,7 +603,7 @@ function initialize() {
         cameraRay.set(camera.position,sight.normalize());
         for(const hit of cameraRay.intersectObjects(partitions,true)) {
           const mesh=hit.object;
-          if(mesh.visible && mesh.geometry.parameters?.height>.58) blockedView.add(mesh);
+          if(mesh.visible && (mesh.geometry.parameters?.height>.58 || interior?.occluders.includes(mesh))) blockedView.add(mesh);
         }
       }
     }
@@ -612,7 +613,7 @@ function initialize() {
     blockedView.clear();
     for (const pin of pins) {
       projected.copy(pin.point).project(camera);
-      const visible = !flight && !insideHouse && projected.z < 1 && Math.abs(projected.x) < .91 &&
+      const visible = !flight && !insideHouse && !interior && projected.z < 1 && Math.abs(projected.x) < .91 &&
         Math.abs(projected.y) < .9 && pin.point.distanceTo(camera.position) < 35;
       pin.element.hidden = !visible;
       if (visible) {
