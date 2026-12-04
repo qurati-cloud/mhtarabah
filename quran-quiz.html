@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبر حفظك</title>
+<link rel="stylesheet" href="quran-quiz/style.css">
+</head>
+<body>
+<main>
+  <h1 data-text-key="quran-quiz.html:title">اختبر حفظك</h1>
+  <p data-text-key="quran-quiz.html:intro">اختر الآيات، واقرأها للحفظ، ثم أخفِها وسمّعها من حفظك.</p>
+  <form id="setup" hidden>
+    <label><span data-text-key="quran-quiz.html:surah">السورة</span><select id="surah" required></select></label>
+    <label><span data-text-key="quran-quiz.html:first">من الآية</span><select id="first" required></select></label>
+    <label><span data-text-key="quran-quiz.html:last">إلى الآية</span><select id="last" required></select></label>
+    <button id="begin" type="submit" data-text-key="quran-quiz.html:begin" disabled>اعرض الآيات</button>
+  </form>
+  <p id="status" role="status"></p>
+  <div id="browser-help" hidden>
+    <p data-text-key="quran-quiz.html:browser-help">افتح الرابط مباشرةً في Chrome لتجربة الميكروفون.</p>
+    <label><span data-text-key="quran-quiz.html:test-link">رابط الاختبار</span> <input id="browser-url" dir="ltr" readonly></label>
+    <button id="copy-browser-url" data-text-key="quran-quiz.html:copy-url">انسخ الرابط</button>
+  </div>
+  <section id="exercise" hidden>
+    <div id="mushaf"></div>
+    <div class="actions" id="study-actions">
+      <button id="hide-verses" data-text-key="quran-quiz.html:hide-verses">ابدأ التسميع</button>
+      <button id="change-verses" data-text-key="quran-quiz.html:change-verses">غيّر الآيات</button>
+    </div>
+    <div class="actions" id="test-actions" hidden>
+      <button id="show-verses" data-text-key="quran-quiz.html:show-verses">أظهر الآيات للمراجعة</button>
+      <section id="online-consent" hidden aria-labelledby="online-consent-title">
+        <h2 id="online-consent-title" data-text-key="quran-quiz.html:online-title">التسميع عبر الإنترنت</h2>
+        <p data-text-key="quran-quiz.html:online-description">إذا وافقت، قد يرسل Chrome صوت التلاوة إلى خدمة التعرّف على الكلام. التطبيق لا يحفظ التسجيل.</p>
+        <div class="actions">
+          <button id="accept-online" type="button" data-text-key="quran-quiz.html:accept-online">أوافق وأبدأ التسميع</button>
+          <button id="decline-online" type="button" data-text-key="quran-quiz.html:decline-online">رجوع للآيات</button>
+        </div>
+      </section>
+      <button id="listen" data-text-key="quran-quiz.html:listen">شغّل الميكروفون</button>
+      <details id="extra-actions">
+        <summary data-text-key="quran-quiz.html:extra-actions">خيارات التسميع</summary>
+        <div class="actions">
+          <button id="stop" data-text-key="quran-quiz.html:stop" hidden>أوقف الميكروفون</button>
+          <button id="skip" data-text-key="quran-quiz.html:skip">تخطّ الكلمة</button>
+          <button id="finish" data-text-key="quran-quiz.html:finish">أنه الاختبار</button>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section id="report" hidden>
+    <details>
+      <summary id="score"></summary>
+      <ol id="review"></ol>
+    </details>
+    <button id="save" data-text-key="quran-quiz.html:save" hidden>أعد حفظ النتيجة</button>
+    <button id="restart" data-text-key="quran-quiz.html:restart">اختبار جديد</button>
+  </section>
+</main>
+<script src="quran-quiz/messages.js"></script>
+<script type="module" src="auth/navigation.js?v=20261202tv"></script>
+<script type="module" src="quran-quiz/quiz.mjs"></script>
+</body>
+</html>
