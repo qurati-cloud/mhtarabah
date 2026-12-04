@@ -28,3 +28,5 @@ summary { cursor: pointer; padding: .75rem; background: #ffe4aa; border-radius: 
 #online-consent h2 { margin-top: 0; font-size: 1.15rem; }
 
 .slot.provisional { color: #3b7061; }
+
+#surah-title { text-align: center; margin-block: .25rem .75rem; }

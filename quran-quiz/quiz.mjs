@@ -1,4 +1,4 @@
-import {checkSpeech, makeQuiz} from './model.mjs';
+import {checkSpeech, makeQuiz, prepareSpeech} from './model.mjs';
 
 const byId = id => document.getElementById(id);
 const ar = value => new Intl.NumberFormat('ar-u-nu-arab', {useGrouping: false}).format(value);
@@ -219,6 +219,7 @@ async function listen(online = false) {
     if ('processLocally' in audio) audio.processLocally = !online;
     audio.continuous = true;
     audio.interimResults = true;
+    audio.maxAlternatives = 3;
     recognition = audio;
     audio.onstart = () => {
       if (recognition !== audio) return;
@@ -237,7 +238,26 @@ async function listen(online = false) {
           partial.push(alternative.transcript);
           continue;
         }
-        const checked = checkSpeech(session.words, session.cursor, alternative.transcript, alternative.confidence >= .65);
+        const preamble = session.cursor === 0 ? session.preamble : null;
+        let recognized = prepareSpeech(alternative.transcript, preamble);
+        let candidate = alternative;
+        let best = checkSpeech(session.words, session.cursor, recognized.input, false, true).cursor;
+        for (let index = 1; index < result.length; index++) {
+          const option = result[index];
+          const next = prepareSpeech(option.transcript, preamble);
+          const matched = checkSpeech(session.words, session.cursor, next.input, false, true).cursor;
+          if (matched > best) {
+            best = matched;
+            recognized = next;
+            candidate = option;
+          }
+        }
+        session.preamble = recognized.preamble;
+        if (!recognized.input) {
+          outcome = 'listening';
+          continue;
+        }
+        const checked = checkSpeech(session.words, session.cursor, recognized.input, candidate.confidence >= .65);
         session.cursor = checked.cursor;
         outcome = checked.outcome;
         if (session.cursor === session.words.length) {
@@ -246,7 +266,7 @@ async function listen(online = false) {
         }
       }
       const preview = partial.length
-        ? checkSpeech(session.words, session.cursor, partial.join(' '), false, true).cursor
+        ? checkSpeech(session.words, session.cursor, prepareSpeech(partial.join(' '), session.cursor === 0 ? session.preamble : null).input, false, true).cursor
         : session.cursor;
       renderPage(preview);
       if (preview > session.cursor) status('matchingSpeech');
@@ -304,9 +324,12 @@ function openStudy(selected, start, end, focus = true) {
   stop();
   session = {
     id: crypto.randomUUID(), range: {surah: selected.number, start, end},
-    words: makeQuiz(selected, start, end), cursor: 0, studying: true
+    words: makeQuiz(selected, start, end), cursor: 0, studying: true,
+    preamble: selected.number === 9 || (selected.number === 1 && start === 1) ? null : 0
   };
   setup.hidden = true;
+  byId('surah-title').textContent = selected.name;
+  byId('surah-title').hidden = false;
   byId('exercise').hidden = false;
   byId('study-actions').hidden = false;
   byId('test-actions').hidden = true;
@@ -373,6 +396,7 @@ byId('change-verses').onclick = () => {
   session = null;
   byId('exercise').hidden = true;
   setup.hidden = false;
+  byId('surah-title').hidden = true;
   status();
   surah.focus();
 };
@@ -399,6 +423,7 @@ byId('restart').onclick = () => {
   byId('report').hidden = true;
   byId('report').querySelector('details').open = false;
   setup.hidden = false;
+  byId('surah-title').hidden = true;
   status();
   surah.focus();
 };
