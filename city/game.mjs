@@ -1,5 +1,5 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {mountCityCharacter} from './character.mjs';
+import {mountCityCharacter} from './character.mjs?v=298';
 import {createWorld} from './world.mjs';
 
 const byId = id => document.getElementById(id);
