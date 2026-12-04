@@ -40,7 +40,7 @@ function initialize() {
   const missions = [['listen','missionVisit'],['swing','missionPark'],['shop','missionShop']];
   const vehicleKinds = new Set(['car','bike','plane']);
   const seatKinds = new Set(['bench','swing','sleep']);
-  let character, facing = 0, viewAngle = 0, elevation = .53;
+  let character, facing = 0, viewAngle = 0, elevation = .38;
   let run = false, velocity = 0, jump = 0;
   let mounted = null, animation = null, target = null, hintUntil = 0;
   let time = 0, step = 0, last = 0, lastAction, look = 0;
@@ -328,7 +328,7 @@ function initialize() {
     action.disabled = Boolean(animation) || (!target && !mounted);
     if (now > hintUntil) status.textContent = '';
     updateMission();
-    const orbitRadius = flying ? 8.5 : 9.2;
+    const orbitRadius = flying ? 8.5 : 7.8;
     const orbitDepth = Math.cos(elevation) * orbitRadius;
     lookTarget.set(position.x, flying ? mounted.rig.position.y + .6 : 1, position.z);
     desiredCamera.set(lookTarget.x + Math.sin(viewAngle)*orbitDepth,
@@ -352,7 +352,7 @@ function initialize() {
   select('mohammad');
   bindControls();
   resize();
-  camera.position.set(position.x,6,position.z+8);
+  camera.position.set(position.x,3.9,position.z+7.25);
   requestAnimationFrame(frame);
 }
 
