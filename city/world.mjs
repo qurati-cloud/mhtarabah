@@ -1,7 +1,7 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {buildFloors} from './floors.mjs?v=305';
-import {mountCityCharacter} from './character.mjs?v=302';
-import {buildHouse} from './house.mjs?v=305';
+import {buildFloors} from './floors.mjs?v=306';
+import {mountCityCharacter} from './character.mjs?v=306';
+import {buildHouse} from './house.mjs?v=306';
 
 const materials = new Map();
 function material(color) {

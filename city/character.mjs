@@ -103,9 +103,16 @@ export function mountCityCharacter(scene, name) {
   line(head,[[-.058,-.103,.232],[-.024,-.124,.24],[.026,-.124,.24],[.059,-.101,.23]],0x8f4c46,.009);
 
   const lap=oval(torso,0,-.15,.16,.285,.15,.33,palette.cloth);
+  const seatedLegs=[-.12,.12].map(x=>{
+    const thigh=oval(torso,x,-.17,.24,.124,.115,.26,palette.cloth);
+    const shin=oval(torso,x,-.32,.405,.104,.22,.11,palette.cloth);
+    return [thigh,shin];
+  });
   const handPoint=new THREE.Vector3(0,-.216,.01);
   const from=new THREE.Vector3(), to=new THREE.Vector3(), pivot=new THREE.Vector3();
   const rotation=new THREE.Quaternion();
+  lap.visible=false;
+  for(const leg of seatedLegs) for(const section of leg) section.visible=false;
   return {avatar,arms,elbows,feet,head,
     hand(out) { return elbows[1].localToWorld(out.copy(handPoint)); },
     reach(point) {
@@ -120,14 +127,15 @@ export function mountCityCharacter(scene, name) {
     },
     seat(active) {
       lap.visible=active;
+      for(const leg of seatedLegs) for(const section of leg) section.visible=active;
       robe.scale.y=active ? .78 : 1;
       hem.visible=!active;
       if(!active) return;
       torso.position.y=.31;
       torso.rotation.x=.05;
       for(const foot of feet) {
-        foot.position.y=-.23;
-        foot.position.z=.41;
+        foot.position.y=-.39;
+        foot.position.z=.44;
       }
     },
     crouch(amount) {

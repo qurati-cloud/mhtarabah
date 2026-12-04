@@ -141,3 +141,7 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .tv-channels { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px }
 .tv-output iframe { display:block; width:100%; height:clamp(190px,49dvh,410px); border:0 }
 .tv-output audio { display:block; width:100%; margin-block:12px }
+
+.flight-panel.flight-pilot:not([hidden]) { left:auto; right:12px; max-width:min(280px,calc(100% - 24px)); text-align:right }
+.flight-panel.flight-pilot p { margin:0; font-size:.78rem; line-height:1.45 }
+.flight-panel.flight-pilot #flight-command { display:none }

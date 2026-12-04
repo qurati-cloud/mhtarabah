@@ -132,7 +132,7 @@ export function buildFloors(scene, {box, mark}) {
       for(let z=back+.12;z<front;z+=.34) box(group,x,.43,z,.043,.86,.043,0x40514d);
     }
   }
-  return {levels, blocked(x,z,floor) {
+  return {levels, groups, blocked(x,z,floor) {
     if(floor!==0 && x>left-.18 && x<right+.18 && z>back+.09 && z<front-.09) return true;
     return (collisions[floor]??[]).some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+.24&&Math.abs(z-cz)<d/2+.24);
   }, update(floor,inside,transition) {
