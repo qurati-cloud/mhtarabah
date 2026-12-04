@@ -1,8 +1,8 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=308';
+import {createWorld} from './world.mjs?v=309';
 
-import {bindLife} from './life.mjs?v=308';
+import {bindLife} from './life.mjs?v=309';
 import {stairPoint} from './floors.mjs?v=306';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -46,7 +46,7 @@ function initialize() {
   const blockedView=new Set();
   const projected = new THREE.Vector3();
   const missions = [['listen','missionVisit'],['swing','missionPark'],['shop','missionShop']];
-  const vehicleKinds = new Set(['car','bike','plane']);
+  const vehicleKinds = new Set(['car','bike','plane','taxi']);
   const seatKinds = new Set(['bench','swing','sleep','carousel','seesaw']);
   const hand=new THREE.Vector3(), goal=new THREE.Vector3(), startProp=new THREE.Vector3();
   const television=bindTelevision(byId('television'));
@@ -101,8 +101,13 @@ function initialize() {
     return winner;
   }
 
+  function atTaxiStop() {
+    return mounted?.kind==='taxi' && life.trip && Math.hypot(position.x-life.trip.x,position.z-life.trip.z)<2.1;
+  }
   function use() {
+    if (life.open) return;
     if (mounted) {
+      if(atTaxiStop()) {life.arriveTaxi();return;}
       if(flight?.altitude>.15 || flight?.airborne) return showHint('landFirst');
       if(flight) closeFlight();
       const leaving = mounted;
@@ -114,6 +119,7 @@ function initialize() {
         leaving.z = leaving.rig.position.z;
         const x = leaving.x + (leaving.kind === 'plane' ? 3.3 : 1.15);
         if (!world.obstructed(x, leaving.z)) position.x = x;
+        if(leaving.kind==='taxi') leaving.rig.userData.rider.visible=false;
       } else {
         position.set(leaving.x, 0, leaving.z);
       }
@@ -155,6 +161,7 @@ function initialize() {
         position.set(item.x, 0, item.z);
       }
       if (kind === 'swing') completed.add('swing');
+      if(kind==='taxi'&&!life.trip) life.taxiOffer();
 
     } else {
       animation = {item, start:time, duration:kind === 'slide' ? 1.35 : 1.05, origin:item.prop?.position.clone()};
@@ -446,6 +453,7 @@ function initialize() {
           mounted.tray.position.copy(hand).add(goal.set(0,.04,.15));
         }
       } else if (driving) {
+        if(mounted.kind==='taxi') mounted.rig.userData.rider.visible=Boolean(life.trip);
         seated=true;
         mounted.rig.position.x = position.x;
         mounted.rig.position.z = position.z;
@@ -571,11 +579,15 @@ function initialize() {
       }
     }
     target = nearest();
-    world.marker.visible = Boolean(target);
-    if (target) world.marker.position.set(target.x,world.floors.levels[floor]+.10,target.z);
-    const label = mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
+    const taxiDestination=mounted?.kind==='taxi' ? life.trip : null;
+    world.marker.visible = Boolean(target || taxiDestination);
+    if (target || taxiDestination) {
+      const point=taxiDestination ?? target;
+      world.marker.position.set(point.x,world.floors.levels[floor]+.10,point.z);
+    }
+    const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'listen' && !audio.paused ? 'stopAudio' : target?.kind ?? 'action';
-    const labelText = text(label);
+    const labelText = label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
       lastAction = labelText;
@@ -584,6 +596,16 @@ function initialize() {
     if (now > hintUntil) status.textContent = '';
     updateMission();
     life.updateMap();
+    const inSupermarket=position.x>27.6 && position.x<36.4 && position.z>-14.5 && position.z<-7.5;
+    if(life.cart) {
+      world.cartRig.visible=inSupermarket && !mounted;
+      world.cartRig.position.set(position.x+Math.sin(facing)*.73,0,position.z+Math.cos(facing)*.73);
+      world.cartRig.rotation.y=facing;
+    } else {
+      world.cartRig.visible=true;
+      world.cartRig.position.set(34.8,0,-8.45);
+      world.cartRig.rotation.y=0;
+    }
     const insideHouse=position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
     const interior=world.interiors.find(room=>Math.abs(position.x-room.x)<4.42 && Math.abs(position.z-room.z)<3.55);
     const transition=animation?.item.flight ? animation.item : null;

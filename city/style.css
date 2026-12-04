@@ -159,3 +159,9 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .city-map-pin { color:white; background:#31584b; font-size:.75rem }
 .city-map-you { width:12px; height:12px; background:#b84432; border:2px solid white }
 .city-map-legend { flex-basis:100%; padding:0; margin:0; display:grid; grid-template-columns:repeat(2,1fr); gap:4px 10px; list-style:none; font-size:.85rem }
+.city-life label { display:grid; gap:4px; width:100%; font-size:.86rem }
+.city-life input:not([type=range]),.city-life textarea {
+  width:100%; min-height:38px; padding:.4rem; font:inherit; background:#fffefa; border:1px solid #80927f; border-radius:6px
+}
+.city-life audio { width:100% }
+.taxi-map-destination { background:#ba6b2c;z-index:1 }

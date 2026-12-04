@@ -190,7 +190,14 @@ export function createWorld(scene) {
     clerk.avatar.position.set(x+2,.055,z-1.45);
     clerk.avatar.scale.setScalar(1.18);
     block(x+2,z-1.45,.62,.52);
-    mark(service,x+2,z+.15,{range:1.42,life:true});
+    mark(kind==='supermarket'?'checkoutCart':service,x+2,z+.15,{range:1.42,life:true});
+    if(kind==='supermarket') {
+      mark('takeCart',x+2.8,z+2.55,{range:1.12,life:true});
+      for(const [key,dx,dz] of [['apples',-3,-.5],['rice',-1.25,-.5],['milk',-3,.8],['soap',-1.25,.8]]) {
+        mark('cart-'+key,x+dx,z+dz,{range:.72,life:true});
+        box(scene,x+dx,.88,z+dz-.42,.54,.13,.17,0xe3bd65);
+      }
+    }
     if(kind==='school') {
       box(scene,x-1.7,1.56,z-3.30,3.9,1.27,.12,0x466759);
       for(const dx of [-2.9,-1.45]) for(const dz of [-.6,1.16]) {
@@ -220,6 +227,22 @@ export function createWorld(scene) {
   for (const x of [7.5,9,10.5]) box(scene,x,.093,12.8,.06,.012,2.85,0xf0d29b);
   box(scene, 9,.55,11.6,.7,1.1,.42,0x9e653c);
   mark('listen',9,12.6);
+  const sheikh=mountCityCharacter(scene,'teacher');
+  sheikh.avatar.position.set(6.7,.06,11.1);
+  sheikh.avatar.scale.setScalar(1.17);
+  mark('lessonCircle',6.7,12.05,{range:1.45,life:true});
+  box(scene,6.75,.09,11.95,1.85,.09,1.85,0xc49b52);
+  const cartRig=new THREE.Group();
+  scene.add(cartRig);
+  const metal=0x94acac;
+  box(cartRig,0,.46,0,.63,.06,.82,metal);
+  for(const x of [-.32,.32]) {
+    box(cartRig,x,.62,0,.035,.29,.83,metal);
+    for(const z of [-.31,.31]) round(cartRig,new THREE.SphereGeometry(.095,10,8),x,.10,z,0x344543);
+  }
+  for(const z of [-.42,.42]) box(cartRig,0,.62,z,.65,.29,.038,metal);
+  box(cartRig,0,.87,-.5,.71,.055,.065,0xad643e);
+  cartRig.position.set(34.8,.0,-8.45);
   for(const x of [6.1,11.9]) {
     box(scene,x,1.26,16.37,.94,2.05,.16,0x347c75);
     box(scene,x,1.35,16.46,.72,1.61,.065,0x94ccc0);
@@ -281,9 +304,18 @@ export function createWorld(scene) {
     const rig = new THREE.Group();
     rig.position.set(x,0,z);
     scene.add(rig);
-    if(kind === 'car') {
+    if(kind === 'car' || kind === 'taxi') {
       box(rig,0,.49,0,1.75,.69,2.85,color);
       box(rig,0,1,-.22,1.36,.47,1.12,0x95d5df);
+      if(kind==='taxi') {
+        box(rig,0,1.32,-.22,.57,.17,.30,0xf3c34e);
+        for(const x of [-.88,.88]) box(rig,x,.65,0,.034,.16,1.55,0x3d4a43);
+        const rider=mountCityCharacter(rig,'librarian');
+        rider.avatar.position.set(.35,.86,-.36);
+        rider.avatar.scale.setScalar(.57);
+        rider.avatar.visible=false;
+        rig.userData.rider=rider.avatar;
+      }
       for(const dx of [-.88,.88]) for(const dz of [-.83,.87]) {
         const wheel=round(rig,new THREE.CylinderGeometry(.33,.33,.25,15),dx,.32,dz,0x252d34);
         wheel.rotation.z=Math.PI/2;
@@ -338,6 +370,8 @@ export function createWorld(scene) {
     mark(kind,x,z,{rig});
   }
   vehicle('car',-1.5,5.7,0xd7764a);
+  vehicle('taxi',3.8,-1.6,0xe9ae3d);
+  locations.push({title:'taxiJob',x:3.8,z:-1.6});
   vehicle('bike',-5.1,5.7,0x2e9b87);
   box(scene, 19,-.04,-10,6.3,.07,22,0x666b73);
   for(let i=-20;i<=-2;i+=3) box(scene,19,.012,i,.17,.023,1.55,0xf6e5a4);
@@ -347,7 +381,7 @@ export function createWorld(scene) {
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
 
-  return {items,marker,floors,house,facade,interiors,locations,bounds,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,floors,house,facade,interiors,locations,bounds,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

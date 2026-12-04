@@ -1,3 +1,4 @@
+import {mountLessons} from './lesson.mjs?v=309';
 const storageKey='mh-city-life-v1';
 const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
 const amounts=[5,10,20];
@@ -41,7 +42,8 @@ export function bindLife(panel,{text,locations,bounds,position}) {
   const content=panel.querySelector('#life-content');
   const bank=document.getElementById('city-bank');
   const money=()=>text('wallet')+' '+number.format(state.money);
-  let mapDot,mapLabel;
+  let mapDot,mapLabel, trip=null, trips=0, cart=null;
+  const lessons=mountLessons(panel,()=>earn(5));
   function save() {
     bank.textContent=money();
     try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
@@ -120,6 +122,66 @@ export function bindLife(panel,{text,locations,bounds,position}) {
       button(text('backToShop'),()=>buy(kind));
     });
   }
+  function shopping(kind) {
+    if(kind==='takeCart') {
+      if(!cart) cart={};
+      open(kind,()=>paragraph('معك العرباية. اختر الأغراض من الرفوف ثم توجّه إلى الصندوق.'));
+      return;
+    }
+    if(kind==='checkoutCart') {
+      open(kind,()=>{
+        paragraph(money());
+        const entries=Object.entries(cart??{});
+        const prices=Object.fromEntries(purchases.grocer);
+        const total=entries.reduce((sum,[key,count])=>sum+count*prices[key],0);
+        paragraph('المجموع '+number.format(total));
+        entries.forEach(([key,count])=>button(text(key)+' × '+number.format(count)+' −',()=>{
+          if(--cart[key]===0) delete cart[key];
+          shopping(kind);
+        }));
+        if(total>0) button('ادفع عند الصندوق',()=>{
+          if(total>state.money) {paragraph(text('notEnough'));return;}
+          for(const [key,count] of entries) state.inventory[key]=(state.inventory[key]??0)+count;
+          state.money-=total; cart=null;save();
+          open(kind,()=>paragraph(text('deliverHome')));
+        });
+        button(text('cashier'),cash);
+        button(text('stockJob'),stockJob);
+      });
+      return;
+    }
+    const key=kind.slice(5), price=Object.fromEntries(purchases.grocer)[key];
+    open('cartAdd',()=>{
+      if(!cart){paragraph('خذ عرباية عند المدخل أولًا.');return;}
+      paragraph(text(key)+' · '+number.format(price));paragraph(money());
+      button('ضع في العرباية',()=>{
+        const prices=Object.fromEntries(purchases.grocer);
+        const total=Object.entries(cart).reduce((sum,[item,count])=>sum+count*prices[item],0);
+        if(total+price>state.money){paragraph('هالغرض بيخلّي المجموع أكبر من رصيدك.');return;}
+        cart[key]=(cart[key]??0)+1;
+        panel.close();
+      });
+    });
+  }
+  function taxiOffer() {
+    const routes=[
+      {title:'school',x:-26,z:-11.35},
+      {title:'clinic',x:-21,z:-24.8},
+      {title:'supermarket',x:31,z:-6},
+      {title:'park',x:-10,z:6.3}
+    ];
+    open('taxiJob',()=>{
+      const next=routes[trips%routes.length];
+      paragraph('الراكب يريد الذهاب إلى '+text(next.title)+'.');
+      button('ابدأ الرحلة',()=>{trip=next;panel.close();});
+    });
+  }
+  function arriveTaxi() {
+    if(!trip)return;
+    trip=null;trips++;earn(20);
+    open('taxiJob',()=>paragraph('وصل الراكب. أجرك '+number.format(20)+'.'));
+  }
+
   function stockJob() {
     const rounds=[['milk','fridgeShelf','bookShelf','clothesShelf'],['rice','foodShelf','fridgeShelf','clothesShelf'],['coat','clothesShelf','foodShelf','bookShelf']];
     let n=0,feedback='';
@@ -197,6 +259,11 @@ export function bindLife(panel,{text,locations,bounds,position}) {
       mapDot=document.createElement('span');mapDot.className='city-map-you';
       mapDot.setAttribute('aria-label',text('youAreHere'));
       atlas.append(mapDot);
+      if(trip) {
+        const target=document.createElement('span');target.className='city-map-pin taxi-map-destination';
+        target.textContent='◆';target.title=text(trip.title);place(target,trip);atlas.append(target);
+        const label=document.createElement('li');label.textContent='◆ '+text(trip.title);legend.append(label);
+      }
       mapLabel=document.createElement('p');
       content.append(atlas,mapLabel,legend);
       updateMap();
@@ -220,7 +287,9 @@ export function bindLife(panel,{text,locations,bounds,position}) {
     for(const [key,n] of Object.entries(state.inventory)) if(n) paragraph(text(key)+' × '+number.format(n));
   });
   document.getElementById('city-map').onclick=map;
-  return {get open(){return panel.open;},earn,map,updateMap,show(kind) {
+  return {get open(){return panel.open;},get trip(){return trip;},get cart(){return cart;},earn,map,updateMap,taxiOffer,arriveTaxi,show(kind) {
+    if(kind==='lessonCircle') {lessons.show(open);return;}
+    if(kind==='takeCart'||kind==='checkoutCart'||kind.startsWith('cart-')) {shopping(kind);return;}
     if(purchases[kind]) buy(kind);
     else if(kind==='teach') teaching();
     else care(kind);

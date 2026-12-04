@@ -1,4 +1,12 @@
 window.mhPageTextDefaults = {
+  lessonCircle: 'حلقة التعلّم مع الشيخ',
+  lessonStudio: 'استديو عبارات الجزء الأول',
+  takeCart: 'خذ عرباية',
+  checkoutCart: 'صندوق السوبرماركت',
+  cartAdd: 'أضف إلى العرباية',
+  taxi: 'اركب التاكسي',
+  taxiJob: 'موقف التاكسي',
+  dropTaxi: 'أنزل الراكب',
   wallet: 'الرصيد',
   cityMap: 'خريطة المدينة',
   youAreHere: 'أنت هنا',
