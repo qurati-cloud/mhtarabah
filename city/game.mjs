@@ -41,7 +41,6 @@ function initialize() {
   const vehicleKinds = new Set(['car','bike','plane']);
   const seatKinds = new Set(['bench','swing','sleep','carousel','seesaw']);
   const hand=new THREE.Vector3(), goal=new THREE.Vector3(), startProp=new THREE.Vector3();
-  const floorLabel=byId('floor-label');
   const flightPanel=byId('flight-panel'), roles=byId('flight-roles'), flightTask=byId('flight-task');
   const flightButton=byId('flight-command'), flightClose=byId('flight-close');
   const jumpControl=byId('jump'), normalJump=jumpControl.textContent;
@@ -529,11 +528,6 @@ function initialize() {
     const insideHouse=position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
     world.floors.update(floor,insideHouse);
     world.house.visible=floor!==0;
-    floorLabel.hidden=!insideHouse || Boolean(flight);
-    if(!floorLabel.hidden) {
-      const levelText=text(['levelBasement','levelGround','levelUpper','levelRoof'][floor]);
-      if(floorLabel.textContent!==levelText) floorLabel.textContent=levelText;
-    }
     const orbitRadius = flight ? (flight.role==='pilot'?6.4:5.4) : floor===0 ? 2.7 : 7.8;
     const cameraElevation = floor===0 ? Math.min(elevation,.36) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
@@ -546,8 +540,7 @@ function initialize() {
     renderer.render(scene,camera);
     for (const pin of pins) {
       projected.copy(pin.point).project(camera);
-      const pinFloor=Number(pin.element.dataset.floor ?? 1);
-      const visible = !flight && (pin.element.hasAttribute('data-interior') ? insideHouse && pinFloor===floor : true) && projected.z < 1 && Math.abs(projected.x) < .91 &&
+      const visible = !flight && !insideHouse && projected.z < 1 && Math.abs(projected.x) < .91 &&
         Math.abs(projected.y) < .9 && pin.point.distanceTo(camera.position) < 35;
       pin.element.hidden = !visible;
       if (visible) {

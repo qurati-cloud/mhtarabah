@@ -1,8 +1,4 @@
 window.mhPageTextDefaults = {
-  levelBasement: 'القبو',
-  levelGround: 'الطابق الأرضي',
-  levelUpper: 'الطابق العلوي',
-  levelRoof: 'السطح',
   stairsUp: 'اصعد الدرج',
   stairsDown: 'انزل الدرج',
   carousel: 'اركب الدوّارة',

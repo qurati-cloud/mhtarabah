@@ -120,15 +120,3 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 }
 .flight-panel p { margin:0 0 .4rem; font-size:.9rem }
 .flight-panel button { min-height:36px }
-#floor-label {
-  position:absolute;
-  top:66px;
-  right:12px;
-  margin:0;
-  padding:.3rem .6rem;
-  border-radius:8px;
-  background:#244e40;
-  color:#fff8e9;
-  font-size:.82rem;
-  pointer-events:none;
-}
