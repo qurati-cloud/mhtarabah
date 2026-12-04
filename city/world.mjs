@@ -1,7 +1,7 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {buildFloors} from './floors.mjs?v=306';
+import {buildFloors} from './floors.mjs?v=310';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {buildHouse} from './house.mjs?v=306';
+import {buildHouse} from './house.mjs?v=310';
 
 const materials = new Map();
 function material(color) {
@@ -58,7 +58,7 @@ export function createWorld(scene) {
     blockers.push(bounds);
     return bounds;
   }
-  function door(x,z,width,color,title,rotation=0) {
+  function door(x,z,width,color,title,rotation=0,swing=-1) {
     const pivot = new THREE.Group();
     const half = width / 2;
     pivot.position.set(x - Math.cos(rotation)*half, 0, z + Math.sin(rotation)*half);
@@ -69,7 +69,7 @@ export function createWorld(scene) {
     round(pivot,new THREE.SphereGeometry(.069,10,8),width-.25,1.04,.123,0xffd16b);
     const bounds = rotation ? block(x,z,.20,width) : block(x,z,width,.20);
     bounds.leaf={pivot,width};
-    mark('door',x,z,{pivot,door:bounds,title,width,openAngle:rotation-Math.PI*.48});
+    mark('door',x,z,{pivot,door:bounds,title,width,openAngle:rotation+Math.PI*.48*swing});
   }
 
   function room(x, z, color, doorColor, title) {
@@ -221,7 +221,23 @@ export function createWorld(scene) {
         box(scene,x-2+i*.5,1.24,z+1.25,.34,.73,.09,[0x467782,0xa76b66,0xad8963][i+1]);
     }
   }
-  mark('homeLife',-9,-7.3,{life:true,range:1.25});
+  mark('homeLife',-9,-7.3,{life:true,range:.95});
+  const mother=mountCityCharacter(scene,'librarian');
+  mother.avatar.position.set(-9.55,.095,-8.45);
+  mother.avatar.scale.setScalar(1.13);
+  mark('mother',-9.30,-8.18,{life:true,range:1.08});
+  mark('studySchool',-26.2,-17.8,{life:true,range:1.2});
+  mark('parkTask',-10.35,15.7,{life:true,range:1.18});
+  for(const [id,x,z] of [[1,-10.1,13.8],[2,-12.7,12.7],[3,-8.25,15.95]]) {
+    const litter=box(scene,x,.10,z,.16,.13,.25,0xb0ddce);
+    litter.rotation.y=id*.52;
+    mark('parkCollect',x,z,{range:.85,life:true,litter,id});
+  }
+  box(scene,-8.1,.48,16.95,.64,.94,.63,0x3d7063);
+  box(scene,-8.1,.93,16.95,.71,.096,.68,0x68a491);
+  block(-8.1,16.95,.71,.68);
+  mark('parkBin',-8.1,16.16,{range:.85,life:true});
+  mark('libraryTask',18.45,11.9,{life:true,range:.96});
 
   box(scene, 9,.06,12.8,4.6,.05,3.0,0x58a69d);
   for (const x of [7.5,9,10.5]) box(scene,x,.093,12.8,.06,.012,2.85,0xf0d29b);
@@ -381,7 +397,7 @@ export function createWorld(scene) {
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
 
-  return {items,marker,cartRig,floors,house,facade,interiors,locations,bounds,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

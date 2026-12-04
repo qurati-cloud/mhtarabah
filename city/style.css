@@ -165,3 +165,5 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 }
 .city-life audio { width:100% }
 .taxi-map-destination { background:#ba6b2c;z-index:1 }
+#city-bank { order:-1; border-color:#275345; background:#275345; color:#fff8e9; font-size:.88rem; font-weight:700 }
+.life-tools { flex-wrap:wrap; max-width:calc(100% - 24px) }

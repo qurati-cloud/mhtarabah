@@ -20,13 +20,14 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,completedActivities:[]};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
       for(const key of ['money','sales','graded','delivered']) {
         if(Number.isSafeInteger(saved[key]) && saved[key]>=0) initial[key]=saved[key];
       }
+      if(Array.isArray(saved.completedActivities)) initial.completedActivities=saved.completedActivities.filter(x=>['studySchool','parkTask','libraryTask','parkCleanup'].includes(x));
       if([0,1,2,3,4].includes(saved.care)) initial.care=saved.care;
       for(const items of Object.values(purchases)) for(const [key] of items) {
         if(Number.isSafeInteger(saved.inventory?.[key]) && saved.inventory[key]>0) initial.inventory[key]=saved.inventory[key];
@@ -36,13 +37,14 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   const state=loadState();
   const title=panel.querySelector('#life-title');
   const content=panel.querySelector('#life-content');
   const bank=document.getElementById('city-bank');
   const money=()=>text('wallet')+' '+number.format(state.money);
   let mapDot,mapLabel, trip=null, trips=0, cart=null;
+  const litter=new Set();
   const lessons=mountLessons(panel,()=>earn(5));
   function save() {
     bank.textContent=money();
@@ -231,19 +233,85 @@ export function bindLife(panel,{text,locations,bounds,position}) {
           care(kind);
         });
         if(state.delivered) paragraph(text('delivered')+' '+number.format(state.delivered));
+        paragraph(text('homeStorageHelp'));
+      } else if(kind==='mother') {
+        paragraph(text(['motherAtHome','careClinic','carePharmacy','careReturn','careDone'][stage]));
         if(stage===0) button(text('checkMother'),()=>{state.care=1;save();care(kind);});
-        paragraph(text(['careStart','careClinic','carePharmacy','careReturn','careDone'][stage]));
         if(stage===3) button(text('handPrescription'),()=>{state.care=4;earn(10);care(kind);});
       } else if(kind==='clinic' && stage===1) {
-        paragraph(text('careAtClinic'));
-        button(text('escortMother'),()=>{state.care=2;save();care(kind);});
+        if(motherNearby()) {
+          paragraph(text('careAtClinic'));
+          button(text('escortMother'),()=>{state.care=2;save();care(kind);});
+        } else paragraph(text('waitForMother'));
       } else if(kind==='pharmacy' && stage===2) {
         paragraph(text('pharmacistChecks'));
         button(text('collectPrescription'),()=>{state.care=3;save();care(kind);});
       } else paragraph(text(stage===4?'careDone':stage===0?'careStart':kind==='clinic'?'carePharmacy':'careClinic'));
     });
   }
-  function map() {
+  const exercises={
+    studySchool:[
+      ['studentMath','studentMathCorrect','studentMathWrong'],
+      ['studentFocus','studentFocusCorrect','studentFocusWrong']
+    ],
+    libraryTask:[
+      ['readerLoan','readerLoanCorrect','readerLoanWrong'],
+      ['readerCare','readerCareCorrect','readerCareWrong']
+    ],
+    parkTask:[
+      ['parkClean','parkCleanCorrect','parkCleanWrong'],
+      ['parkTurn','parkTurnCorrect','parkTurnWrong']
+    ]
+  };
+  function activity(kind, index=0,retry=false) {
+    const list=exercises[kind];
+    open(kind,()=>{
+      if(kind==='parkTask' && index===0) paragraph(text('parkPhysical'));
+      paragraph(text(list[index][0]));
+      if(retry) paragraph(text('tryAgain'));
+      const options=list[index].slice(1);
+      if(index%2===0) options.reverse();
+      options.forEach(option=>button(text(option),()=>{
+        if(option!==list[index][1]) return activity(kind,index,true);
+        if(index+1<list.length) return activity(kind,index+1);
+        if(!state.completedActivities.includes(kind)) {
+          state.completedActivities.push(kind);
+          save();
+        }
+        open(kind,()=>{
+          paragraph(text('activityDone'));
+          button(text('activityReplay'),()=>activity(kind));
+        });
+      }));
+    });
+  }
+  function parkAction(kind,item) {
+    if(kind==='parkCollect') {
+      if(state.completedActivities.includes('parkCleanup')) return;
+      litter.add(item.id);
+      item.litter.visible=false;
+      open('parkTask',()=>paragraph(text('parkPhysical')+' '+number.format(litter.size)+' / '+number.format(3)));
+    } else {
+      open('parkTask',()=>{
+        if(litter.size<3) {paragraph(text('parkPhysical')+' '+number.format(litter.size)+' / '+number.format(3));return;}
+        state.completedActivities.push('parkCleanup');
+        litter.clear();
+        save();
+        paragraph(text('parkCleanDone'));
+      });
+    }
+  }
+  function guide() {
+    open('activityGuide',()=>{
+      paragraph(text('guideChoices'));
+      for(const [kind,key] of [['school','studySchool'],['supermarket','takeCart'],['bookshop','libraryTask'],['park','parkTask'],['home','mother']]) {
+        const place=locations.find(x=>x.title===kind);
+        if(!place) continue;
+        button(text(key),()=>map(place));
+      }
+    });
+  }
+  function map(goal=null) {
     open('cityMap',()=>{
       const atlas=document.createElement('div');atlas.className='city-map-board';
       const road=document.createElement('i');road.className='city-map-roads';atlas.append(road);
@@ -259,10 +327,12 @@ export function bindLife(panel,{text,locations,bounds,position}) {
       mapDot=document.createElement('span');mapDot.className='city-map-you';
       mapDot.setAttribute('aria-label',text('youAreHere'));
       atlas.append(mapDot);
-      if(trip) {
+      const carePlace=[null,'clinic','pharmacy','home',null][state.care];
+      const destination=trip??goal??locations.find(x=>x.title===carePlace);
+      if(destination) {
         const target=document.createElement('span');target.className='city-map-pin taxi-map-destination';
-        target.textContent='◆';target.title=text(trip.title);place(target,trip);atlas.append(target);
-        const label=document.createElement('li');label.textContent='◆ '+text(trip.title);legend.append(label);
+        target.textContent='◆';target.title=text(destination.title);place(target,destination);atlas.append(target);
+        const label=document.createElement('li');label.textContent='◆ '+text(destination.title);legend.append(label);
       }
       mapLabel=document.createElement('p');
       content.append(atlas,mapLabel,legend);
@@ -286,8 +356,11 @@ export function bindLife(panel,{text,locations,bounds,position}) {
     paragraph(money());
     for(const [key,n] of Object.entries(state.inventory)) if(n) paragraph(text(key)+' × '+number.format(n));
   });
-  document.getElementById('city-map').onclick=map;
-  return {get open(){return panel.open;},get trip(){return trip;},get cart(){return cart;},earn,map,updateMap,taxiOffer,arriveTaxi,show(kind) {
+  document.getElementById('city-map').onclick=()=>map();
+  document.getElementById('city-activities').onclick=guide;
+  return {get open(){return panel.open;},get trip(){return trip;},get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,map,updateMap,taxiOffer,arriveTaxi,show(kind,item) {
+    if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
+    if(exercises[kind]) {activity(kind);return;}
     if(kind==='lessonCircle') {lessons.show(open);return;}
     if(kind==='takeCart'||kind==='checkoutCart'||kind.startsWith('cart-')) {shopping(kind);return;}
     if(purchases[kind]) buy(kind);

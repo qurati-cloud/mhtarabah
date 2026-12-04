@@ -1,9 +1,9 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=309';
+import {createWorld} from './world.mjs?v=310';
 
-import {bindLife} from './life.mjs?v=309';
-import {stairPoint} from './floors.mjs?v=306';
+import {bindLife} from './life.mjs?v=310';
+import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
@@ -31,7 +31,44 @@ function initialize() {
   scene.add(sun);
   const world = createWorld(scene);
   const position = new THREE.Vector3(-9, 0, -2.6);
-  const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position});
+  const mother=world.mother;
+  const homeMother=mother.avatar.position.clone();
+  const trail=[];
+  let motherStage=0,motherStep=0,motherFollowing=false;
+  const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
+    motherNearby:()=>mother.avatar.position.distanceTo(position)<4});
+
+  if(life.parkComplete) for(const item of world.items) if(item.litter) item.litter.visible=false;
+
+  function updateMother(dt) {
+    const stage=life.careStage;
+    if(stage!==motherStage) {
+      motherStage=stage;
+      trail.length=0;
+      motherFollowing=false;
+      if(stage!==1) mother.avatar.position.copy(homeMother);
+    }
+    if(stage!==1||floor!==1||flight) return;
+    if(!motherFollowing) {
+      if(mother.avatar.position.distanceTo(position)>2.7) return;
+      motherFollowing=true;
+    }
+    const lastPoint=trail.at(-1)??mother.avatar.position;
+    if(Math.hypot(position.x-lastPoint.x,position.z-lastPoint.z)>.28) trail.push(position.clone());
+    const next=trail[0];
+    if(!next) return;
+    const current=mother.avatar.position;
+    if(trail.length<4 && Math.hypot(current.x-position.x,current.z-position.z)<1.12) return;
+    const dx=next.x-current.x,dz=next.z-current.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance<.085){trail.shift();return;}
+    const stride=Math.min(distance,dt*5.9);
+    current.x+=dx/distance*stride;
+    current.z+=dz/distance*stride;
+    mother.avatar.rotation.y=Math.atan2(dx,dz);
+    motherStep+=stride*8;
+    mother.feet.forEach((foot,i)=>{foot.position.z=Math.sin(motherStep+i*Math.PI)*.14;});
+  }
   const lookTarget = new THREE.Vector3();
   const desiredCamera = new THREE.Vector3();
   const direction = new THREE.Vector2();
@@ -80,7 +117,8 @@ function initialize() {
 
   function updateMission() {
     const next = missions.find(([kind]) => !completed.has(kind));
-    mission.textContent = text(next?.[1] ?? 'missionDone');
+    const careHint=['','careClinic','carePharmacy','careReturn',''][life.careStage];
+    mission.textContent = text(careHint || next?.[1] || 'missionDone');
   }
 
   function nearest() {
@@ -89,6 +127,8 @@ function initialize() {
     let distance = Infinity;
     for (const item of world.items) {
       if ((item.floor ?? 1)!==floor) continue;
+      if((item.kind==='parkCollect' && !item.litter.visible) || (item.kind==='parkBin' && life.parkComplete)) continue;
+      if(item.kind==='mother' && life.careStage===1) continue;
       if (item.kind === 'door' && item.door.open) continue;
       if (item.kind.startsWith('shelf') && !item.prop.visible) continue;
       const d = Math.hypot(position.x - item.x, position.z - item.z);
@@ -131,7 +171,7 @@ function initialize() {
     if(item.life) {
       keys.clear();
       stick.set(0,0);
-      life.show(kind);
+      life.show(kind,item);
     } else if(kind==='television') {
       keys.clear();
       stick.set(0,0);
@@ -596,6 +636,8 @@ function initialize() {
     if (now > hintUntil) status.textContent = '';
     updateMission();
     life.updateMap();
+    updateMother(dt);
+    mother.avatar.visible=floor!==0;
     const inSupermarket=position.x>27.6 && position.x<36.4 && position.z>-14.5 && position.z<-7.5;
     if(life.cart) {
       world.cartRig.visible=inSupermarket && !mounted;
@@ -613,7 +655,7 @@ function initialize() {
     world.facade.visible=!insideHouse;
     world.house.visible=floor!==0 || transition?.next===1;
     const orbitRadius = flight ? (flight.role==='pilot'?flying?10.4:6.4:5.4) : floor===0 ? 2.7 : insideHouse || interior ? 4.8 : 7.8;
-    const cameraElevation = floor===0 ? Math.min(elevation,.36) : elevation;
+    const cameraElevation = insideHouse && floor<3 ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
     else if(flight) lookTarget.copy(avatar.position).y+=.35;
@@ -621,6 +663,8 @@ function initialize() {
     desiredCamera.set(lookTarget.x + Math.sin(viewAngle)*orbitDepth,
       lookTarget.y + Math.sin(cameraElevation)*orbitRadius, lookTarget.z + Math.cos(viewAngle)*orbitDepth);
     camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));
+    if(insideHouse && floor<3 && !transition) camera.position.y=Math.min(camera.position.y,world.floors.levels[floor+1]-.36);
+    if(insideHouse && transition) camera.position.y=Math.min(camera.position.y,avatar.position.y+1.88);
     camera.lookAt(lookTarget);
     if((insideHouse || interior) && !flight) {
       scene.updateMatrixWorld();

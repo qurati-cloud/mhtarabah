@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 
-import {slab} from './floors.mjs?v=306';
+import {slab} from './floors.mjs?v=310';
 
 export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   const originX = -9, originZ = -5.5;
@@ -47,7 +47,7 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   }
 
   // Interior doors pivot around the jambs and open onto the rooms.
-  door(originX-1.1,originZ-5.91,1.48,oak,'bedroom',Math.PI/2);
+  door(originX-1.1,originZ-5.91,1.48,oak,'bedroom',Math.PI/2,1);
   door(originX+1.1,originZ-5.91,1.48,sea,'bathroom',Math.PI/2);
 
   function windowAt(x,z,width) {
