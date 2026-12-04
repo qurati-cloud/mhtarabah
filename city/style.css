@@ -90,3 +90,45 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .design-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:1rem }
 .design-grid a { display:grid; gap:.6rem; align-content:start; padding:.75rem; color:#213829; background:#fffdfa; border:1px solid #ad986d; border-radius:12px; text-align:center }
 .design-grid img { width:100%; height:auto; display:block; border-radius:8px }
+.city-notice {
+  position:absolute;
+  z-index:2;
+  top:max(12px, env(safe-area-inset-top));
+  left:max(12px, env(safe-area-inset-left));
+  right:max(65px, calc(env(safe-area-inset-right) + 58px));
+  margin:0;
+  padding:.42rem .6rem;
+  border-radius:10px;
+  background:#fff8e9;
+  font-size:clamp(.75rem, 2.95vw, .95rem);
+  line-height:1.5;
+  pointer-events:none;
+}
+.flight-panel {
+  position:absolute;
+  z-index:1;
+  top:72px;
+  left:12px;
+  right:12px;
+  margin-inline:auto;
+  width:fit-content;
+  max-width:calc(100% - 24px);
+  padding:.45rem .6rem;
+  text-align:center;
+  background:#fffaedee;
+  border-radius:12px;
+}
+.flight-panel p { margin:0 0 .4rem; font-size:.9rem }
+.flight-panel button { min-height:36px }
+#floor-label {
+  position:absolute;
+  top:66px;
+  right:12px;
+  margin:0;
+  padding:.3rem .6rem;
+  border-radius:8px;
+  background:#244e40;
+  color:#fff8e9;
+  font-size:.82rem;
+  pointer-events:none;
+}

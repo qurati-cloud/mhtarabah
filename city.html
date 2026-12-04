@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدينة محمد وحبيبة</title>
-<link rel="stylesheet" href="city/style.css?v=301">
+<link rel="stylesheet" href="city/style.css?v=302">
 </head>
 <body>
 <main>
@@ -22,6 +22,18 @@
   </div>
   <section class="game" id="game" aria-label="التجوّل في المدينة">
     <div id="viewport"></div>
+    <p class="city-notice" data-text-key="city.html:notice">الكتابات والأعمال والصور في هذه اللعبة من باب الفرض والتقدير</p>
+    <p id="floor-label" hidden></p>
+    <section id="flight-panel" class="flight-panel" hidden>
+      <p id="flight-task" aria-live="polite"></p>
+      <div id="flight-roles">
+        <button type="button" data-role="passenger" data-text-key="city.html:passenger">راكب</button>
+        <button type="button" data-role="pilot" data-text-key="city.html:pilot">قبطان</button>
+        <button type="button" data-role="attendant" data-text-key="city.html:attendant">مضيف</button>
+      </div>
+      <button id="flight-command" type="button" hidden></button>
+      <button id="flight-close" type="button" data-text-key="city.html:closeRoles">إلغاء</button>
+    </section>
     <button id="fullscreen" type="button" aria-label="ملء الشاشة" title="ملء الشاشة" aria-pressed="false">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
@@ -33,6 +45,12 @@
       <span hidden data-interior data-position="-5.5,1.82,-8.5" data-text-key="city.html:pin-kitchen">المطبخ</span>
       <span hidden data-interior data-position="-12.6,1.82,-13.0" data-text-key="city.html:pin-bedroom">غرفة النوم</span>
       <span hidden data-interior data-position="-5.5,1.82,-13.0" data-text-key="city.html:pin-bathroom">الحمّام</span>
+      <span hidden data-interior data-floor="0" data-position="-9,-1.1,-11" data-text-key="city.html:storage">القبو</span>
+      <span hidden data-interior data-floor="2" data-position="-9,4.5,-11" data-text-key="city.html:study">الطابق العلوي</span>
+      <span hidden data-interior data-floor="3" data-position="-9,7.25,-11" data-text-key="city.html:terrace">السطح</span>
+      <span hidden data-interior data-position="-9,1.65,-13.2" data-text-key="city.html:stairs">الدرج</span>
+      <span data-position="-20,2.95,11.85" data-text-key="city.html:bakery">المخبز</span>
+      <span data-position="20,2.95,14.85" data-text-key="city.html:bookshop">المكتبة</span>
       <span data-position="-9,3.05,-5.5" data-text-key="city.html:pin-home">البيت</span>
       <span data-position="9,3.05,-5.5" data-text-key="city.html:pin-shop">المحلّ</span>
       <span data-position="9,3.05,16.5" data-text-key="city.html:pin-mosque">المسجد</span>
@@ -65,6 +83,6 @@
 </main>
 <script src="city/messages.js"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=301"></script>
+<script type="module" src="city/game.mjs?v=302"></script>
 </body>
 </html>

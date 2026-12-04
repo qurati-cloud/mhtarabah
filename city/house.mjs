@@ -11,7 +11,7 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   const entrance = (x,z,width,title) => door(originX+x,originZ+z,width,oak,title);
   const action = (kind,x,z,extra={}) => mark(kind,originX+x,originZ+z,extra);
   const seat = (kind,x,z,seatX,seatZ) =>
-    action(kind,x,z,{seatX:originX+seatX,seatZ:originZ+seatZ});
+    action(kind,x,z,{seatX:originX+seatX,seatZ:originZ+seatZ,seatY:.76});
 
   // The rooms form two wings around a straight, unobstructed entrance hall.
   b(0,-.02,-5,12.5,.18,10.3,0xca9a68);
@@ -107,8 +107,8 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   const meal = r(new THREE.SphereGeometry(.13,12,8),2.87,.85,-2.52,0xdc7654);
   const cup = r(new THREE.CylinderGeometry(.10,.08,.24,12),3.57,.88,-2.52,0x62a6c1);
   r(new THREE.CylinderGeometry(.23,.206,.045,20),2.87,.793,-2.52,white);
-  action('eat',2.86,-1.95,{prop:meal});
-  action('drink',3.59,-1.95,{prop:cup});
+  action('eat',2.86,-1.88,{prop:meal,range:1.22});
+  action('drink',3.59,-1.88,{prop:cup,range:1.22});
 
   // Bedroom: wardrobe, bedside table, carpet and an interactive bed.
   b(-3.56,.114,-7.9,3.53,.024,3,0xa99ab4);

@@ -41,8 +41,8 @@ export function mountCityCharacter(scene, name) {
     return mesh(parent,new THREE.TubeGeometry(curve,10,radius,5,false),color,0,0,0);
   }
 
-  profile(torso, [[0,-.50],[girl?.34:.29,-.50],[girl?.35:.30,-.46],[.29,-.15],[.25,.32],[.25,.47],[.18,.55],[0,.55]], palette.cloth,.77);
-  profile(torso, [[.29,-.49],[.296,-.48],[.295,-.455],[.29,-.448]],palette.trim,.77);
+  const robe=profile(torso, [[0,-.50],[girl?.34:.29,-.50],[girl?.35:.30,-.46],[.29,-.15],[.25,.32],[.25,.47],[.18,.55],[0,.55]], palette.cloth,.77);
+  const hem=profile(torso, [[.29,-.49],[.296,-.48],[.295,-.455],[.29,-.448]],palette.trim,.77);
   const elbows = [];
   const arms = [-1,1].map(side => {
     const arm = new THREE.Group();
@@ -102,7 +102,34 @@ export function mountCityCharacter(scene, name) {
   oval(head,0,-.042,.254,.028,.043,.036,palette.skin);
   line(head,[[-.058,-.103,.232],[-.024,-.124,.24],[.026,-.124,.24],[.059,-.101,.23]],0x8f4c46,.009);
 
+  const lap=oval(torso,0,-.15,.16,.285,.15,.33,palette.cloth);
+  const handPoint=new THREE.Vector3(0,-.216,.01);
+  const from=new THREE.Vector3(), to=new THREE.Vector3(), pivot=new THREE.Vector3();
+  const rotation=new THREE.Quaternion();
   return {avatar,arms,elbows,feet,head,
+    hand(out) { return elbows[1].localToWorld(out.copy(handPoint)); },
+    reach(point) {
+      for(let i=0;i<6;i++) for(const joint of [elbows[1],arms[1]]) {
+        joint.parent.worldToLocal(elbows[1].localToWorld(from.copy(handPoint)));
+        joint.parent.worldToLocal(to.copy(point));
+        pivot.copy(joint.position);
+        from.sub(pivot).normalize();
+        to.sub(pivot).normalize();
+        joint.quaternion.premultiply(rotation.setFromUnitVectors(from,to));
+      }
+    },
+    seat(active) {
+      lap.visible=active;
+      robe.scale.y=active ? .78 : 1;
+      hem.visible=!active;
+      if(!active) return;
+      torso.position.y=.31;
+      torso.rotation.x=.05;
+      for(const foot of feet) {
+        foot.position.y=-.23;
+        foot.position.z=.41;
+      }
+    },
     crouch(amount) {
       torso.position.y = .72 - .42*amount;
       torso.rotation.x = .55*amount;

@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {mountCityCharacter} from './character.mjs?v=298';
-import {createWorld} from './world.mjs';
+import {mountCityCharacter} from './character.mjs?v=302';
+import {createWorld} from './world.mjs?v=302';
 
 const byId = id => document.getElementById(id);
 const messages = window.mhPageTextDefaults;
@@ -39,7 +39,13 @@ function initialize() {
   const projected = new THREE.Vector3();
   const missions = [['listen','missionVisit'],['swing','missionPark'],['shop','missionShop']];
   const vehicleKinds = new Set(['car','bike','plane']);
-  const seatKinds = new Set(['bench','swing','sleep']);
+  const seatKinds = new Set(['bench','swing','sleep','carousel','seesaw']);
+  const hand=new THREE.Vector3(), goal=new THREE.Vector3(), startProp=new THREE.Vector3();
+  const floorLabel=byId('floor-label');
+  const flightPanel=byId('flight-panel'), roles=byId('flight-roles'), flightTask=byId('flight-task');
+  const flightButton=byId('flight-command'), flightClose=byId('flight-close');
+  const jumpControl=byId('jump'), normalJump=jumpControl.textContent;
+  let floor=1, flight=null, pendingPlane=null, flightCoins=0;
   let character, facing = 0, viewAngle = 0, elevation = .38;
   let run = false, velocity = 0, jump = 0;
   let mounted = null, animation = null, target = null, hintUntil = 0;
@@ -74,16 +80,19 @@ function initialize() {
     let winner = null;
     let distance = 2.05;
     for (const item of world.items) {
+      if ((item.floor ?? 1)!==floor) continue;
       if (item.kind === 'door' && item.door.open) continue;
       if (item.kind.startsWith('shelf') && !item.prop.visible) continue;
       const d = Math.hypot(position.x - item.x, position.z - item.z);
-      if (d < distance) { distance = d; winner = item; }
+      if (d <= (item.range ?? 2.05) && (d < distance || !winner)) { distance = d; winner = item; }
     }
     return winner;
   }
 
   function use() {
     if (mounted) {
+      if(flight?.altitude>.15 || flight?.airborne) return showHint('landFirst');
+      if(flight) closeFlight();
       const leaving = mounted;
       mounted = null;
       position.y = 0;
@@ -91,20 +100,26 @@ function initialize() {
         leaving.rig.position.y = 0;
         leaving.x = leaving.rig.position.x;
         leaving.z = leaving.rig.position.z;
-        const x = leaving.x + (leaving.kind === 'plane' ? 2.9 : 1.15);
+        const x = leaving.x + (leaving.kind === 'plane' ? 3.3 : 1.15);
         if (!world.obstructed(x, leaving.z)) position.x = x;
       } else {
         position.set(leaving.x, 0, leaving.z);
       }
       return;
     }
-    if (animation || !target) return;
+    if (animation || pendingPlane || !target) return;
     const item = target;
     const {kind} = item;
-    if (kind === 'door') {
-      item.door.open = true;
-      item.pivot.rotation.y = item.openAngle;
-      showHint(item.title);
+    if (kind==='plane') {
+      pendingPlane=item;
+      flightPanel.hidden=false;
+      roles.hidden=false;
+      flightTask.textContent=text('chooseRole');
+      flightButton.hidden=true;
+      flightClose.hidden=false;
+    } else if (kind === 'door' || kind === 'stairsUp' || kind === 'stairsDown') {
+      animation={item,start:time,duration:kind==='door' ? .8 : .95, from:position.clone(), rotation:item.pivot?.rotation.y};
+      facing=Math.atan2(item.x-position.x,item.z-position.z);
     } else if (kind === 'listen') {
       if (!audio.paused) {
         audio.pause();
@@ -119,10 +134,10 @@ function initialize() {
         position.set(item.x, 0, item.z);
       }
       if (kind === 'swing') completed.add('swing');
-      if (kind === 'plane') showHint('planeHelp');
+
     } else {
-      animation = {item, start:time, duration:kind === 'slide' ? 1.35 : .76};
-      facing = Math.atan2(item.x - position.x, item.z - .6 - position.z);
+      animation = {item, start:time, duration:kind === 'slide' ? 1.35 : 1.05, origin:item.prop?.position.clone()};
+      facing = Math.atan2((item.prop?.position.x ?? item.x) - position.x,(item.prop?.position.z ?? item.z) - position.z);
     }
   }
 
@@ -138,11 +153,55 @@ function initialize() {
     ArrowUp:'up', w:'up', ArrowDown:'down', s:'down',
     ArrowLeft:'left', a:'left', ArrowRight:'right', d:'right'
   };
+  function closeFlight() {
+    mounted.cabin.visible=false;
+    mounted.shell.visible=true;
+    flightPanel.hidden=true;
+    jumpControl.textContent=normalJump;
+    flight=null;
+  }
+  function syncFlight() {
+    if(!flight) return;
+    const role=flight.role;
+    flightTask.textContent=role==='pilot' ?
+      text(flight.airborne?'pilotAir':'pilotGround') :
+      role==='passenger' ? text(flight.airborne?'passengerAir':'passengerGround') :
+      text(flight.tray?'serveTray':'fetchTray')+' · '+text('coins')+' '+flightCoins;
+    flightButton.textContent=text(role==='attendant' ?
+      (flight.tray?'serve':'fetch') : (flight.airborne?'land':'takeoff'));
+    jumpControl.textContent=role==='pilot' ? flightButton.textContent : normalJump;
+  }
+  function flightCommand() {
+    if(!flight) return;
+    if(flight.role==='attendant') {
+      const z=flight.walk;
+      if(!flight.tray && z<1.25) return showHint('goGalley');
+      if(flight.tray && z>-.35) return showHint('goPassengers');
+      if(flight.tray) flightCoins+=5;
+      flight.tray=!flight.tray;
+      mounted.tray.visible=flight.tray;
+    } else flight.airborne=!flight.airborne;
+    syncFlight();
+  }
+  for(const button of roles.querySelectorAll('[data-role]')) button.onclick=()=>{
+    mounted=pendingPlane;
+    pendingPlane=null;
+    position.set(mounted.x,0,mounted.z);
+    facing=mounted.rig.rotation.y;
+    mounted.cabin.visible=true;
+    mounted.shell.visible=false;
+    mounted.tray.visible=false;
+    flight={role:button.dataset.role,airborne:false,altitude:0,walk:1.7,tray:false};
+    roles.hidden=true;
+    flightButton.hidden=false;
+    flightClose.hidden=true;
+    syncFlight();
+  };
+  flightButton.onclick=flightCommand;
+  flightClose.onclick=()=>{pendingPlane=null;flightPanel.hidden=true;};
   const jumpButton = () => {
-    if (mounted?.kind === 'plane') {
-      if (mounted.rig.position.y < 1) mounted.rig.position.y = 3.2;
-      else mounted.rig.position.y = 0;
-    } else if (!mounted && !animation && jump === 0) velocity = 5.8;
+    if (flight?.role==='pilot') flightCommand();
+    else if (!mounted && !animation && jump === 0) velocity = 5.8;
   };
   function toggleRun() {
     run = !run;
@@ -263,8 +322,8 @@ function initialize() {
     byId('game').addEventListener('contextmenu', event => event.preventDefault());
     for (const button of document.querySelectorAll('[data-character]')) {
       button.onclick = () => {
+        if (flight || pendingPlane || animation) return;
         if (mounted) use();
-        animation = null;
         select(button.dataset.character);
         button.blur();
       };
@@ -284,8 +343,8 @@ function initialize() {
   }
 
   function move(x, z, flying = false) {
-    if (flying ? Math.abs(x) <= 29 : !world.obstructed(x, position.z)) position.x = x;
-    if (flying ? Math.abs(z) <= 27 : !world.obstructed(position.x, z)) position.z = z;
+    if (flying ? Math.abs(x) <= 29 : !world.obstructed(x, position.z, floor)) position.x = x;
+    if (flying ? Math.abs(z) <= 27 : !world.obstructed(position.x, z, floor)) position.z = z;
   }
 
   function frame(now) {
@@ -297,10 +356,18 @@ function initialize() {
       stick.y + Number(pressed.has('down')) - Number(pressed.has('up')));
     if (direction.lengthSq() > 1) direction.normalize();
     const fast = run || keys.has('Shift');
-    const driving = mounted && vehicleKinds.has(mounted.kind);
-    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation;
-    const flying = driving && mounted.kind === 'plane' && mounted.rig.position.y > 1;
-    if (moving) {
+    const driving = mounted && vehicleKinds.has(mounted.kind) && (!flight || flight.role==='pilot');
+    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane;
+    if(flight) {
+      const altitude=flight.airborne ? 7 : 0;
+      flight.altitude=THREE.MathUtils.lerp(flight.altitude,altitude,1-Math.exp(-dt*1.4));
+      if(Math.abs(flight.altitude-altitude)<.04) flight.altitude=altitude;
+      mounted.rig.position.y=flight.altitude;
+      if(flight.role==='attendant') flight.walk=THREE.MathUtils.clamp(flight.walk+direction.y*dt*2,-2.1,1.9);
+      if(flight.role==='passenger' && flight.airborne) position.z=Math.max(-24,position.z-dt*1.8);
+    }
+    const flying = Boolean(flight && flight.altitude>.4);
+    if (moving && (!flight || flight.role==='pilot')) {
       const dx = direction.x * Math.cos(viewAngle) + direction.y * Math.sin(viewAngle);
       const dz = direction.y * Math.cos(viewAngle) - direction.x * Math.sin(viewAngle);
       const speed = driving ? (flying ? 9 : 5.6) : fast ? 5.4 : 3.1;
@@ -313,14 +380,15 @@ function initialize() {
       velocity -= 17 * dt;
       if (!jump && velocity < 0) velocity = 0;
     }
-    let posture = 0;
+    let posture = 0, seated=false;
     const avatar = character.avatar;
     avatar.rotation.set(0, facing, 0);
     avatar.scale.setScalar(1);
-    avatar.position.set(position.x, jump, position.z);
+    avatar.position.set(position.x, world.floors.levels[floor]+jump, position.z);
     for (let i=0;i<2;i++) {
       const swing = moving && !driving ? Math.sin(step + i*Math.PI) : 0;
-      character.arms[i].rotation.x = swing * .58;
+      character.arms[i].rotation.set(swing * .58,0,i===0?-.16:.16);
+      character.elbows[i].rotation.set(0,0,0);
       character.elbows[i].rotation.x = moving && !driving ? -.23 - Math.max(0,-swing)*.38 : -.08;
       character.feet[i].position.z = -swing * .23;
       character.feet[i].position.y = .12 + Math.max(0,swing)*.09;
@@ -331,20 +399,47 @@ function initialize() {
       character.arms[1].rotation.x = -.55;
       character.elbows[0].rotation.x = -.62;
       character.elbows[1].rotation.x = -.62;
-      if (driving) {
+      if(flight) {
+        mounted.rig.position.set(position.x,flight.altitude,position.z);
+        mounted.rig.rotation.y=facing;
+        const {role,walk}=flight;
+        if(role==='attendant') avatar.rotation.y=facing+(direction.y<0 ? Math.PI : 0);
+        const spot=role==='pilot' ? [0,.89,1.94] : role==='passenger' ? [-.72,.94,-.85] : [0,.47,walk];
+        avatar.position.copy(mounted.rig.localToWorld(goal.fromArray(spot)));
+        avatar.scale.setScalar(.76);
+        seated=role!=='attendant';
+        if(role==='attendant') {
+          const sway=Math.sin(time*10)*Math.abs(direction.y);
+          character.feet[0].position.z=sway*.23;
+          character.feet[1].position.z=-sway*.23;
+          character.arms[1].rotation.x=flight.tray?-1.0:0;
+          character.elbows[1].rotation.x=flight.tray?-.54:0;
+          mounted.cabin.worldToLocal(character.hand(hand));
+          mounted.tray.position.copy(hand).add(goal.set(0,.04,.15));
+        }
+      } else if (driving) {
+        seated=true;
         mounted.rig.position.x = position.x;
         mounted.rig.position.z = position.z;
         mounted.rig.rotation.y = facing;
         avatar.position.y = mounted.rig.position.y + (mounted.kind === 'bike' ? .57 : .62);
         avatar.position.z -= mounted.kind === 'bike' ? .08 : .22;
         avatar.scale.setScalar(.66);
+      } else if(mounted.kind==='carousel' || mounted.kind==='seesaw') {
+        seated=true;
+        if(mounted.kind==='carousel') mounted.rig.rotation.y=time*1.5;
+        else mounted.rig.rotation.z=Math.sin(time*2.8)*.23;
+        avatar.position.copy(mounted.rig.localToWorld(goal.set(mounted.kind==='carousel'?.72:1.1,.17,0)));
+        avatar.rotation.y=mounted.rig.rotation.y;
       } else if (mounted.kind === 'swing') {
+        seated=true;
         mounted.rig.rotation.x = Math.sin(time*2.8)*.26;
         avatar.position.copy(mounted.rig.localToWorld(new THREE.Vector3(0,-2.02,.10)));
-        avatar.position.y -= .38;
+        avatar.position.y += .08;
         avatar.rotation.y = 0;
       } else {
-        avatar.position.set(mounted.seatX, .25, mounted.seatZ);
+        avatar.position.set(mounted.seatX, mounted.seatY ?? .66, mounted.seatZ);
+        seated=mounted.kind!=='sleep';
         avatar.rotation.y = 0;
         if (mounted.kind === 'sleep') {
           posture = 0;
@@ -353,36 +448,74 @@ function initialize() {
         }
       }
     }
-    if (animation) {
-      const {item, start, duration} = animation;
-      const phase = Math.min(1,(time-start)/duration);
-      const reach = Math.sin(phase*Math.PI);
-      if (item.kind === 'slide') {
-        avatar.position.set(item.x, Math.max(0,1.8*(1-phase)), item.z+phase*3.1);
-        posture = .35;
-        avatar.rotation.y = 0;
-      } else {
-        posture = item.kind === 'shelfLow' ? reach*.65 : 0;
-        const feeding = item.kind === 'eat' || item.kind === 'drink';
-        character.arms[1].rotation.x = -reach*(item.kind === 'shelfHigh' ? 2.25 : 1.45);
-        character.elbows[1].rotation.x = -.12 - reach*(feeding ? 1.24 : .25);
-      }
-      if (phase >= 1) {
-        if (item.kind === 'slide') position.set(item.x,0,item.z+3.1);
-        if (item.kind.startsWith('shelf')) {
-          item.prop.visible = false;
-          completed.add('shop');
-          showHint('take');
-        }
-        animation = null;
-      }
-    }
     look *= Math.exp(-dt * 1.4);
     character.head.rotation.y = look;
     character.crouch(posture);
+    character.seat(seated);
+    if (animation) {
+      const {item,start,duration,from,rotation,origin}=animation;
+      const phase=Math.min(1,(time-start)/duration);
+      if(item.kind==='slide') {
+        avatar.position.set(item.x,Math.max(0,1.8*(1-phase)),item.z+phase*3.1);
+        avatar.rotation.y=0;
+      } else if(item.next!==undefined) {
+        avatar.position.set(THREE.MathUtils.lerp(from.x,item.x,phase),
+          THREE.MathUtils.lerp(world.floors.levels[floor],world.floors.levels[item.next],phase),
+          THREE.MathUtils.lerp(from.z,item.endZ,phase));
+        if(phase===1) {floor=item.next;position.set(item.x,0,item.endZ);}
+      } else if(item.kind==='door') {
+        item.pivot.localToWorld(goal.set(item.width-.25,1.04,.13));
+        if(phase<.28) {
+          const dx=goal.x-position.x, dz=goal.z-position.z;
+          const distance=Math.hypot(dx,dz);
+          if(distance>.70) {
+            const stride=Math.min(dt*4.8,distance-.70)/distance;
+            move(position.x+dx*stride,position.z+dz*stride);
+            avatar.position.set(position.x,world.floors.levels[floor],position.z);
+          }
+          avatar.rotation.y=facing=Math.atan2(dx,dz);
+        }
+        character.hand(hand);
+        character.reach(hand.lerp(goal,Math.min(1,phase*4,(1-phase)*6)));
+        item.pivot.rotation.y=THREE.MathUtils.lerp(rotation,item.openAngle,THREE.MathUtils.clamp((phase-.25)/.7,0,1));
+        if(phase===1) {item.door.open=true;showHint(item.title);}
+      } else if(item.prop) {
+        if(item.kind==='shelfLow') character.crouch(.45*Math.sin(phase*Math.PI));
+        if(item.kind==='shelfHigh') avatar.position.y+=.17*Math.sin(phase*Math.PI);
+        if(phase<.3 && origin) {
+          const dx=origin.x-position.x, dz=origin.z-position.z;
+          const distance=Math.hypot(dx,dz);
+          if(distance>.55) {
+            const stride=Math.min(dt*3.8,distance-.55)/distance;
+            move(position.x+dx*stride,position.z+dz*stride);
+            avatar.position.x=position.x;
+            avatar.position.z=position.z;
+          }
+        }
+        const feeding=item.kind==='eat'||item.kind==='drink';
+        const carry=phase>.3;
+        if(feeding && carry) {
+          character.head.localToWorld(goal.set(.06,-.13,.33));
+          goal.lerp(origin,THREE.MathUtils.clamp((phase-.78)/.20,0,1));
+        } else goal.copy(origin);
+        character.hand(hand);
+        character.reach(hand.lerp(goal,Math.min(1,phase*4,(1-phase)*7)));
+        if(carry) item.prop.position.copy(character.hand(hand));
+        if(phase===1) item.prop.position.copy(origin);
+      }
+      if(phase===1) {
+        if(item.kind==='slide') position.set(item.x,0,item.z+3.1);
+        if(item.kind.startsWith('shelf')) {
+          item.prop.visible=false;
+          completed.add('shop');
+          showHint(item.product ?? 'take');
+        }
+        animation=null;
+      }
+    }
     target = nearest();
     world.marker.visible = Boolean(target);
-    if (target) world.marker.position.set(target.x,.10,target.z);
+    if (target) world.marker.position.set(target.x,world.floors.levels[floor]+.10,target.z);
     const label = mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'listen' && !audio.paused ? 'stopAudio' : target?.kind ?? 'action';
     const labelText = text(label);
@@ -390,21 +523,31 @@ function initialize() {
       action.textContent = labelText;
       lastAction = labelText;
     }
-    action.disabled = Boolean(animation) || (!target && !mounted);
+    action.disabled = Boolean(animation || pendingPlane) || (!target && !mounted);
     if (now > hintUntil) status.textContent = '';
     updateMission();
-    const orbitRadius = flying ? 8.5 : 7.8;
-    const orbitDepth = Math.cos(elevation) * orbitRadius;
-    lookTarget.set(position.x, flying ? mounted.rig.position.y + .6 : 1, position.z);
+    const insideHouse=position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
+    world.floors.update(floor,insideHouse);
+    world.house.visible=floor!==0;
+    floorLabel.hidden=!insideHouse || Boolean(flight);
+    if(!floorLabel.hidden) {
+      const levelText=text(['levelBasement','levelGround','levelUpper','levelRoof'][floor]);
+      if(floorLabel.textContent!==levelText) floorLabel.textContent=levelText;
+    }
+    const orbitRadius = flight ? (flight.role==='pilot'?6.4:5.4) : floor===0 ? 2.7 : 7.8;
+    const cameraElevation = floor===0 ? Math.min(elevation,.36) : elevation;
+    const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
+    if(flight) lookTarget.copy(avatar.position).y+=.35;
+    else lookTarget.set(position.x,avatar.position.y-jump+1,position.z);
     desiredCamera.set(lookTarget.x + Math.sin(viewAngle)*orbitDepth,
-      lookTarget.y + Math.sin(elevation)*orbitRadius, lookTarget.z + Math.cos(viewAngle)*orbitDepth);
+      lookTarget.y + Math.sin(cameraElevation)*orbitRadius, lookTarget.z + Math.cos(viewAngle)*orbitDepth);
     camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));
     camera.lookAt(lookTarget);
     renderer.render(scene,camera);
     for (const pin of pins) {
       projected.copy(pin.point).project(camera);
-      const insideHouse = position.x > -15 && position.x < -3 && position.z < -5.65 && position.z > -15.6;
-      const visible = (!pin.element.hasAttribute('data-interior') || insideHouse) && projected.z < 1 && Math.abs(projected.x) < .91 &&
+      const pinFloor=Number(pin.element.dataset.floor ?? 1);
+      const visible = !flight && (pin.element.hasAttribute('data-interior') ? insideHouse && pinFloor===floor : true) && projected.z < 1 && Math.abs(projected.x) < .91 &&
         Math.abs(projected.y) < .9 && pin.point.distanceTo(camera.position) < 35;
       pin.element.hidden = !visible;
       if (visible) {
