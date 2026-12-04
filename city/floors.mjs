@@ -73,7 +73,24 @@ export function buildFloors(scene, {box, mark}) {
   box(roof,-5.25,.58,-9.2,1.65,.13,.58,0xac754d);
   box(roof,-5.25,.87,-9.46,1.65,.55,.12,0xac754d);
   mark('bench',-5.25,-8.55,{floor:3,seatX:-5.25,seatZ:-9.18,seatY:6.31});
+  const landings=[];
   const flights=[];
+  for(const floor of [2,3]) {
+    const {back,front}=stairwell;
+    const z0=floor===2 ? -15.53 : front;
+    const z1=floor===2 ? back : front+1.05;
+    const landing=new THREE.Group();
+    scene.add(landing);
+    const y=levels[floor];
+    box(landing,-9,y-.12,(z0+z1)/2,2.04,.24,z1-z0,0xc5a982);
+    for(const x of [-10.06,-7.94])
+      box(landing,x,y+.42,(z0+z1)/2,.075,.84,z1-z0,0xd9bd92);
+    if(floor===2) {
+      box(landing,-9,y+.52,-15.49,2.10,1.04,.16,0xf1dcba);
+      box(landing,-9,y+1.14,-15.38,1.22,.51,.07,0x83a7ac);
+    }
+    landings.push({floor,landing});
+  }
   for(let floor=0;floor<3;floor++) {
     const reverse=floor!==1;
     const {back,front}=stairwell;
@@ -119,9 +136,10 @@ export function buildFloors(scene, {box, mark}) {
     if(floor!==0 && x>left-.18 && x<right+.18 && z>back+.09 && z<front-.09) return true;
     return (collisions[floor]??[]).some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+.24&&Math.abs(z-cz)<d/2+.24);
   }, update(floor,inside,transition) {
-    groups[0].visible=inside && (floor===0 || transition?.next===0);
+    groups[0].visible=inside && (floor<=1 || transition?.next===0);
     groups[2].visible=!inside || floor>=2 || transition?.next===2;
     groups[3].visible=!inside || floor===3 || transition?.next===3;
+    for(const {floor:level,landing} of landings) landing.visible=inside && level===floor+1 && !groups[level].visible;
     flights.forEach((group,i)=>group.visible=inside && (i===floor || i===floor-1 || i===transition?.next));
   }};
 }

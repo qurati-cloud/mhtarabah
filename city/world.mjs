@@ -1,7 +1,7 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {buildFloors} from './floors.mjs?v=304';
+import {buildFloors} from './floors.mjs?v=305';
 import {mountCityCharacter} from './character.mjs?v=302';
-import {buildHouse} from './house.mjs?v=304';
+import {buildHouse} from './house.mjs?v=305';
 
 const materials = new Map();
 function material(color) {
@@ -63,6 +63,7 @@ export function createWorld(scene) {
     box(pivot,half,1.43,.081,width-.33,.84,.018,color);
     round(pivot,new THREE.SphereGeometry(.069,10,8),width-.25,1.04,.123,0xffd16b);
     const bounds = rotation ? block(x,z,.20,width) : block(x,z,width,.20);
+    bounds.leaf={pivot,width};
     mark('door',x,z,{pivot,door:bounds,title,width,openAngle:rotation-Math.PI*.48});
   }
 
@@ -104,6 +105,7 @@ export function createWorld(scene) {
   box(facade,-9,4.16,-5.23,1.09,1.28,.06,0x687f83);
   const arch=round(facade,new THREE.TorusGeometry(.97,.105,10,32,Math.PI),-9,2.04,-5.24,trim);
   arch.scale.y=.55;
+  box(facade,-9,2.48,-5.45,2.72,.30,.35,trim);
   box(facade,-9,2.85,-5.27,12.66,.19,.48,trim);
   box(facade,-9,5.58,-5.27,12.66,.20,.48,trim);
   box(facade,-9,2.63,-4.98,2.83,.15,1.22,0x886850);
@@ -290,7 +292,14 @@ export function createWorld(scene) {
   return {items,marker,floors,house,facade,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
-    return Math.abs(x)>29 || Math.abs(z)>27 || blockers.some(block =>
-      !block.open && Math.abs(x-block.x)<block.w/2+.26 && Math.abs(z-block.z)<block.d/2+.26);
+    return Math.abs(x)>29 || Math.abs(z)>27 || blockers.some(block => {
+      if(!block.open) return Math.abs(x-block.x)<block.w/2+.26 && Math.abs(z-block.z)<block.d/2+.26;
+      const {pivot,width}=block.leaf;
+      const angle=pivot.rotation.y;
+      const dx=x-pivot.position.x, dz=z-pivot.position.z;
+      const along=dx*Math.cos(angle)-dz*Math.sin(angle);
+      const across=dx*Math.sin(angle)+dz*Math.cos(angle);
+      return along>-.26 && along<width+.22 && Math.abs(across)<.34;
+    });
   }};
 }

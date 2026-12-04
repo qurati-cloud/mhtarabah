@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 
-import {slab} from './floors.mjs?v=304';
+import {slab} from './floors.mjs?v=305';
 
 export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   const originX = -9, originZ = -5.5;
@@ -37,7 +37,6 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   }
   b(0,.021,.63,2.7,.05,1.1,0xbfae91);
   b(0,.052,.42,1.15,.05,.45,0x4e8a70);
-  b(0,2.48,0,2.72,.30,.5,0xad7555);
   entrance(0,0,2.15,'home');
 
   for (const x of [-3.58,3.58]) w(x,-5,5.02,.18);

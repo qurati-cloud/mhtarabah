@@ -1,8 +1,8 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=302';
-import {createWorld} from './world.mjs?v=304';
+import {createWorld} from './world.mjs?v=305';
 
-import {stairPoint} from './floors.mjs?v=304';
+import {stairPoint} from './floors.mjs?v=305';
 import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
@@ -566,7 +566,7 @@ function initialize() {
     world.floors.update(floor,insideHouse,transition);
     world.facade.visible=!insideHouse;
     world.house.visible=floor!==0 || transition?.next===1;
-    const orbitRadius = flight ? (flight.role==='pilot'?6.4:5.4) : floor===0 ? 2.7 : 7.8;
+    const orbitRadius = flight ? (flight.role==='pilot'?6.4:5.4) : floor===0 ? 2.7 : insideHouse ? 4.8 : 7.8;
     const cameraElevation = floor===0 ? Math.min(elevation,.36) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flight) lookTarget.copy(avatar.position).y+=.35;
