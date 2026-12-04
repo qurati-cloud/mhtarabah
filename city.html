@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدينة محمد وحبيبة</title>
-<link rel="stylesheet" href="city/style.css?v=306">
+<link rel="stylesheet" href="city/style.css?v=308">
 </head>
 <body>
 <main>
@@ -39,6 +39,17 @@
         <path class="collapse" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/>
       </svg>
     </button>
+    <div class="life-tools">
+      <button id="city-map" type="button" data-text-key="city.html:life-map">الخريطة</button>
+      <button id="city-bank" type="button">الرصيد ٠</button>
+    </div>
+    <dialog class="city-television city-life" id="city-life" aria-labelledby="life-title">
+      <div class="tv-heading">
+        <strong id="life-title"></strong>
+        <button type="button" data-life-close data-text-key="city.html:life-close">إغلاق</button>
+      </div>
+      <div id="life-content"></div>
+    </dialog>
     <dialog class="city-television" id="television" aria-labelledby="tv-title">
       <div class="tv-heading">
         <strong id="tv-title" data-text-key="city.html:tv-title">التلفزيون والإذاعة</strong>
@@ -58,6 +69,11 @@
       </footer>
     </dialog>
     <div class="landmarks" id="landmarks" aria-hidden="true">
+      <span data-position="32,2.95,-7.5" data-text-key="city.html:supermarket">السوبرماركت</span>
+      <span data-position="17,2.95,-25.5" data-text-key="city.html:clothing">محل الملابس</span>
+      <span data-position="-27,2.95,-12.5" data-text-key="city.html:school">المدرسة</span>
+      <span data-position="-23,2.95,-26.5" data-text-key="city.html:clinic">العيادة</span>
+      <span data-position="-12,2.95,-25.5" data-text-key="city.html:pharmacy">الصيدلية</span>
       <span data-position="-20,2.95,11.85" data-text-key="city.html:bakery">المخبز</span>
       <span data-position="20,2.95,14.85" data-text-key="city.html:bookshop">المكتبة</span>
       <span data-position="-9,3.05,-5.5" data-text-key="city.html:pin-home">البيت</span>
@@ -92,6 +108,6 @@
 </main>
 <script src="city/messages.js"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=307"></script>
+<script type="module" src="city/game.mjs?v=308"></script>
 </body>
 </html>

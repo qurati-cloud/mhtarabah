@@ -145,3 +145,17 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .flight-panel.flight-pilot:not([hidden]) { left:auto; right:12px; max-width:min(280px,calc(100% - 24px)); text-align:right }
 .flight-panel.flight-pilot p { margin:0; font-size:.78rem; line-height:1.45 }
 .flight-panel.flight-pilot #flight-command { display:none }
+.life-tools { position:absolute; z-index:2; top:76px; inset-inline-end:12px; display:flex; gap:5px }
+.life-tools button { min-height:32px; font-size:.78rem; padding:.28rem .5rem }
+.game:has(#flight-panel:not([hidden])) .flight-panel { top:114px }
+.city-life #life-content { display:flex; flex-wrap:wrap; gap:9px; margin-top:10px }
+.city-life #life-content > p { flex-basis:100%; margin:.25rem 0; line-height:1.6 }
+.city-map-board {
+  flex-basis:100%; position:relative; direction:ltr; aspect-ratio:1.54;
+  background:#d6e2bc; border:1px solid #879874; border-radius:10px;
+}
+.city-map-roads { position:absolute; inset:0; background:linear-gradient(transparent 25%,#8e9996 25% 30%,transparent 30%),linear-gradient(90deg,transparent 47%,#8e9996 47% 53%,transparent 53%),linear-gradient(transparent 47%,#8e9996 47% 53%,transparent 53%) }
+.city-map-pin,.city-map-you { position:absolute; translate:-50% -50%; display:grid; place-items:center; border-radius:100%; width:21px; height:21px }
+.city-map-pin { color:white; background:#31584b; font-size:.75rem }
+.city-map-you { width:12px; height:12px; background:#b84432; border:2px solid white }
+.city-map-legend { flex-basis:100%; padding:0; margin:0; display:grid; grid-template-columns:repeat(2,1fr); gap:4px 10px; list-style:none; font-size:.85rem }

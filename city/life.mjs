@@ -1,0 +1,228 @@
+const storageKey='mh-city-life-v1';
+const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
+const amounts=[5,10,20];
+const sales=[
+  {total:80,paid:100,stock:[4,1,0]},
+  {total:65,paid:100,stock:[2,1,1]},
+  {total:45,paid:50,stock:[2,1,0]},
+  {total:35,paid:50,stock:[1,2,0]}
+];
+const purchases={
+  grocer:[['apples',15],['rice',20],['milk',10],['soap',10]],
+  clothing:[['coat',25],['scarf',15]],
+  bakery:[['breadItem',10]],
+  bookshop:[['notebook',12]]
+};
+const lessons={
+  young:[['hygieneQuestion',['washHands','leaveHands','wipeClothes'],0],['libraryQuestion',['tearPage','returnBook','throwBook'],1]],
+  adult:[['budgetQuestion',['coins15','coins30','coins20'],2],['careQuestion',['shareMedicine','askDoctor','guessDose'],1]]
+};
+
+function loadState() {
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0};
+  try {
+    const saved=JSON.parse(localStorage.getItem(storageKey));
+    if(saved && typeof saved==='object') {
+      for(const key of ['money','sales','graded','delivered']) {
+        if(Number.isSafeInteger(saved[key]) && saved[key]>=0) initial[key]=saved[key];
+      }
+      if([0,1,2,3,4].includes(saved.care)) initial.care=saved.care;
+      for(const items of Object.values(purchases)) for(const [key] of items) {
+        if(Number.isSafeInteger(saved.inventory?.[key]) && saved.inventory[key]>0) initial.inventory[key]=saved.inventory[key];
+      }
+    }
+  } catch {}
+  return initial;
+}
+
+export function bindLife(panel,{text,locations,bounds,position}) {
+  const state=loadState();
+  const title=panel.querySelector('#life-title');
+  const content=panel.querySelector('#life-content');
+  const bank=document.getElementById('city-bank');
+  const money=()=>text('wallet')+' '+number.format(state.money);
+  let mapDot,mapLabel;
+  function save() {
+    bank.textContent=money();
+    try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
+  }
+  function earn(value) { state.money+=value;save(); }
+  function paragraph(value) { const p=document.createElement('p');p.textContent=value;content.append(p); }
+  function button(value,action) {
+    const b=document.createElement('button');b.type='button';b.textContent=value;b.onclick=action;
+    content.append(b);return b;
+  }
+  function open(key,build) {
+    title.textContent=text(key);
+    content.replaceChildren();
+    mapDot=null;
+    if(!panel.open) panel.showModal();
+    build();
+    panel.querySelector('[data-life-close]').focus();
+  }
+  function cash() {
+    const order=sales[state.sales%sales.length], count=[0,0,0];
+    let feedback='';
+    function render() {
+      open('cashier',()=>{
+        const sum=count.reduce((total,n,i)=>total+n*amounts[i],0);
+        paragraph(text('salePrice')+' '+number.format(order.total)+' · '+text('salePaid')+' '+number.format(order.paid));
+        amounts.forEach((value,i)=>{
+          if(!order.stock[i]) return;
+          button(number.format(value)+' × '+number.format(order.stock[i]-count[i]),()=>{
+            if(count[i]<order.stock[i]) count[i]++;
+            render();
+          }).disabled=count[i]>=order.stock[i];
+        });
+        paragraph(text('changeGiven')+' '+number.format(sum));
+        button(text('resetChange'),()=>{count.fill(0);feedback='';render();});
+        button(text('confirmChange'),()=>{
+          if(sum!==order.paid-order.total) {feedback=text('tryChange');render();return;}
+          state.sales++;
+          earn(15);
+          open('cashier',()=>{
+            paragraph(text('changeSuccess')+' '+number.format(15));
+            button(text('nextCustomer'),cash);
+          });
+        });
+        if(feedback) paragraph(feedback);
+      });
+    }
+    render();
+  }
+  function buy(kind) {
+    open(kind,()=>{
+      paragraph(money());
+      for(const [key,price] of purchases[kind]) {
+        button(text(key)+' · '+number.format(price),()=>{
+          if(state.money<price) {
+            let notice=content.querySelector('[role=status]');
+            if(!notice) {notice=document.createElement('p');notice.setAttribute('role','status');content.append(notice);}
+            notice.textContent=text('notEnough');
+            return;
+          }
+          state.money-=price;
+          state.inventory[key]=(state.inventory[key]??0)+1;
+          save();
+          homeDeliveryNotice(key,kind);
+        });
+      }
+      if(kind==='grocer') {
+        button(text('cashier'),cash);
+        button(text('stockJob'),stockJob);
+      }
+    });
+  }
+  function homeDeliveryNotice(key,kind) {
+    open(kind,()=>{
+      paragraph(text('boughtItem')+' '+text(key));
+      paragraph(text('deliverHome'));
+      button(text('backToShop'),()=>buy(kind));
+    });
+  }
+  function stockJob() {
+    const rounds=[['milk','fridgeShelf','bookShelf','clothesShelf'],['rice','foodShelf','fridgeShelf','clothesShelf'],['coat','clothesShelf','foodShelf','bookShelf']];
+    let n=0,feedback='';
+    function step() {
+      const [item,...targets]=rounds[n];
+      open('stockJob',()=>{
+        paragraph(text('placeProduct')+' '+text(item));
+        if(feedback) paragraph(feedback);
+        [targets[1],targets[0],targets[2]].forEach(target=>button(text(target),()=>{
+          if(target!==targets[0]) {feedback=text('tryAgain');step();return;}
+          if(++n===rounds.length) {earn(10);open('stockJob',()=>paragraph(text('jobReward')+' '+number.format(10)));return;}
+          feedback='';step();
+        }));
+      });
+    }
+    step();
+  }
+  function teaching() {
+    open('teach',()=>{
+      paragraph(text('chooseClass'));
+      for(const group of ['young','adult']) button(text(group),()=>teach(group,0));
+    });
+  }
+  function teach(group,index,retry=false) {
+    const [question,options,correct]=lessons[group][index];
+    open('teach',()=>{
+      paragraph(text(question));
+      if(retry) paragraph(text('tryAgain'));
+      options.forEach((option,i)=>button(text(option),()=>{
+        if(i!==correct) {teach(group,index,true);return;}
+        if(index+1<lessons[group].length) {teach(group,index+1);return;}
+        state.graded++;
+        earn(20);
+        open('teach',()=>paragraph(text('jobReward')+' '+number.format(20)));
+      }));
+    });
+  }
+  function care(kind) {
+    open(kind,()=>{
+      const stage=state.care;
+      if(kind==='homeLife') {
+        const items=Object.entries(state.inventory).filter(([,n])=>n>0);
+        for(const [item,n] of items) button(text('storeItem')+' '+text(item)+' × '+number.format(n),()=>{
+          delete state.inventory[item];
+          state.delivered+=n;
+          save();
+          care(kind);
+        });
+        if(state.delivered) paragraph(text('delivered')+' '+number.format(state.delivered));
+        if(stage===0) button(text('checkMother'),()=>{state.care=1;save();care(kind);});
+        paragraph(text(['careStart','careClinic','carePharmacy','careReturn','careDone'][stage]));
+        if(stage===3) button(text('handPrescription'),()=>{state.care=4;earn(10);care(kind);});
+      } else if(kind==='clinic' && stage===1) {
+        paragraph(text('careAtClinic'));
+        button(text('escortMother'),()=>{state.care=2;save();care(kind);});
+      } else if(kind==='pharmacy' && stage===2) {
+        paragraph(text('pharmacistChecks'));
+        button(text('collectPrescription'),()=>{state.care=3;save();care(kind);});
+      } else paragraph(text(stage===4?'careDone':stage===0?'careStart':kind==='clinic'?'carePharmacy':'careClinic'));
+    });
+  }
+  function map() {
+    open('cityMap',()=>{
+      const atlas=document.createElement('div');atlas.className='city-map-board';
+      const road=document.createElement('i');road.className='city-map-roads';atlas.append(road);
+      const legend=document.createElement('ul');legend.className='city-map-legend';
+      locations.forEach((point,i)=>{
+        const marker=document.createElement('span');marker.className='city-map-pin';
+        marker.textContent=number.format(i+1);
+        const label=document.createElement('li');label.textContent=marker.textContent+' · '+text(point.title);
+        legend.append(label);
+        place(marker,point);
+        atlas.append(marker);
+      });
+      mapDot=document.createElement('span');mapDot.className='city-map-you';
+      mapDot.setAttribute('aria-label',text('youAreHere'));
+      atlas.append(mapDot);
+      mapLabel=document.createElement('p');
+      content.append(atlas,mapLabel,legend);
+      updateMap();
+    });
+  }
+  function place(element,point) {
+    element.style.left=(50+44*point.x/bounds.x)+'%';
+    element.style.top=(50+44*point.z/bounds.z)+'%';
+  }
+  function updateMap() {
+    if(!mapDot||!panel.open) return;
+    const point=position();
+    place(mapDot,point);
+    const label=text('youAreHere')+' · '+number.format(Math.round(point.x))+'، '+number.format(Math.round(point.z));
+    if(mapLabel.textContent!==label) mapLabel.textContent=label;
+  }
+  save();
+  panel.querySelector('[data-life-close]').onclick=()=>panel.close();
+  bank.onclick=()=>open('wallet',()=>{
+    paragraph(money());
+    for(const [key,n] of Object.entries(state.inventory)) if(n) paragraph(text(key)+' × '+number.format(n));
+  });
+  document.getElementById('city-map').onclick=map;
+  return {get open(){return panel.open;},earn,map,updateMap,show(kind) {
+    if(purchases[kind]) buy(kind);
+    else if(kind==='teach') teaching();
+    else care(kind);
+  }};
+}

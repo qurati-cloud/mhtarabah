@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=306';
-import {mountCityCharacter} from './character.mjs?v=306';
+import {mountCityCharacter} from './character.mjs?v=308';
 import {buildHouse} from './house.mjs?v=306';
 
 const materials = new Map();
@@ -26,6 +26,8 @@ export function createWorld(scene) {
   const blockers = [];
   const items = [];
   const interiors=[];
+  const bounds={x:47,z:43};
+  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14}];
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
@@ -33,20 +35,22 @@ export function createWorld(scene) {
     return mesh;
   };
 
-  for(const [x0,x1,z0,z1] of [[-31,-15.25,-30,30],[-2.75,31,-30,30],
-    [-15.25,-2.75,-30,-15.53],[-15.25,-2.75,-5.45,30]]) {
+  for(const [x0,x1,z0,z1] of [[-49,-15.25,-45,45],[-2.75,49,-45,45],
+    [-15.25,-2.75,-45,-15.53],[-15.25,-2.75,-5.45,45]]) {
     box(scene,(x0+x1)/2,-.17,(z0+z1)/2,x1-x0,.24,z1-z0,0x9cba71);
   }
-  box(scene, 0, -.035, 0, 5.4, .07, 55, 0x56626b);
-  box(scene, 0, -.035, 0, 58, .07, 5.4, 0x56626b);
-  for (let i = -26; i <= 26; i += 4) {
+  box(scene, 0, -.035, 0, 5.4, .07, 86, 0x56626b);
+  box(scene, 0, -.035, 0, 94, .07, 5.4, 0x56626b);
+  box(scene, 0, -.034, -22, 94, .07, 4.8, 0x56626b);
+  for (let i = -42; i <= 42; i += 4) {
     if (Math.abs(i) < 3) continue;
     box(scene, 0, .013, i, .10, .025, 1.7, 0xffe4a4);
     box(scene, i, .013, 0, 1.7, .025, .10, 0xffe4a4);
+    box(scene, i, .013, -22, 1.7, .025, .10, 0xffe4a4);
   }
   for (const edge of [-3.2, 3.2]) {
-    box(scene, edge, .015, 0, .9, .07, 54, 0xe8d6ac);
-    box(scene, 0, .015, edge, 56, .07, .9, 0xe8d6ac);
+    box(scene, edge, .015, 0, .9, .07, 86, 0xe8d6ac);
+    box(scene, 0, .015, edge, 94, .07, .9, 0xe8d6ac);
   }
 
   function block(x,z,w,d) {
@@ -70,6 +74,7 @@ export function createWorld(scene) {
 
   function room(x, z, color, doorColor, title) {
     const front = z + 3.5;
+    locations.push({title,x,z:front});
     box(scene, x, .015, z, 9, .08, 7.4, 0xe9cfa0);
     const occluders=[
       wall(x,z-3.5,9,.26,color),
@@ -131,16 +136,17 @@ export function createWorld(scene) {
   round(scene, new THREE.ConeGeometry(.55, 1.1, 12), 13.2, 5.27, 9.6, 0x347c75);
 
   const shopDisplays=[
-    {x:9,z:-10.35, product:'fruit', color:0xc85644},
-    {x:-20,z:7, product:'bread', color:0xd59648},
-    {x:20,z:10, product:'book', color:0x528a87}
+    {x:9,z:-10.35, product:'fruit', service:'grocer', vendorName:'grocer',color:0xc85644},
+    {x:-20,z:7, product:'bread', service:'bakery',vendorName:'baker',color:0xd59648},
+    {x:20,z:10, product:'book', service:'bookshop',vendorName:'librarian',color:0x528a87}
   ];
   room(-20,8.35,0xeac594,0x865a3e,'bakery');
   room(20,11.35,0xd6c896,0x43736b,'bookshop');
-  for (const {x,z,product,color} of shopDisplays) {
-    const vendor=mountCityCharacter(scene,'mohammad');
+  for (const {x,z,product,color,service,vendorName} of shopDisplays) {
+    const vendor=mountCityCharacter(scene,vendorName);
     vendor.avatar.position.set(x+2,.04,z-1);
-    vendor.avatar.scale.setScalar(1.08);
+    vendor.avatar.scale.setScalar(1.19);
+    mark(service,x+2,z+.59,{range:1.3,life:true});
     box(scene,x+2,.49,z-.36,1.8,.98,.63,0xa2714c);
     box(scene,x+2,1.01,z-.36,1.88,.09,.70,0xc69c75);
     block(x+2,z-.36,1.88,.70);
@@ -168,6 +174,47 @@ export function createWorld(scene) {
       mark(kind,px,z+.78,{prop,product,range:1.05});
     }
   }
+
+  for(const place of [
+    {kind:'supermarket',service:'grocer',x:32,z:-11,color:0x77a58a,person:'grocer'},
+    {kind:'clothing',service:'clothing',x:17,z:-29,color:0xcba685,person:'librarian'},
+    {kind:'school',service:'teach',x:-27,z:-16,color:0xe6cb91,person:'teacher'},
+    {kind:'clinic',service:'clinic',x:-23,z:-30,color:0xa5c1bb,person:'teacher'},
+    {kind:'pharmacy',service:'pharmacy',x:-12,z:-29,color:0x9fb987,person:'pharmacist'}
+  ]) {
+    const {x,z,kind,service,color,person}=place;
+    room(x,z,color,0x426c64,kind);
+    box(scene,x+2,.53,z-.72,2.1,1.06,.70,0xad8964);
+    block(x+2,z-.72,2.1,.70);
+    const clerk=mountCityCharacter(scene,person);
+    clerk.avatar.position.set(x+2,.055,z-1.45);
+    clerk.avatar.scale.setScalar(1.18);
+    block(x+2,z-1.45,.62,.52);
+    mark(service,x+2,z+.15,{range:1.42,life:true});
+    if(kind==='school') {
+      box(scene,x-1.7,1.56,z-3.30,3.9,1.27,.12,0x466759);
+      for(const dx of [-2.9,-1.45]) for(const dz of [-.6,1.16]) {
+        box(scene,x+dx,.63,z+dz,.96,.13,.61,0xba966a);
+        box(scene,x+dx,.32,z+dz,.13,.66,.39,0x667a71);
+        block(x+dx,z+dz,.96,.61);
+      }
+    } else {
+      for(const dx of [-3,-1.25]) {
+        block(x+dx,z-1.2,1.22,.61);
+        for(const y of [.41,1,1.6]) {
+          box(scene,x+dx,y,z-1.2,1.22,.09,.61,0xae8b61);
+          for(let i=0;i<5;i++) {
+            box(scene,x+dx-.46+i*.23,y+.16,z-1.14,.15,.23,.23,
+              [0xe9c866,0x6f9fac,0xb66b65,0xf0e1bb,0x93b681][i]);
+          }
+        }
+        for(const dx2 of [-.57,.57]) box(scene,x+dx+dx2,.87,z-1.42,.06,1.73,.08,0x776957);
+      }
+      if(kind==='clothing') for(const i of [-1,0,1])
+        box(scene,x-2+i*.5,1.24,z+1.25,.34,.73,.09,[0x467782,0xa76b66,0xad8963][i+1]);
+    }
+  }
+  mark('homeLife',-9,-7.3,{life:true,range:1.25});
 
   box(scene, 9,.06,12.8,4.6,.05,3.0,0x58a69d);
   for (const x of [7.5,9,10.5]) box(scene,x,.093,12.8,.06,.012,2.85,0xf0d29b);
@@ -300,10 +347,10 @@ export function createWorld(scene) {
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
 
-  return {items,marker,floors,house,facade,interiors,obstructed(x,z,floor=1) {
+  return {items,marker,floors,house,facade,interiors,locations,bounds,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
-    return Math.abs(x)>29 || Math.abs(z)>27 || blockers.some(block => {
+    return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {
       if(!block.open) return Math.abs(x-block.x)<block.w/2+.26 && Math.abs(z-block.z)<block.d/2+.26;
       const {pivot,width}=block.leaf;
       const angle=pivot.rotation.y;

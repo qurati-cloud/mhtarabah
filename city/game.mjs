@@ -1,7 +1,8 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {mountCityCharacter} from './character.mjs?v=306';
-import {createWorld} from './world.mjs?v=307';
+import {mountCityCharacter} from './character.mjs?v=308';
+import {createWorld} from './world.mjs?v=308';
 
+import {bindLife} from './life.mjs?v=308';
 import {stairPoint} from './floors.mjs?v=306';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -30,6 +31,7 @@ function initialize() {
   scene.add(sun);
   const world = createWorld(scene);
   const position = new THREE.Vector3(-9, 0, -2.6);
+  const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position});
   const lookTarget = new THREE.Vector3();
   const desiredCamera = new THREE.Vector3();
   const direction = new THREE.Vector2();
@@ -117,10 +119,14 @@ function initialize() {
       }
       return;
     }
-    if (animation || pendingPlane || television.open || !target) return;
+    if (animation || pendingPlane || television.open || life.open || !target) return;
     const item = target;
     const {kind} = item;
-    if(kind==='television') {
+    if(item.life) {
+      keys.clear();
+      stick.set(0,0);
+      life.show(kind);
+    } else if(kind==='television') {
       keys.clear();
       stick.set(0,0);
       audio.pause();
@@ -193,7 +199,7 @@ function initialize() {
       const z=flight.walk;
       if(!flight.tray && z<1.25) return showHint('goGalley');
       if(flight.tray && z>-.35) return showHint('goPassengers');
-      if(flight.tray) flightCoins+=5;
+      if(flight.tray) {flightCoins+=5;life.earn(5);}
       flight.tray=!flight.tray;
       mounted.tray.visible=flight.tray;
     } else flight.airborne=!flight.airborne;
@@ -360,8 +366,8 @@ function initialize() {
   }
 
   function move(x, z, flying = false) {
-    if (flying ? Math.abs(x) <= 29 : !world.obstructed(x, position.z, floor)) position.x = x;
-    if (flying ? Math.abs(z) <= 27 : !world.obstructed(position.x, z, floor)) position.z = z;
+    if (flying ? Math.abs(x) <= world.bounds.x : !world.obstructed(x, position.z, floor)) position.x = x;
+    if (flying ? Math.abs(z) <= world.bounds.z : !world.obstructed(position.x, z, floor)) position.z = z;
   }
 
   function frame(now) {
@@ -374,7 +380,7 @@ function initialize() {
     if (direction.lengthSq() > 1) direction.normalize();
     const fast = run || keys.has('Shift');
     const driving = mounted && vehicleKinds.has(mounted.kind) && (!flight || flight.role==='pilot');
-    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane && !television.open;
+    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane && !television.open && !life.open;
     if(flight) {
       const altitude=flight.airborne ? 7 : 0;
       flight.altitude=THREE.MathUtils.lerp(flight.altitude,altitude,1-Math.exp(-dt*1.4));
@@ -577,6 +583,7 @@ function initialize() {
     action.disabled = Boolean(animation || pendingPlane) || (!target && !mounted);
     if (now > hintUntil) status.textContent = '';
     updateMission();
+    life.updateMap();
     const insideHouse=position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
     const interior=world.interiors.find(room=>Math.abs(position.x-room.x)<4.42 && Math.abs(position.z-room.z)<3.55);
     const transition=animation?.item.flight ? animation.item : null;

@@ -1,13 +1,19 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 
 const colors = {
+  grocer: {cloth:0x705044, trim:0xe1c5a1, shoes:0x403223, skin:0xb97953, hair:0x3b281d},
+  baker: {cloth:0x708d76, trim:0xcbe0b9, shoes:0x37473a, skin:0xdba27f, hair:0x4c4031},
+  librarian: {cloth:0x835d84, trim:0x5f3c66, shoes:0x392a43, skin:0xb67b5f, hair:0x2d2523},
+  pharmacist: {cloth:0x669696, trim:0x487774, shoes:0x284243, skin:0xe9af8b, hair:0x593929},
+  teacher: {cloth:0x4c666f, trim:0xd7e3df, shoes:0x33414a, skin:0x956447, hair:0x30271f},
   mohammad: {cloth:0x193c83, trim:0x254f9e, shoes:0x1c2b48, skin:0xe7aa7b, hair:0x3e291f},
   habiba: {cloth:0xd83694, trim:0xa82376, shoes:0x913568, skin:0xedaf85, hair:0x542c23}
 };
 
 export function mountCityCharacter(scene, name) {
   const palette = colors[name] ?? colors.mohammad;
-  const girl = name === 'habiba';
+  const girl = ['habiba','librarian','pharmacist'].includes(name);
+  const adult = name !== 'habiba' && name !== 'mohammad';
   const avatar = new THREE.Group();
   const torso = new THREE.Group();
   torso.position.y = .72;
@@ -98,6 +104,16 @@ export function mountCityCharacter(scene, name) {
     oval(head,side*.082-.005,.029,.257,.005,.006,.004,0xffffff);
     line(head,[[side*.045,.066,.229],[side*.085,.078,.229],[side*.12,.071,.218]],palette.hair,.009);
     oval(head,side*.139,-.061,.209,.031,.022,.011,0xe3967b);
+  }
+  if(adult && !girl) {
+    oval(head,0,-.176,.159,.165,.119,.118,palette.hair);
+    oval(head,0,.228,-.02,.275,.105,.24,palette.trim);
+  }
+  if(name==='teacher'||name==='librarian') {
+    for(const side of [-1,1]) {
+      const lens=mesh(head,new THREE.TorusGeometry(.052,.009,7,20),palette.hair,side*.083,.015,.261);
+      lens.scale.y=.78;
+    }
   }
   oval(head,0,-.042,.254,.028,.043,.036,palette.skin);
   line(head,[[-.058,-.103,.232],[-.024,-.124,.24],[.026,-.124,.24],[.059,-.101,.23]],0x8f4c46,.009);
