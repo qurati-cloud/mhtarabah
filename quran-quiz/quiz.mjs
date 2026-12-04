@@ -10,7 +10,15 @@ const text = (key, values = {}) => {
 let statusKey;
 function status(key) {
   statusKey = key;
-  byId('status').textContent = key ? text(key) : '';
+  const message = byId('status');
+  const exercise = byId('exercise');
+  if (!exercise.hidden && session && !session.studying) {
+    const actions = byId('test-actions');
+    if (message.parentElement !== actions) actions.prepend(message);
+  } else if (message.parentElement !== exercise.parentElement) {
+    exercise.before(message);
+  }
+  message.textContent = key ? text(key) : '';
 }
 
 const setup = byId('setup');
@@ -62,7 +70,9 @@ function renderPage() {
   byId('mushaf').replaceChildren(fragment);
 }
 
+let startTimer;
 function stop() {
+  clearTimeout(startTimer);
   const previous = recognition;
   recognition = null;
   previous?.abort();
@@ -130,7 +140,13 @@ async function findLanguage() {
   const attempts = [];
   for (const lang of languages) {
     const options = {langs: [lang], processLocally: true};
-    const availability = await recognitionType.available(options);
+    let timer;
+    const availability = await Promise.race([
+      recognitionType.available(options),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('speech-check-timeout')), 6000);
+      })
+    ]).finally(() => clearTimeout(timer));
     if (availability === 'available') return lang;
     if (availability === 'downloadable' || availability === 'downloading') attempts.push(options);
   }
@@ -144,12 +160,13 @@ async function findLanguage() {
 
 async function listen() {
   if (recognition || preparing || !session || session.studying || session.completedAt) return;
+  status('checking');
+  byId('status').scrollIntoView({block: 'nearest'});
   const current = session;
   preparing = true;
   byId('listen').disabled = true;
   try {
     if (!language) {
-      status('checking');
       language = await findLanguage();
     }
     if (session !== current || session.completedAt) return;
@@ -163,7 +180,11 @@ async function listen() {
     audio.continuous = true;
     audio.interimResults = false;
     recognition = audio;
-    audio.onstart = () => { if (recognition === audio) status('listening'); };
+    audio.onstart = () => {
+      if (recognition !== audio) return;
+      clearTimeout(startTimer);
+      status('listening');
+    };
     audio.onresult = event => {
       if (recognition !== audio) return;
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -196,15 +217,22 @@ async function listen() {
     audio.onend = () => {
       if (recognition !== audio) return;
       stop();
-      if (statusKey === 'listening') status('paused');
+      if (statusKey === 'starting') status('startTimeout');
+      else if (statusKey === 'listening') status('paused');
     };
-    audio.start();
+    status('starting');
     byId('listen').hidden = true;
     byId('stop').hidden = false;
-  } catch {
+    startTimer = setTimeout(() => {
+      if (recognition !== audio) return;
+      stop();
+      status('startTimeout');
+    }, 12000);
+    audio.start();
+  } catch (error) {
     if (session === current && !current.completedAt) {
       stop();
-      status(language ? 'microphone' : 'unsupported');
+      status(error.message === 'speech-check-timeout' ? 'checkTimeout' : language ? 'microphone' : 'unsupported');
     }
   } finally {
     preparing = false;
