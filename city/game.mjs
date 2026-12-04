@@ -1,6 +1,9 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=302';
-import {createWorld} from './world.mjs?v=302';
+import {createWorld} from './world.mjs?v=304';
+
+import {stairPoint} from './floors.mjs?v=304';
+import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
 const messages = window.mhPageTextDefaults;
@@ -41,6 +44,7 @@ function initialize() {
   const vehicleKinds = new Set(['car','bike','plane']);
   const seatKinds = new Set(['bench','swing','sleep','carousel','seesaw']);
   const hand=new THREE.Vector3(), goal=new THREE.Vector3(), startProp=new THREE.Vector3();
+  const television=bindTelevision(byId('television'));
   const flightPanel=byId('flight-panel'), roles=byId('flight-roles'), flightTask=byId('flight-task');
   const flightButton=byId('flight-command'), flightClose=byId('flight-close');
   const jumpControl=byId('jump'), normalJump=jumpControl.textContent;
@@ -77,13 +81,17 @@ function initialize() {
   function nearest() {
     if (mounted || jump > .55) return null;
     let winner = null;
-    let distance = 2.05;
+    let distance = Infinity;
     for (const item of world.items) {
       if ((item.floor ?? 1)!==floor) continue;
       if (item.kind === 'door' && item.door.open) continue;
       if (item.kind.startsWith('shelf') && !item.prop.visible) continue;
       const d = Math.hypot(position.x - item.x, position.z - item.z);
-      if (d <= (item.range ?? 2.05) && (d < distance || !winner)) { distance = d; winner = item; }
+      if (d > (item.range ?? 2.05) || d >= distance) continue;
+      if(item.flight && [.25,.5,.75,1].some(t=>world.obstructed(
+        THREE.MathUtils.lerp(position.x,item.x,t),THREE.MathUtils.lerp(position.z,item.z,t),floor))) continue;
+      distance = d;
+      winner = item;
     }
     return winner;
   }
@@ -106,10 +114,15 @@ function initialize() {
       }
       return;
     }
-    if (animation || pendingPlane || !target) return;
+    if (animation || pendingPlane || television.open || !target) return;
     const item = target;
     const {kind} = item;
-    if (kind==='plane') {
+    if(kind==='television') {
+      keys.clear();
+      stick.set(0,0);
+      audio.pause();
+      television.show(item.screen);
+    } else if (kind==='plane') {
       pendingPlane=item;
       flightPanel.hidden=false;
       roles.hidden=false;
@@ -117,7 +130,7 @@ function initialize() {
       flightButton.hidden=true;
       flightClose.hidden=false;
     } else if (kind === 'door' || kind === 'stairsUp' || kind === 'stairsDown') {
-      animation={item,start:time,duration:kind==='door' ? .8 : .95, from:position.clone(), rotation:item.pivot?.rotation.y};
+      animation={item,start:time,duration:kind==='door' ? .8 : 3.35, from:position.clone(), rotation:item.pivot?.rotation.y};
       facing=Math.atan2(item.x-position.x,item.z-position.z);
     } else if (kind === 'listen') {
       if (!audio.paused) {
@@ -356,7 +369,7 @@ function initialize() {
     if (direction.lengthSq() > 1) direction.normalize();
     const fast = run || keys.has('Shift');
     const driving = mounted && vehicleKinds.has(mounted.kind) && (!flight || flight.role==='pilot');
-    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane;
+    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane && !television.open;
     if(flight) {
       const altitude=flight.airborne ? 7 : 0;
       flight.altitude=THREE.MathUtils.lerp(flight.altitude,altitude,1-Math.exp(-dt*1.4));
@@ -457,11 +470,34 @@ function initialize() {
       if(item.kind==='slide') {
         avatar.position.set(item.x,Math.max(0,1.8*(1-phase)),item.z+phase*3.1);
         avatar.rotation.y=0;
-      } else if(item.next!==undefined) {
-        avatar.position.set(THREE.MathUtils.lerp(from.x,item.x,phase),
-          THREE.MathUtils.lerp(world.floors.levels[floor],world.floors.levels[item.next],phase),
-          THREE.MathUtils.lerp(from.z,item.endZ,phase));
-        if(phase===1) {floor=item.next;position.set(item.x,0,item.endZ);}
+      } else if(item.flight) {
+        const start=stairPoint(item,0), end=stairPoint(item,1);
+        const climb=THREE.MathUtils.clamp((phase-.16)/.75,0,1);
+        const sample=stairPoint(item,climb);
+        if(phase<.16) {
+          const approach=phase/.16;
+          const align=Math.min(1,approach*1.7);
+          const enter=Math.max(0,(approach-.59)/.41);
+          avatar.position.set(THREE.MathUtils.lerp(from.x,start.x,align),start.y,
+            THREE.MathUtils.lerp(THREE.MathUtils.lerp(from.z,item.z,align),start.z,enter));
+        } else if(phase>.91) {
+          const leave=(phase-.91)/.09;
+          const opposite=item.descending?item.flight.end:item.flight.start;
+          const landingZ=end.z+Math.sign(end.z-opposite)*.38;
+          avatar.position.set(end.x,end.y,THREE.MathUtils.lerp(end.z,landingZ,leave));
+          if(phase===1) {
+            floor=item.next;
+            position.set(end.x,0,landingZ);
+          }
+        } else avatar.position.set(sample.x,sample.y,sample.z);
+        facing=end.z>start.z?0:Math.PI;
+        avatar.rotation.y=facing;
+        for(let i=0;i<2;i++) {
+          const stride=Math.sin((phase*16+i*.5)*Math.PI*2);
+          character.feet[i].position.y=.12+Math.max(0,stride)*.16;
+          character.feet[i].position.z=stride*.14;
+          character.arms[i].rotation.x=-stride*.27;
+        }
       } else if(item.kind==='door') {
         item.pivot.localToWorld(goal.set(item.width-.25,1.04,.13));
         if(phase<.28) {
@@ -526,13 +562,15 @@ function initialize() {
     if (now > hintUntil) status.textContent = '';
     updateMission();
     const insideHouse=position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
-    world.floors.update(floor,insideHouse);
-    world.house.visible=floor!==0;
+    const transition=animation?.item.flight ? animation.item : null;
+    world.floors.update(floor,insideHouse,transition);
+    world.facade.visible=!insideHouse;
+    world.house.visible=floor!==0 || transition?.next===1;
     const orbitRadius = flight ? (flight.role==='pilot'?6.4:5.4) : floor===0 ? 2.7 : 7.8;
     const cameraElevation = floor===0 ? Math.min(elevation,.36) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flight) lookTarget.copy(avatar.position).y+=.35;
-    else lookTarget.set(position.x,avatar.position.y-jump+1,position.z);
+    else lookTarget.set(avatar.position.x,avatar.position.y-jump+1,avatar.position.z);
     desiredCamera.set(lookTarget.x + Math.sin(viewAngle)*orbitDepth,
       lookTarget.y + Math.sin(cameraElevation)*orbitRadius, lookTarget.z + Math.cos(viewAngle)*orbitDepth);
     camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));

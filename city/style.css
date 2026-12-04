@@ -120,3 +120,24 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 }
 .flight-panel p { margin:0 0 .4rem; font-size:.9rem }
 .flight-panel button { min-height:36px }
+
+.city-television {
+  width:min(580px,calc(100% - 24px));
+  max-height:calc(100dvh - 32px);
+  overflow:auto;
+  padding:12px;
+  background:#fff8e9;
+  border:1px solid #748f72;
+  border-radius:14px;
+  color:inherit;
+}
+.city-television::backdrop { background:#112a24aa }
+.city-television .tv-heading,.city-television footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.tv-channels { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px }
+.tv-output iframe { display:block; width:100%; height:clamp(190px,49dvh,410px); border:0 }
+.tv-output audio { display:block; width:100%; margin-block:12px }

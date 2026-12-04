@@ -1,7 +1,7 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {buildFloors} from './floors.mjs?v=302';
+import {buildFloors} from './floors.mjs?v=304';
 import {mountCityCharacter} from './character.mjs?v=302';
-import {buildHouse} from './house.mjs?v=302';
+import {buildHouse} from './house.mjs?v=304';
 
 const materials = new Map();
 function material(color) {
@@ -32,7 +32,10 @@ export function createWorld(scene) {
     return mesh;
   };
 
-  box(scene, 0, -.17, 0, 62, .24, 60, 0x9cba71);
+  for(const [x0,x1,z0,z1] of [[-31,-15.25,-30,30],[-2.75,31,-30,30],
+    [-15.25,-2.75,-30,-15.53],[-15.25,-2.75,-5.45,30]]) {
+    box(scene,(x0+x1)/2,-.17,(z0+z1)/2,x1-x0,.24,z1-z0,0x9cba71);
+  }
   box(scene, 0, -.035, 0, 5.4, .07, 55, 0x56626b);
   box(scene, 0, -.035, 0, 58, .07, 5.4, 0x56626b);
   for (let i = -26; i <= 26; i += 4) {
@@ -81,6 +84,39 @@ export function createWorld(scene) {
   house.add(...scene.children.slice(firstHouseObject));
   scene.add(house);
   const floors=buildFloors(scene,{box,mark});
+  const facade=new THREE.Group();
+  scene.add(facade);
+  const stone=0xd9bd92, trim=0xeed5af, wood=0x436962;
+  for(const y of [0,2.8]) {
+    for(const x of [-13.9,-11.32,-6.68,-4.1]) {
+      box(facade,x,y+1.37,-5.42,2.62,2.74,.18,stone);
+      box(facade,x,y+1.51,-5.28,1.37,1.58,.09,trim);
+      box(facade,x,y+1.53,-5.22,1.10,1.35,.045,0x627e87);
+      for(const dx of [-.61,.61]) box(facade,x+dx,y+1.53,-5.18,.08,1.45,.072,wood);
+      box(facade,x,y+1.51,-5.16,1.08,.048,.08,wood);
+      box(facade,x,y+.75,-5.15,1.48,.11,.30,trim);
+    }
+    for(const x of [-15.16,-2.84]) box(facade,x,y+1.37,-10.48,.18,2.74,10.1,stone);
+    box(facade,-9,y+1.37,-15.5,12.45,2.74,.17,stone);
+  }
+  box(facade,-9,3.99,-5.42,2.1,2.42,.17,stone);
+  box(facade,-9,4.18,-5.31,1.37,1.56,.12,trim);
+  box(facade,-9,4.16,-5.23,1.09,1.28,.06,0x687f83);
+  const arch=round(facade,new THREE.TorusGeometry(.97,.105,10,32,Math.PI),-9,2.04,-5.24,trim);
+  arch.scale.y=.55;
+  box(facade,-9,2.85,-5.27,12.66,.19,.48,trim);
+  box(facade,-9,5.58,-5.27,12.66,.20,.48,trim);
+  box(facade,-9,2.63,-4.98,2.83,.15,1.22,0x886850);
+  for(let x=-10.32;x<=-7.68;x+=.19) box(facade,x,3.12,-4.41,.035,.80,.04,wood);
+  box(facade,-9,3.53,-4.41,2.82,.07,.075,wood);
+  box(facade,-9,6.72,-12.8,2.36,.18,3.64,0xbe805f);
+  for(const x of [-10.13,-7.87]) box(facade,x,6.16,-12.8,.11,1.12,3.63,stone);
+  for(const x of [-10.71,-7.29]) {
+    box(facade,x,.12,-4.85,.54,.34,.61,0xa4644e);
+    round(facade,new THREE.IcosahedronGeometry(.36,1),x,.48,-4.85,0x538c58);
+  }
+  for(const y of [.39,2.46,3.1,5.11]) for(const x of [-12.67,-5.33])
+    box(facade,x,y,-5.18,4.82,.025,.015,0xbaa17d);
   room(9, -9, 0xe4ae80, 0x814542, 'shop');
   room(9, 13, 0xffeed0, 0x347c75, 'mosque');
   round(scene, new THREE.SphereGeometry(1.35, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -251,7 +287,8 @@ export function createWorld(scene) {
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
 
-  return {items,marker, floors, house, obstructed(x,z,floor=1) {
+  return {items,marker,floors,house,facade,obstructed(x,z,floor=1) {
+    if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>29 || Math.abs(z)>27 || blockers.some(block =>
       !block.open && Math.abs(x-block.x)<block.w/2+.26 && Math.abs(z-block.z)<block.d/2+.26);

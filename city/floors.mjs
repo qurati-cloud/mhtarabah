@@ -1,5 +1,26 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 
+export const stairwell={left:-10.02,right:-7.98,back:-14.40,front:-11.20};
+
+export function slab(parent, box, y, height, color) {
+  const {left,right,back,front}=stairwell;
+  const piece=(x0,x1,z0,z1)=>box(parent,(x0+x1)/2,y,(z0+z1)/2,x1-x0,height,z1-z0,color);
+  piece(-15.25,left,-15.53,-5.45);
+  piece(right,-2.75,-15.53,-5.45);
+  piece(left,right,-15.53,back);
+  piece(left,right,front,-5.45);
+}
+
+export function stairPoint(item, progress) {
+  const t=item.descending ? 1-progress : progress;
+  const count=item.flight.count;
+  const step=Math.min(count-1,Math.floor(t*count));
+  const fraction=t*count-step;
+  const rise=(step+Math.min(1,fraction*1.7))/count;
+  const f=item.flight;
+  return {x:f.x,z:THREE.MathUtils.lerp(f.start,f.end,t),y:f.base+rise*f.rise};
+}
+
 export function buildFloors(scene, {box, mark}) {
   const x=-9, z=-10.5, levels=[-2.8,0,2.8,5.6];
   const groups=levels.map(y=>{
@@ -10,7 +31,8 @@ export function buildFloors(scene, {box, mark}) {
   });
   for (const floor of [0,2,3]) {
     const group=groups[floor];
-    box(group,x,-.12,z,12.45,.24,10.2,0xb4916a);
+    if(floor===0) box(group,x,-.12,z,12.45,.24,10.2,0xb4916a);
+    else slab(group,box,-.12,.24,0xc5a982);
     const wallHeight=floor===3 ? .95 : 1.55;
     for (const side of [-1,1]) {
       box(group,x+side*6.12,wallHeight/2,z,.2,wallHeight,10,0xf1dcba);
@@ -51,20 +73,55 @@ export function buildFloors(scene, {box, mark}) {
   box(roof,-5.25,.58,-9.2,1.65,.13,.58,0xac754d);
   box(roof,-5.25,.87,-9.46,1.65,.55,.12,0xac754d);
   mark('bench',-5.25,-8.55,{floor:3,seatX:-5.25,seatZ:-9.18,seatY:6.31});
-  for(const [floor,next,x] of [[1,0,-9.58],[0,1,-9.58],[1,2,-8.42],[2,1,-8.42],[2,3,-9.58],[3,2,-9.58]]) {
-    const z=-13.9+(next>floor ? .65 : -.15);
-    mark(next>floor ? 'stairsUp' : 'stairsDown',x,z,{floor,next,endZ:-12.4});
-    const group=groups[floor];
-    for(let i=0;i<8;i++) {
-      const rise=(i+1)*.19*(next>floor?1:-1);
-      box(group,x,rise-.09,-13.38-i*.235,.99,.18,.25,0xb67f55);
+  const flights=[];
+  for(let floor=0;floor<3;floor++) {
+    const reverse=floor!==1;
+    const {back,front}=stairwell;
+    const f={x:reverse ? -9.52 : -8.48,start:reverse?back:front,
+      end:reverse?front:back,base:levels[floor]+(floor===1?.095:0),
+      rise:levels[floor+1]-levels[floor]+(floor===0?.095:floor===1?-.095:0),count:16};
+    const group=new THREE.Group();
+    scene.add(group);
+    flights.push(group);
+    for(let i=0;i<f.count;i++) {
+      const length=Math.abs(f.end-f.start)/f.count;
+      const z=THREE.MathUtils.lerp(f.start,f.end,(i+.5)/f.count);
+      const y=f.base+(i+1)*f.rise/f.count;
+      box(group,f.x,y-.105,z,.96,.21,length+.012,0xc19a73);
+      box(group,f.x,y-.022,z,.98,.045,length+.025,0xe8c9a3);
+      if(i%2===0) box(group,f.x+(reverse?-.46:.46),y+.40,z,.045,.81,.045,0x40514d);
     }
-    box(group,x+.54,.55,-14.15,.06,.09,1.9,0x6c5844);
+    const rail=box(group,f.x+(reverse?-.46:.46),f.base+f.rise/2+.84,(f.start+f.end)/2,
+      .08,.075,Math.hypot(f.end-f.start,f.rise),0x705240);
+    rail.rotation.x=-Math.atan2(f.rise,f.end-f.start);
+    if(f.end<f.start) rail.rotation.x+=Math.PI;
+    const approach=(z)=>z+(z===front?.38:-.38);
+    mark('stairsUp',f.x,approach(f.start),{floor,next:floor+1,flight:f,descending:false,range:.92});
+    mark('stairsDown',f.x,approach(f.end),{floor:floor+1,next:floor,flight:f,descending:true,range:.92});
   }
-  // Keep inactive floors out of the interior camera's line of sight.
-  return {levels, update(floor,inside) {
-    groups[0].visible=floor===0;
-    groups[2].visible=floor===2 || floor===3 || !inside;
-    groups[3].visible=floor===3 || !inside;
+  const collisions={
+    0:[[-12.7,-11.7,2.7,.8],...[-13.1,-10.8,-8.5].map(x=>[x,-15,1.45,.48])],
+    2:[[-12.7,-11.7,2.7,.8],[-5.45,-12.75,2.12,.83],[-6.06,-14.9,1.26,.31]],
+    3:[[-5.25,-9.2,1.65,.68],...[-14.35,-3.68].flatMap(x=>[-14.62,-6.37].map(z=>[x,z,.67,.68]))]
+  };
+  for(const floor of [0,2,3]) {
+    for(const x of [-13.6,-11.8]) (collisions[floor]??=[]).push([x,-10,.86,1.15]);
+  }
+  const {left,right,back,front}=stairwell;
+  for(const floor of [2,3]) {
+    const group=groups[floor];
+    for(const x of [left,right]) {
+      box(group,x,.88,(front+back)/2,.07,.075,front-back,0x705240);
+      for(let z=back+.12;z<front;z+=.34) box(group,x,.43,z,.043,.86,.043,0x40514d);
+    }
+  }
+  return {levels, blocked(x,z,floor) {
+    if(floor!==0 && x>left-.18 && x<right+.18 && z>back+.09 && z<front-.09) return true;
+    return (collisions[floor]??[]).some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+.24&&Math.abs(z-cz)<d/2+.24);
+  }, update(floor,inside,transition) {
+    groups[0].visible=inside && (floor===0 || transition?.next===0);
+    groups[2].visible=!inside || floor>=2 || transition?.next===2;
+    groups[3].visible=!inside || floor===3 || transition?.next===3;
+    flights.forEach((group,i)=>group.visible=inside && (i===floor || i===floor-1 || i===transition?.next));
   }};
 }

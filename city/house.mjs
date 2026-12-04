@@ -1,5 +1,7 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 
+import {slab} from './floors.mjs?v=304';
+
 export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   const originX = -9, originZ = -5.5;
   const plaster = 0xf6e6cb, oak = 0xae7851, sea = 0x45847f, white = 0xfff8e9;
@@ -14,8 +16,7 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
     action(kind,x,z,{seatX:originX+seatX,seatZ:originZ+seatZ,seatY:.76});
 
   // The rooms form two wings around a straight, unobstructed entrance hall.
-  b(0,-.02,-5,12.5,.18,10.3,0xca9a68);
-  b(0,.081,-5,2.15,.027,10,0xf2dfb7);
+  slab(scene,box,-.015,.22,0xe9cda4);
   const rooms = [
     [-3.58,-2.45,0xd1a274], [3.58,-2.45,0xe0e2d2],
     [-3.58,-7.46,0xdbba8b], [3.58,-7.46,0xd1e5e1]
@@ -43,13 +44,12 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   for (const x of [-1.1,1.1]) {
     w(x,-.60,.16,1.2);
     w(x,-3.85,.16,2.3);
-    w(x,-5.67,.16,1.34);
-    w(x,-9.0,.16,2.0);
+    w(x,-8.51,.16,2.97);
   }
 
   // Interior doors pivot around the jambs and open onto the rooms.
-  door(originX-1.1,originZ-7.16,1.48,oak,'bedroom',Math.PI/2);
-  door(originX+1.1,originZ-7.16,1.48,sea,'bathroom',Math.PI/2);
+  door(originX-1.1,originZ-5.91,1.48,oak,'bedroom',Math.PI/2);
+  door(originX+1.1,originZ-5.91,1.48,sea,'bathroom',Math.PI/2);
 
   function windowAt(x,z,width) {
     b(x,1.57,z,width,1.06,.13,0x986e52);
@@ -77,7 +77,10 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   for (const x of [-5.04,-4.08]) b(x,.19,-2.04,.09,.34,.48,0x785746);
   b(-3.40,.29,-.55,2.18,.45,.50,0x82614b);
   b(-3.4,.88,-.54,1.42,.79,.09,0x273839);
-  b(-3.4,.88,-.602,1.32,.70,.026,0x4b6667);
+  const screen=b(-3.4,.88,-.602,1.32,.70,.026,0x4b6667);
+  obstacle(-3.4,-.55,2.18,.50);
+  action('television',-3.32,-1.14,{screen,range:1.25});
+  for(const x of [-4.42,-2.38]) b(x,.52,-.53,.06,.35,.39,0xcdae82);
   r(new THREE.CylinderGeometry(.19,.24,.15,12),-5.56,.16,-3.08,0x6e5a50);
   r(new THREE.CylinderGeometry(.035,.035,1.04,12),-5.56,.73,-3.08,0xb28a59);
   r(new THREE.CylinderGeometry(.20,.34,.32,16),-5.56,1.33,-3.08,0xffdf9d);
@@ -103,7 +106,10 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   obstacle(tableX,tableZ,1.43,1.11);
   for (const x of [2.66,3.81]) for (const z of [-3.13,-2.32])
     b(x,.39,z,.092,.69,.10,0x765845);
-  for (const x of [2.18,4.25]) b(x,.39,tableZ,.39,.12,.43,0x957957);
+  for (const x of [2.18,4.25]) {
+    b(x,.39,tableZ,.39,.12,.43,0x957957);
+    obstacle(x,tableZ,.39,.43);
+  }
   const meal = r(new THREE.SphereGeometry(.13,12,8),2.87,.85,-2.52,0xdc7654);
   const cup = r(new THREE.CylinderGeometry(.10,.08,.24,12),3.57,.88,-2.52,0x62a6c1);
   r(new THREE.CylinderGeometry(.23,.206,.045,20),2.87,.793,-2.52,white);
@@ -138,6 +144,7 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   b(4.13,.89,-9.0,.06,1.31,1.2,0xb2d4de);
   b(3.36,.88,-9.63,1.35,1.29,.065,0xc3dfdf);
   r(new THREE.CylinderGeometry(.06,.06,.12,10),3.45,1.46,-9.53,0x889d9c);
+  obstacle(3.4,-9.0,1.45,1.38);
   b(5.55,.47,-6.23,.60,.62,.54,white);
   r(new THREE.SphereGeometry(.32,12,8),5.35,.33,-6.39,white).scale.y=.65;
   obstacle(5.42,-6.27,.70,.65);

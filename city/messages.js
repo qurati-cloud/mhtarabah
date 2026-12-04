@@ -1,4 +1,5 @@
 window.mhPageTextDefaults = {
+  television: 'شغّل التلفزيون',
   stairsUp: 'اصعد الدرج',
   stairsDown: 'انزل الدرج',
   carousel: 'اركب الدوّارة',

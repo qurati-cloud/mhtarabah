@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدينة محمد وحبيبة</title>
-<link rel="stylesheet" href="city/style.css?v=303">
+<link rel="stylesheet" href="city/style.css?v=304">
 </head>
 <body>
 <main>
@@ -39,6 +39,24 @@
         <path class="collapse" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/>
       </svg>
     </button>
+    <dialog class="city-television" id="television" aria-labelledby="tv-title">
+      <div class="tv-heading">
+        <strong id="tv-title" data-text-key="city.html:tv-title">التلفزيون والإذاعة</strong>
+        <button type="button" data-close-tv data-text-key="city.html:tv-close">إغلاق</button>
+      </div>
+      <nav class="tv-channels" aria-label="القنوات">
+        <button type="button" data-channel="tv" data-text-key="city.html:tv-mh">تلفزيون محمد وحبيبة</button>
+        <button type="button" data-channel="nidaa" data-text-key="city.html:tv-nidaa">إذاعة نداء المعرفة</button>
+        <button type="button" data-channel="2mfm" data-text-key="city.html:tv-2mfm">إذاعة 2MFM</button>
+        <button type="button" data-channel="nm" data-text-key="city.html:tv-nm">إذاعة NM Radio</button>
+      </nav>
+      <div class="tv-output"></div>
+      <p class="tv-reception" hidden role="status" data-text-key="city.html:tv-error">تعذّر تشغيل هذه الإذاعة.</p>
+      <footer>
+        <button type="button" data-channel-step="-1" data-text-key="city.html:tv-previous">القناة السابقة</button>
+        <button type="button" data-channel-step="1" data-text-key="city.html:tv-next">القناة التالية</button>
+      </footer>
+    </dialog>
     <div class="landmarks" id="landmarks" aria-hidden="true">
       <span data-position="-20,2.95,11.85" data-text-key="city.html:bakery">المخبز</span>
       <span data-position="20,2.95,14.85" data-text-key="city.html:bookshop">المكتبة</span>
@@ -74,6 +92,6 @@
 </main>
 <script src="city/messages.js"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=303"></script>
+<script type="module" src="city/game.mjs?v=304"></script>
 </body>
 </html>
