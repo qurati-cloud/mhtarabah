@@ -19,11 +19,60 @@ legend { padding:0 0 .3rem }
   user-select:none;
   -webkit-touch-callout:none;
 }
-.directions { display:grid; grid-template-columns:repeat(3, 40px); gap:.25rem; grid-template-areas:". up ." "left down right" }
-[data-move="up"] { grid-area:up }
-[data-move="left"] { grid-area:left }
-[data-move="down"] { grid-area:down }
-[data-move="right"] { grid-area:right }
+#fullscreen {
+  position:absolute;
+  z-index:2;
+  inset:12px 12px auto auto;
+  display:grid;
+  place-items:center;
+  width:44px;
+  padding:0;
+  touch-action:manipulation;
+}
+#fullscreen[aria-pressed="false"] .collapse,
+#fullscreen[aria-pressed="true"] .expand { display:none }
+.game:fullscreen, .game.is-expanded {
+  width:100%;
+  height:100%;
+  border:0;
+  border-radius:0;
+}
+.game.is-expanded { position:fixed; inset:0; z-index:10000; height:100dvh }
+body.city-expanded { overflow:hidden }
+.game:fullscreen #viewport, .game.is-expanded #viewport { height:100% }
+.game:fullscreen .controls, .game.is-expanded .controls {
+  padding-bottom:max(.7rem, env(safe-area-inset-bottom));
+  padding-left:max(.7rem, env(safe-area-inset-left));
+  padding-right:max(.7rem, env(safe-area-inset-right));
+}
+.game:fullscreen #fullscreen, .game.is-expanded #fullscreen {
+  top:max(12px, env(safe-area-inset-top));
+  right:max(12px, env(safe-area-inset-right));
+}
+.joystick {
+  width:clamp(84px, 26vmin, 108px);
+  aspect-ratio:1;
+  flex:none;
+  position:relative;
+  border-radius:50%;
+  border:2px solid #fff9e9a8;
+  background:radial-gradient(circle, #234f419c 45%, #12342dd9 90%);
+  box-shadow:inset 0 0 0 6px #fff8e51c, 0 3px 12px #14251e55;
+  touch-action:none;
+  pointer-events:auto;
+  cursor:grab;
+}
+.joystick-stick {
+  position:absolute;
+  inset:29%;
+  border-radius:50%;
+  border:2px solid #fff8e5;
+  background:linear-gradient(155deg,#fff8df,#b2c8aa);
+  box-shadow:0 3px 8px #172e2366;
+  transform:translate(var(--stick-x, 0px),var(--stick-y, 0px));
+  pointer-events:none;
+}
+.joystick:active { cursor:grabbing }
 .actions { display:flex; justify-content:flex-start; flex-wrap:wrap; gap:.25rem; max-width:245px }
 button { border:1px solid #8f9b78; border-radius:10px; background:#fff8e7; color:#213829; font:inherit; padding:.45rem .6rem; min-height:42px; cursor:pointer }
 button[aria-pressed="true"], #action:not(:disabled) { background:#2d5840; color:white }

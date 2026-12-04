@@ -31,7 +31,7 @@ function initialize() {
   const desiredCamera = new THREE.Vector3();
   const direction = new THREE.Vector2();
   const keys = new Set();
-  const pointers = new Map();
+  const stick = new THREE.Vector2();
   const completed = new Set();
   const pins = [...document.querySelectorAll('[data-position]')].map(element => ({
     element, point: new THREE.Vector3(...element.dataset.position.split(',').map(Number))
@@ -167,7 +167,7 @@ function initialize() {
   function bindCameraDrag() {
     let drag = null;
     viewport.addEventListener('pointerdown', event => {
-      if (drag || !event.isPrimary || event.button !== 0) return;
+      if (drag || event.button !== 0) return;
       drag = {id:event.pointerId, x:event.clientX, y:event.clientY};
       viewport.setPointerCapture(event.pointerId);
       viewport.classList.add('dragging');
@@ -189,6 +189,75 @@ function initialize() {
     viewport.addEventListener('lostpointercapture', finish);
   }
 
+  function bindJoystick() {
+    const pad = byId('joystick');
+    let pointer = null;
+    function update(event) {
+      const bounds = pad.getBoundingClientRect();
+      const radius = bounds.width * .28;
+      const x = event.clientX - bounds.left - bounds.width / 2;
+      const y = event.clientY - bounds.top - bounds.height / 2;
+      const distance = Math.hypot(x, y);
+      const scale = radius / Math.max(radius, distance);
+      pad.style.setProperty('--stick-x', x * scale + 'px');
+      pad.style.setProperty('--stick-y', y * scale + 'px');
+      const strength = THREE.MathUtils.clamp((distance / radius - .13) / .87, 0, 1);
+      stick.set(x, y).normalize().multiplyScalar(strength);
+    }
+    function reset() {
+      pointer = null;
+      stick.set(0, 0);
+      pad.style.removeProperty('--stick-x');
+      pad.style.removeProperty('--stick-y');
+    }
+    pad.onpointerdown = event => {
+      if (pointer !== null || event.button !== 0) return;
+      pointer = event.pointerId;
+      pad.setPointerCapture(pointer);
+      update(event);
+    };
+    pad.onpointermove = event => { if (event.pointerId === pointer) update(event); };
+    pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = event => {
+      if (event.pointerId === pointer) reset();
+    };
+    return reset;
+  }
+
+  function bindFullscreen() {
+    const game = byId('game');
+    const button = byId('fullscreen');
+    const isExpanded = () => game.classList.contains('is-expanded');
+    function update() {
+      const active = document.fullscreenElement === game || isExpanded();
+      const label = text(active ? 'exitFullscreen' : 'fullscreen');
+      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      document.body.classList.toggle('city-expanded', isExpanded());
+    }
+    button.onclick = async event => {
+      if (event.detail) button.blur();
+      if (document.fullscreenElement === game) await document.exitFullscreen();
+      else if (isExpanded()) game.classList.remove('is-expanded');
+      else {
+        try {
+          if (!game.requestFullscreen) throw new Error('Fullscreen unavailable');
+          await game.requestFullscreen();
+        } catch {
+          game.classList.add('is-expanded');
+        }
+      }
+      update();
+    };
+    document.addEventListener('fullscreenchange', update);
+    addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !isExpanded()) return;
+      game.classList.remove('is-expanded');
+      update();
+    });
+    update();
+  }
+
   function bindControls() {
     bindCameraDrag();
     byId('game').addEventListener('contextmenu', event => event.preventDefault());
@@ -200,13 +269,8 @@ function initialize() {
         button.blur();
       };
     }
-    for (const button of document.querySelectorAll('[data-move]')) {
-      button.onpointerdown = event => {
-        button.setPointerCapture(event.pointerId);
-        pointers.set(event.pointerId, button.dataset.move);
-      };
-      button.onpointerup = button.onpointercancel = button.onlostpointercapture = event => pointers.delete(event.pointerId);
-    }
+    const resetStick = bindJoystick();
+    bindFullscreen();
     action.onclick = () => { use(); action.blur(); };
     byId('jump').onclick = event => { jumpButton(); event.currentTarget.blur(); };
     byId('run').onclick = event => { toggleRun(); event.currentTarget.blur(); };
@@ -214,7 +278,7 @@ function initialize() {
     byId('look-right').onclick = event => { turnView(Math.PI / 6); event.currentTarget.blur(); };
     addEventListener('keydown', onKeyDown);
     addEventListener('keyup', event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
-    addEventListener('blur', () => { keys.clear(); pointers.clear(); });
+    addEventListener('blur', () => { keys.clear(); resetStick(); });
     audio.addEventListener('error', () => showHint('soundError'));
     new ResizeObserver(resize).observe(viewport);
   }
@@ -228,9 +292,9 @@ function initialize() {
     const dt = Math.min((now - (last || now)) / 1000, .033);
     last = now;
     time += dt;
-    const pressed = new Set([...pointers.values(), ...[...keys].map(key => directions[key])]);
-    direction.set(Number(pressed.has('right')) - Number(pressed.has('left')),
-      Number(pressed.has('down')) - Number(pressed.has('up')));
+    const pressed = new Set([...keys].map(key => directions[key]));
+    direction.set(stick.x + Number(pressed.has('right')) - Number(pressed.has('left')),
+      stick.y + Number(pressed.has('down')) - Number(pressed.has('up')));
     if (direction.lengthSq() > 1) direction.normalize();
     const fast = run || keys.has('Shift');
     const driving = mounted && vehicleKinds.has(mounted.kind);
@@ -242,7 +306,7 @@ function initialize() {
       const speed = driving ? (flying ? 9 : 5.6) : fast ? 5.4 : 3.1;
       move(position.x + dx*speed*dt, position.z + dz*speed*dt, flying);
       facing = Math.atan2(dx,dz);
-      step += dt * (fast ? 13 : 8);
+      step += dt * (fast ? 13 : 8) * direction.length();
     }
     if (velocity || jump) {
       jump = Math.max(0, jump + velocity*dt);

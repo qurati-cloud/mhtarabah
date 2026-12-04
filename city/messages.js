@@ -1,4 +1,6 @@
 window.mhPageTextDefaults = {
+  fullscreen: 'ملء الشاشة',
+  exitFullscreen: 'الخروج من ملء الشاشة',
   loading: 'جارٍ تجهيز المدينة…',
   failed: 'تعذّر تشغيل اللعبة الثلاثية الأبعاد. جرّب فتحها في متصفح آخر.',
   modelError: 'تعذّر تحميل الشخصية. اخترها مرة أخرى.',
