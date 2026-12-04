@@ -191,6 +191,7 @@ function initialize() {
 
   function bindControls() {
     bindCameraDrag();
+    byId('game').addEventListener('contextmenu', event => event.preventDefault());
     for (const button of document.querySelectorAll('[data-character]')) {
       button.onclick = () => {
         if (mounted) use();

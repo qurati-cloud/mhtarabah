@@ -14,6 +14,11 @@ legend { padding:0 0 .3rem }
 #status:empty { display:none }
 .controls { position:absolute; inset:auto 0 0; display:flex; align-items:end; justify-content:space-between; gap:.5rem; padding:.7rem; pointer-events:none }
 .controls button { pointer-events:auto; touch-action:none }
+.game, .controls button {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
 .directions { display:grid; grid-template-columns:repeat(3, 40px); gap:.25rem; grid-template-areas:". up ." "left down right" }
 [data-move="up"] { grid-area:up }
 [data-move="left"] { grid-area:left }
