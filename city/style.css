@@ -30,3 +30,9 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .landmarks span { position:absolute; transform:translate(-50%,-50%); padding:.25rem .45rem; white-space:nowrap; border-radius:7px; background:#fff8e9; color:#213829; font-size:.9rem }
 .media { background:#fffdfa; border-radius:10px; padding:.65rem }
 .media a { display:inline-block; padding:.6rem; color:#20503a }
+
+#viewport { cursor: grab }
+#viewport.dragging { cursor: grabbing }
+.design-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:1rem }
+.design-grid a { display:grid; gap:.6rem; align-content:start; padding:.75rem; color:#213829; background:#fffdfa; border:1px solid #ad986d; border-radius:12px; text-align:center }
+.design-grid img { width:100%; height:auto; display:block; border-radius:8px }

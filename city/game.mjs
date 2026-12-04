@@ -1,5 +1,5 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {mountCharacters} from '../adventure/characters.js';
+import {mountCityCharacter} from './character.mjs';
 import {createWorld} from './world.mjs';
 
 const byId = id => document.getElementById(id);
@@ -40,17 +40,18 @@ function initialize() {
   const missions = [['listen','missionVisit'],['swing','missionPark'],['shop','missionShop']];
   const vehicleKinds = new Set(['car','bike','plane']);
   const seatKinds = new Set(['bench','swing','sleep']);
-  let character, facing = Math.PI, viewAngle = 0, run = false, velocity = 0, jump = 0;
+  let character, facing = 0, viewAngle = 0, elevation = .53;
+  let run = false, velocity = 0, jump = 0;
   let mounted = null, animation = null, target = null, hintUntil = 0;
-  let time = 0, step = 0, last = 0, lastAction;
+  let time = 0, step = 0, last = 0, lastAction, look = 0;
   const recitation = 'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/1.mp3';
 
   function select(name) {
     if (character) {
-      scene.remove(character.avatar, character.peerAvatar);
+      scene.remove(character.avatar);
       character.dispose();
     }
-    character = mountCharacters(scene, name, () => showHint('modelError'));
+    character = mountCityCharacter(scene, name);
     character.avatar.position.copy(position);
     character.avatar.rotation.y = facing;
     for (const button of document.querySelectorAll('[data-character]')) {
@@ -149,7 +150,7 @@ function initialize() {
   }
   function turnView(amount) {
     viewAngle += amount;
-    if (!mounted && !animation) facing += amount;
+    if (!mounted && !animation) look = Math.sign(amount) * .7;
   }
   function onKeyDown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey ||
@@ -163,7 +164,33 @@ function initialize() {
     if (key === 'q') turnView(-Math.PI / 6);
     if (key === 'r') turnView(Math.PI / 6);
   }
+  function bindCameraDrag() {
+    let drag = null;
+    viewport.addEventListener('pointerdown', event => {
+      if (drag || !event.isPrimary || event.button !== 0) return;
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY};
+      viewport.setPointerCapture(event.pointerId);
+      viewport.classList.add('dragging');
+    });
+    viewport.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      viewAngle -= (event.clientX - drag.x) * .008;
+      elevation = THREE.MathUtils.clamp(elevation + (event.clientY - drag.y) * .006, .14, 1.28);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+    });
+    const finish = event => {
+      if (drag?.id !== event.pointerId) return;
+      drag = null;
+      viewport.classList.remove('dragging');
+    };
+    viewport.addEventListener('pointerup', finish);
+    viewport.addEventListener('pointercancel', finish);
+    viewport.addEventListener('lostpointercapture', finish);
+  }
+
   function bindControls() {
+    bindCameraDrag();
     for (const button of document.querySelectorAll('[data-character]')) {
       button.onclick = () => {
         if (mounted) use();
@@ -229,6 +256,7 @@ function initialize() {
     for (let i=0;i<2;i++) {
       const swing = moving && !driving ? Math.sin(step + i*Math.PI) : 0;
       character.arms[i].rotation.x = swing * .58;
+      character.elbows[i].rotation.x = moving && !driving ? -.23 - Math.max(0,-swing)*.38 : -.08;
       character.feet[i].position.z = -swing * .23;
       character.feet[i].position.y = .12 + Math.max(0,swing)*.09;
     }
@@ -236,6 +264,8 @@ function initialize() {
       posture = .37;
       character.arms[0].rotation.x = -.55;
       character.arms[1].rotation.x = -.55;
+      character.elbows[0].rotation.x = -.62;
+      character.elbows[1].rotation.x = -.62;
       if (driving) {
         mounted.rig.position.x = position.x;
         mounted.rig.position.z = position.z;
@@ -268,7 +298,9 @@ function initialize() {
         avatar.rotation.y = 0;
       } else {
         posture = item.kind === 'shelfLow' ? reach*.65 : 0;
+        const feeding = item.kind === 'eat' || item.kind === 'drink';
         character.arms[1].rotation.x = -reach*(item.kind === 'shelfHigh' ? 2.25 : 1.45);
+        character.elbows[1].rotation.x = -.12 - reach*(feeding ? 1.24 : .25);
       }
       if (phase >= 1) {
         if (item.kind === 'slide') position.set(item.x,0,item.z+3.1);
@@ -280,6 +312,8 @@ function initialize() {
         animation = null;
       }
     }
+    look *= Math.exp(-dt * 1.4);
+    character.head.rotation.y = look;
     character.crouch(posture);
     target = nearest();
     world.marker.visible = Boolean(target);
@@ -294,9 +328,11 @@ function initialize() {
     action.disabled = Boolean(animation) || (!target && !mounted);
     if (now > hintUntil) status.textContent = '';
     updateMission();
-    const cameraHeight = flying ? 4 : 5;
+    const orbitRadius = flying ? 8.5 : 9.2;
+    const orbitDepth = Math.cos(elevation) * orbitRadius;
     lookTarget.set(position.x, flying ? mounted.rig.position.y + .6 : 1, position.z);
-    desiredCamera.set(lookTarget.x+Math.sin(viewAngle)*8,lookTarget.y+cameraHeight,lookTarget.z+Math.cos(viewAngle)*8);
+    desiredCamera.set(lookTarget.x + Math.sin(viewAngle)*orbitDepth,
+      lookTarget.y + Math.sin(elevation)*orbitRadius, lookTarget.z + Math.cos(viewAngle)*orbitDepth);
     camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));
     camera.lookAt(lookTarget);
     renderer.render(scene,camera);
