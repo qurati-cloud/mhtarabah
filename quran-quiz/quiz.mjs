@@ -38,10 +38,10 @@ function renderPage() {
   const fragment = document.createDocumentFragment();
   for (const [index, word] of session.words.entries()) {
     const slot = document.createElement('span');
-    const revealed = ['firstTry', 'corrected'].includes(word.state);
+    const revealed = session.studying || ['firstTry', 'corrected'].includes(word.state);
     slot.className = 'slot';
     slot.classList.toggle('revealed', revealed);
-    slot.classList.toggle('current', index === session.cursor);
+    slot.classList.toggle('current', !session.studying && index === session.cursor);
     slot.classList.toggle('skipped', word.state === 'skipped');
     const glyph = document.createElement('span');
     glyph.className = 'glyph';
@@ -143,7 +143,7 @@ async function findLanguage() {
 }
 
 async function listen() {
-  if (recognition || preparing || !session || session.completedAt) return;
+  if (recognition || preparing || !session || session.studying || session.completedAt) return;
   const current = session;
   preparing = true;
   byId('listen').disabled = true;
@@ -214,21 +214,45 @@ async function listen() {
 
 surah.addEventListener('change', verseOptions);
 first.addEventListener('change', () => endOptions());
-setup.addEventListener('submit', event => {
-  event.preventDefault();
-  const selected = surahs[surah.selectedIndex];
-  const start = Number(first.value);
-  const end = Number(last.value);
+function openStudy(selected, start, end) {
+  stop();
   session = {
     id: crypto.randomUUID(), range: {surah: selected.number, start, end},
-    words: makeQuiz(selected, start, end), cursor: 0
+    words: makeQuiz(selected, start, end), cursor: 0, studying: true
   };
   setup.hidden = true;
   byId('exercise').hidden = false;
+  byId('study-actions').hidden = false;
+  byId('test-actions').hidden = true;
+  renderPage();
+  status('study');
+  byId('hide-verses').focus();
+}
+
+setup.addEventListener('submit', event => {
+  event.preventDefault();
+  openStudy(surahs[surah.selectedIndex], Number(first.value), Number(last.value));
+});
+byId('hide-verses').onclick = () => {
+  session.studying = false;
+  byId('study-actions').hidden = true;
+  byId('test-actions').hidden = false;
   renderPage();
   status('ready');
   byId('listen').focus();
-});
+};
+byId('show-verses').onclick = () => {
+  const {surah: number, start, end} = session.range;
+  openStudy(surahs.find(item => item.number === number), start, end);
+};
+byId('change-verses').onclick = () => {
+  stop();
+  session = null;
+  byId('exercise').hidden = true;
+  setup.hidden = false;
+  status();
+  surah.focus();
+};
 byId('listen').onclick = listen;
 byId('stop').onclick = () => { stop(); status('paused'); };
 byId('skip').onclick = () => {

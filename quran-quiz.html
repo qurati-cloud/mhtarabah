@@ -9,17 +9,22 @@
 <body>
 <main>
   <h1 data-text-key="quran-quiz.html:title">اختبر حفظك</h1>
-  <p data-text-key="quran-quiz.html:intro">اختر الآيات وسمّعها من حفظك. تظهر الكلمات الصحيحة بالترتيب.</p>
+  <p data-text-key="quran-quiz.html:intro">اختر الآيات، واقرأها للحفظ، ثم أخفِها وسمّعها من حفظك.</p>
   <form id="setup">
     <label><span data-text-key="quran-quiz.html:surah">السورة</span><select id="surah" required></select></label>
     <label><span data-text-key="quran-quiz.html:first">من الآية</span><select id="first" required></select></label>
     <label><span data-text-key="quran-quiz.html:last">إلى الآية</span><select id="last" required></select></label>
-    <button id="begin" type="submit" data-text-key="quran-quiz.html:begin" disabled>ابدأ الاختبار</button>
+    <button id="begin" type="submit" data-text-key="quran-quiz.html:begin" disabled>اعرض الآيات</button>
   </form>
   <p id="status" role="status"></p>
   <section id="exercise" hidden>
     <div id="mushaf"></div>
-    <div class="actions">
+    <div class="actions" id="study-actions">
+      <button id="hide-verses" data-text-key="quran-quiz.html:hide-verses">أخفِ الآيات وابدأ التسميع</button>
+      <button id="change-verses" data-text-key="quran-quiz.html:change-verses">غيّر الآيات</button>
+    </div>
+    <div class="actions" id="test-actions" hidden>
+      <button id="show-verses" data-text-key="quran-quiz.html:show-verses">أظهر الآيات للمراجعة</button>
       <button id="listen" data-text-key="quran-quiz.html:listen">شغّل الميكروفون</button>
       <button id="stop" data-text-key="quran-quiz.html:stop" hidden>أوقف الميكروفون</button>
       <button id="skip" data-text-key="quran-quiz.html:skip">تخطّ الكلمة</button>
