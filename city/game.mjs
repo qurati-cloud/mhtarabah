@@ -103,7 +103,7 @@ function initialize() {
     const {kind} = item;
     if (kind === 'door') {
       item.door.open = true;
-      item.pivot.rotation.y = -Math.PI * .48;
+      item.pivot.rotation.y = item.openAngle;
       showHint(item.title);
     } else if (kind === 'listen') {
       if (!audio.paused) {
@@ -339,7 +339,8 @@ function initialize() {
     renderer.render(scene,camera);
     for (const pin of pins) {
       projected.copy(pin.point).project(camera);
-      const visible = projected.z < 1 && Math.abs(projected.x) < .91 &&
+      const insideHouse = position.x > -15 && position.x < -3 && position.z < -5.65 && position.z > -15.6;
+      const visible = (!pin.element.hasAttribute('data-interior') || insideHouse) && projected.z < 1 && Math.abs(projected.x) < .91 &&
         Math.abs(projected.y) < .9 && pin.point.distanceTo(camera.position) < 35;
       pin.element.hidden = !visible;
       if (visible) {

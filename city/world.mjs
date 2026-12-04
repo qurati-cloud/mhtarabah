@@ -1,4 +1,5 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
+import {buildHouse} from './house.mjs';
 
 const materials = new Map();
 function material(color) {
@@ -42,6 +43,24 @@ export function createWorld(scene) {
     box(scene, 0, .015, edge, 56, .07, .9, 0xe8d6ac);
   }
 
+  function block(x,z,w,d) {
+    const bounds={x,z,w,d,open:false};
+    blockers.push(bounds);
+    return bounds;
+  }
+  function door(x,z,width,color,title,rotation=0) {
+    const pivot = new THREE.Group();
+    const half = width / 2;
+    pivot.position.set(x - Math.cos(rotation)*half, 0, z + Math.sin(rotation)*half);
+    pivot.rotation.y = rotation;
+    scene.add(pivot);
+    box(pivot,half,1.11,0,width-.07,2.22,.15,color);
+    box(pivot,half,1.43,.081,width-.33,.84,.018,color);
+    round(pivot,new THREE.SphereGeometry(.069,10,8),width-.25,1.04,.123,0xffd16b);
+    const bounds = rotation ? block(x,z,.20,width) : block(x,z,width,.20);
+    mark('door',x,z,{pivot,door:bounds,title,openAngle:rotation-Math.PI*.48});
+  }
+
   function room(x, z, color, doorColor, title) {
     const front = z + 3.5;
     box(scene, x, .015, z, 9, .08, 7.4, 0xe9cfa0);
@@ -51,33 +70,16 @@ export function createWorld(scene) {
     wall(x - 2.83, front, 3.15, .24, color, 1.3);
     wall(x + 2.83, front, 3.15, .24, color, 1.3);
     box(scene, x, 2.76, front, 8.9, .32, .42, doorColor);
-    const pivot = new THREE.Group();
-    pivot.position.set(x - 1.18, 0, front);
-    scene.add(pivot);
-    box(pivot, 1.17, 1.13, 0, 2.3, 2.26, .16, doorColor);
-    round(pivot, new THREE.SphereGeometry(.09, 10, 8), 2.05, 1.1, .13, 0xffd16b);
-    const door = {x,z:front,w:2.35,d:.20,open:false};
-    blockers.push(door);
-    mark('door', x, front, {pivot, door, title});
+    door(x,front,2.35,doorColor,title);
   }
 
-  room(-9, -9, 0xffe1a3, 0x9e573d, 'home');
+  buildHouse(scene,{box,round,wall,block,mark,door});
   room(9, -9, 0xe4ae80, 0x814542, 'shop');
   room(9, 13, 0xffeed0, 0x347c75, 'mosque');
   round(scene, new THREE.SphereGeometry(1.35, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
     9, 3, 12.8, 0x489a82);
   round(scene, new THREE.CylinderGeometry(.44, .51, 4.9, 12), 13.2, 2.45, 9.6, 0xeee1bc);
   round(scene, new THREE.ConeGeometry(.55, 1.1, 12), 13.2, 5.27, 9.6, 0x347c75);
-
-  box(scene, -11.3, .24, -10.8, 1.55, .43, 2.8, 0xf5ece6);
-  box(scene, -11.3, .52, -11.2, 1.45, .17, 1.5, 0x668eaa);
-  mark('sleep', -10.25, -10.65, {seatX:-11.3, seatZ:-10.8});
-  box(scene, -7.1, .61, -9.9, 1.5, .11, 1.4, 0xac7047);
-  for (const x of [-7.67,-6.53]) for (const z of [-10.45,-9.35]) box(scene,x,.30,z,.10,.60,.10,0x815036);
-  const meal = round(scene, new THREE.SphereGeometry(.13, 10, 8), -7.46,.79,-9.7,0xd56c44);
-  const cup = round(scene, new THREE.CylinderGeometry(.10,.08,.24,10), -6.75,.78,-9.7,0x54a6ca);
-  mark('eat', -7.46, -9.15, {prop:meal});
-  mark('drink', -6.75, -9.15, {prop:cup});
 
   for (const [kind,x,y,color] of [['shelfHigh',7,1.82,0xe47650],['shelfMiddle',9,1.05,0x65a8ad],['shelfLow',11,.43,0xe2a531]]) {
     box(scene, x, y - .2, -10.4, 1.7, .13, .72, 0x81583e);

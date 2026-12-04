@@ -28,6 +28,8 @@ window.mhPageTextDefaults = {
   missionShop: 'توجّه إلى المحل وخذ غرضًا من أي رف.',
   missionDone: 'أنهيت مهام الحيّ.',
   home: 'البيت',
+  bedroom: 'غرفة النوم',
+  bathroom: 'الحمّام',
   mosque: 'المسجد',
   shop: 'المحلّ',
   park: 'الحديقة'
