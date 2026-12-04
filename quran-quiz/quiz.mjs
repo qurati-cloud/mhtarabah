@@ -239,13 +239,15 @@ async function listen(online = false) {
           continue;
         }
         const preamble = session.cursor === 0 ? session.preamble : null;
+        const combined = input => session.pendingLetters && input
+          ? session.pendingLetters + ' ' + input : input;
         let recognized = prepareSpeech(alternative.transcript, preamble);
         let candidate = alternative;
-        let best = checkSpeech(session.words, session.cursor, recognized.input, false, true).cursor;
+        let best = checkSpeech(session.words, session.cursor, combined(recognized.input), false, true).cursor;
         for (let index = 1; index < result.length; index++) {
           const option = result[index];
           const next = prepareSpeech(option.transcript, preamble);
-          const matched = checkSpeech(session.words, session.cursor, next.input, false, true).cursor;
+          const matched = checkSpeech(session.words, session.cursor, combined(next.input), false, true).cursor;
           if (matched > best) {
             best = matched;
             recognized = next;
@@ -257,7 +259,16 @@ async function listen(online = false) {
           outcome = 'listening';
           continue;
         }
-        const checked = checkSpeech(session.words, session.cursor, recognized.input, candidate.confidence >= .65);
+        let input = combined(recognized.input);
+        if (session.pendingLetters) {
+          const fresh = checkSpeech(session.words, session.cursor, recognized.input, false, true);
+          const continued = checkSpeech(session.words, session.cursor, input, false, true);
+          if (fresh.cursor > continued.cursor || (fresh.pending && continued.outcome === 'uncertain')) {
+            input = recognized.input;
+          }
+        }
+        const checked = checkSpeech(session.words, session.cursor, input, candidate.confidence >= .65);
+        session.pendingLetters = checked.pending ?? '';
         session.cursor = checked.cursor;
         outcome = checked.outcome;
         if (session.cursor === session.words.length) {
@@ -265,8 +276,9 @@ async function listen(online = false) {
           return;
         }
       }
-      const preview = partial.length
-        ? checkSpeech(session.words, session.cursor, prepareSpeech(partial.join(' '), session.cursor === 0 ? session.preamble : null).input, false, true).cursor
+      const partialInput = prepareSpeech(partial.join(' '), session.cursor === 0 ? session.preamble : null).input;
+      const preview = partialInput
+        ? checkSpeech(session.words, session.cursor, [session.pendingLetters, partialInput].filter(Boolean).join(' '), false, true).cursor
         : session.cursor;
       renderPage(preview);
       if (preview > session.cursor) status('matchingSpeech');
@@ -412,6 +424,7 @@ byId('accept-online').onclick = () => {
 byId('decline-online').onclick = () => byId('show-verses').click();
 byId('stop').onclick = () => { stop(); status('paused'); };
 byId('skip').onclick = () => {
+  session.pendingLetters = '';
   session.words[session.cursor++].state = 'skipped';
   if (session.cursor === session.words.length) finish();
   else renderPage();

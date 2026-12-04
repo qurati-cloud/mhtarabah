@@ -8,17 +8,35 @@ export function normalize(text) {
     .replace(/(^| )([وبفل]?ال)رحمان(?= |$)/g, '$1$2رحمن');
 }
 
+const openingSurahs = new Set([2, 3, 7, 10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28,
+  29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68]);
+const letterNames = {
+  ا: 'الف', ل: 'لام', م: 'ميم', ص: 'صاد', ر: 'را راء', ك: 'كاف', ه: 'ها هاء',
+  ي: 'يا ياء', ع: 'عين', ط: 'طا طاء', س: 'سين', ح: 'حا حاء', ق: 'قاف', ن: 'نون'
+};
+
 export function makeQuiz(surah, start, end) {
   return surah.verses.slice(start - 1, end).flatMap(([display, plain], verseIndex) =>
-    display.map((word, index) => ({
-      display: word,
-      expected: normalize(plain[index]).replaceAll(' ', ''),
-      speechParts: normalize(plain[index]).split(' ').length,
-      verse: start + verseIndex,
-      last: index === display.length - 1,
-      attempts: [],
-      state: 'pending'
-    }))
+    display.map((word, index) => {
+      const verse = start + verseIndex;
+      const speech = normalize(plain[index]);
+      const expected = speech.replaceAll(' ', '');
+      const opening = index === 0 && ((verse === 1 && openingSurahs.has(surah.number)) ||
+        (surah.number === 42 && verse === 2));
+      const written = normalize(word).replaceAll(' ', '');
+      const wawAsAlif = normalize(word.replace(/و\p{M}*?ٰ/gu, 'ا')).replaceAll(' ', '');
+      return {
+        display: word,
+        expected,
+        spelling: written !== expected && wawAsAlif === expected ? written : null,
+        letters: opening ? Array.from(expected, letter => letterNames[letter].split(' ')) : null,
+        speechParts: speech.split(' ').length,
+        verse,
+        last: index === display.length - 1,
+        attempts: [],
+        state: 'pending'
+      };
+    })
   );
 }
 
@@ -42,7 +60,11 @@ export function prepareSpeech(transcript, preamble) {
 }
 
 function wordLength(word, tokens, position) {
-  if (tokens[position] === word.expected) return 1;
+  if (tokens[position] === word.expected || tokens[position] === word.spelling ||
+      (word.expected.endsWith('ة') && tokens[position] === word.expected.slice(0, -1) + 'ه')) return 1;
+  if (word.letters?.every((names, index) => names.includes(tokens[position + index]))) {
+    return word.letters.length;
+  }
   // A word combined in the Uthmani spelling may be transcribed with spaces.
   if (word.speechParts > 1 &&
       tokens.slice(position, position + word.speechParts).join('') === word.expected) {
@@ -77,6 +99,11 @@ export function checkSpeech(words, cursor, transcript, confident, provisional = 
     const word = words[cursor];
     const length = wordLength(word, tokens, position);
     if (!length) {
+      const remaining = tokens.slice(position);
+      if (word.letters && remaining.length < word.letters.length &&
+          remaining.every((token, index) => word.letters[index].includes(token))) {
+        return {cursor, outcome: 'listening', pending: remaining.join(' ')};
+      }
       if (confident && !provisional) word.attempts.push(tokens[position]);
       return {cursor, outcome: confident ? 'retry' : 'uncertain'};
     }
