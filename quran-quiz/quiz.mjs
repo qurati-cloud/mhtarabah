@@ -1,7 +1,7 @@
 import {checkSpeech, makeQuiz} from './model.mjs';
 
 const byId = id => document.getElementById(id);
-const ar = value => new Intl.NumberFormat('ar', {useGrouping: false}).format(value);
+const ar = value => new Intl.NumberFormat('ar-u-nu-arab', {useGrouping: false}).format(value);
 const defaults = window.mhPageTextDefaults;
 const text = (key, values = {}) => {
   const template = window.mhGameTextValues?.['quran-quiz.html:dynamic:' + key] ?? defaults[key];
