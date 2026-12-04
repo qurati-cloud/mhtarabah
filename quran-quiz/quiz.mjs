@@ -214,7 +214,7 @@ async function listen() {
 
 surah.addEventListener('change', verseOptions);
 first.addEventListener('change', () => endOptions());
-function openStudy(selected, start, end) {
+function openStudy(selected, start, end, focus = true) {
   stop();
   session = {
     id: crypto.randomUUID(), range: {surah: selected.number, start, end},
@@ -226,7 +226,7 @@ function openStudy(selected, start, end) {
   byId('test-actions').hidden = true;
   renderPage();
   status('study');
-  byId('hide-verses').focus();
+  if (focus) byId('hide-verses').focus();
 }
 
 setup.addEventListener('submit', event => {
@@ -238,8 +238,8 @@ byId('hide-verses').onclick = () => {
   byId('study-actions').hidden = true;
   byId('test-actions').hidden = false;
   renderPage();
-  status('ready');
-  byId('listen').focus();
+  byId('extra-actions').open = false;
+  void listen();
 };
 byId('show-verses').onclick = () => {
   const {surah: number, start, end} = session.range;
@@ -280,7 +280,7 @@ try {
   for (const item of surahs) surah.add(new Option(item.name, item.number));
   verseOptions();
   byId('begin').disabled = false;
-  status();
+  openStudy(surahs[0], 1, surahs[0].verses.length, false);
 } catch {
   status('loadError');
 }
