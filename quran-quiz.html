@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبر حفظك</title>
+<link rel="stylesheet" href="quran-quiz/style.css">
+</head>
+<body>
+<main>
+  <h1 data-text-key="quran-quiz.html:title">اختبر حفظك</h1>
+  <p data-text-key="quran-quiz.html:intro">اختر الآيات وسمّعها من حفظك. تظهر الكلمات الصحيحة بالترتيب.</p>
+  <form id="setup">
+    <label><span data-text-key="quran-quiz.html:surah">السورة</span><select id="surah" required></select></label>
+    <label><span data-text-key="quran-quiz.html:first">من الآية</span><select id="first" required></select></label>
+    <label><span data-text-key="quran-quiz.html:last">إلى الآية</span><select id="last" required></select></label>
+    <button id="begin" type="submit" data-text-key="quran-quiz.html:begin" disabled>ابدأ الاختبار</button>
+  </form>
+  <p id="status" role="status"></p>
+  <section id="exercise" hidden>
+    <div id="mushaf"></div>
+    <div class="actions">
+      <button id="listen" data-text-key="quran-quiz.html:listen">شغّل الميكروفون</button>
+      <button id="stop" data-text-key="quran-quiz.html:stop" hidden>أوقف الميكروفون</button>
+      <button id="skip" data-text-key="quran-quiz.html:skip">تخطّ الكلمة</button>
+      <button id="finish" data-text-key="quran-quiz.html:finish">أنه الاختبار</button>
+    </div>
+  </section>
+  <section id="report" hidden>
+    <details>
+      <summary id="score"></summary>
+      <ol id="review"></ol>
+    </details>
+    <button id="save" data-text-key="quran-quiz.html:save" hidden>أعد حفظ النتيجة</button>
+    <button id="restart" data-text-key="quran-quiz.html:restart">اختبار جديد</button>
+  </section>
+</main>
+<script src="quran-quiz/messages.js"></script>
+<script type="module" src="auth/navigation.js?v=20261202tv"></script>
+<script type="module" src="quran-quiz/quiz.mjs"></script>
+</body>
+</html>

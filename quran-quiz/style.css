@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff8ec; color: #493727; font: 1rem Tahoma, Arial, sans-serif; }
+main { max-width: 720px; margin: auto; padding: 1rem; }
+h1, main > p { text-align: center; }
+form, .actions { display: flex; align-items: end; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+label { display: grid; gap: .35rem; }
+select, button, summary { font: inherit; }
+select, button { color: inherit; border: 1px solid #b67b31; border-radius: .65rem; padding: .65rem; background: #fff; }
+button { cursor: pointer; }
+button:disabled { opacity: .65; cursor: default; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #a25617; outline-offset: 2px; }
+#begin, #listen { background: #ffe4aa; }
+#status { min-height: 1.4em; }
+#mushaf { margin-block: 1rem; padding: clamp(.55rem, 3vw, 1.5rem); border: 4px double #ad823c; border-radius: .55rem; background: #fffdf5; text-align: center; font: clamp(1.45rem, 4.8vw, 2.4rem)/2.05 'Amiri Quran', 'Traditional Arabic', serif; user-select: none; }
+.slot { display: inline-block; position: relative; max-width: 100%; }
+.slot:not(.revealed)::after { content: ''; position: absolute; inset: auto .12em .56em; border-bottom: 2px dotted #bc9b64; }
+.slot.skipped::after { border-color: #aa5142; }
+.slot.current::after { border-bottom-style: solid; border-color: #247363; }
+.slot:not(.revealed) .glyph { visibility: hidden; }
+summary { cursor: pointer; padding: .75rem; background: #ffe4aa; border-radius: .55rem; }
+#review { padding-inline-start: 1.6rem; line-height: 1.75; }
+#review li { padding-block: .22rem; overflow-wrap: anywhere; }
+#report button { margin-block-start: .65rem; }
+[hidden] { display: none !important; }
