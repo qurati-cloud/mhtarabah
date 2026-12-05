@@ -2,7 +2,7 @@ import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
 import {createWorld} from './world.mjs?v=310';
 
-import {bindLife} from './life.mjs?v=314';
+import {bindLife} from './life.mjs?v=315';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 

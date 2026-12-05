@@ -169,5 +169,7 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .life-tools { flex-wrap:wrap; max-width:calc(100% - 24px) }
 
 .today-title { display:block; margin:.7rem 0 .35rem; border-top:1px solid #e7d8b9; padding-top:.55rem }
-#daily-lesson { width:100%; text-align:start; }
-#daily-lesson[data-complete="true"] { background:#dcebd9; border-color:#789477; }
+#daily-lesson, #daily-delivery { width:100%; text-align:start; }
+#daily-lesson[data-complete="true"], #daily-delivery[data-complete="true"] { background:#dcebd9; border-color:#789477; }
+
+#daily-delivery { margin-top:.35rem }

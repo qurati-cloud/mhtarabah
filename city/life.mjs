@@ -1,4 +1,6 @@
 import {mountLessons} from './lesson.mjs?v=313';
+const deliveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
+const today=()=>deliveryDate.format(new Date());
 const storageKey='mh-city-life-v1';
 const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
 const amounts=[5,10,20];
@@ -20,13 +22,14 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,completedActivities:[]};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",completedActivities:[]};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
       for(const key of ['money','sales','graded','delivered']) {
         if(Number.isSafeInteger(saved[key]) && saved[key]>=0) initial[key]=saved[key];
       }
+      if(typeof saved.deliveryDay==="string") initial.deliveryDay=saved.deliveryDay;
       if(Array.isArray(saved.completedActivities)) initial.completedActivities=saved.completedActivities.filter(x=>['studySchool','parkTask','libraryTask','parkCleanup'].includes(x));
       if([0,1,2,3,4].includes(saved.care)) initial.care=saved.care;
       for(const items of Object.values(purchases)) for(const [key] of items) {
@@ -42,6 +45,17 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   const title=panel.querySelector('#life-title');
   const content=panel.querySelector('#life-content');
   const bank=document.getElementById('city-bank');
+  const deliveryButton=document.getElementById('daily-delivery');
+  const home=locations.find(place=>place.title==='home');
+  const supermarket=locations.find(place=>place.title==='supermarket');
+  const hasShopping=()=>Object.keys(state.inventory).length>0;
+  function updateDelivery() {
+    const complete=!hasShopping()&&state.deliveryDay===today();
+    deliveryButton.dataset.complete=String(complete);
+    deliveryButton.textContent=text(complete?'deliveryDone':hasShopping()?'deliveryReturn':'deliveryShop');
+  }
+  deliveryButton.onclick=()=>map(hasShopping()||state.deliveryDay===today()?home:supermarket);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDelivery();});
   const money=()=>text('wallet')+' '+number.format(state.money);
   let mapDot,mapLabel, trip=null, trips=0, cart=null;
   const litter=new Set();
@@ -58,6 +72,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDaily();});
   function save() {
     bank.textContent=money();
+    updateDelivery();
     try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
   }
   function earn(value) { state.money+=value;save(); }
@@ -130,9 +145,13 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   function homeDeliveryNotice(key,kind) {
     open(kind,()=>{
       paragraph(text('boughtItem')+' '+text(key));
-      paragraph(text('deliverHome'));
+      deliveryDirections();
       button(text('backToShop'),()=>buy(kind));
     });
+  }
+  function deliveryDirections() {
+    paragraph(text('deliverHome'));
+    if(home) button(text('showHome'),()=>map(home));
   }
   function shopping(kind) {
     if(kind==='takeCart') {
@@ -155,7 +174,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
           if(total>state.money) {paragraph(text('notEnough'));return;}
           for(const [key,count] of entries) state.inventory[key]=(state.inventory[key]??0)+count;
           state.money-=total; cart=null;save();
-          open(kind,()=>paragraph(text('deliverHome')));
+          open(kind,deliveryDirections);
         });
         button(text('cashier'),cash);
         button(text('stockJob'),stockJob);
@@ -239,14 +258,14 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
         for(const [item,n] of items) button(text('storeItem')+' '+text(item)+' × '+number.format(n),()=>{
           delete state.inventory[item];
           state.delivered+=n;
+          if(!hasShopping()) state.deliveryDay=today();
           save();
           care(kind);
         });
         if(state.delivered) paragraph(text('delivered')+' '+number.format(state.delivered));
         if(items.length) paragraph(text('homeStorageHelp'));
         else {
-          paragraph(text('homeStorageEmpty'));
-          const supermarket=locations.find(place=>place.title==='supermarket');
+          paragraph(text(state.deliveryDay===today()?'deliveryCompleteMessage':'homeStorageEmpty'));
           if(supermarket) button(text('showSupermarket'),()=>map(supermarket));
         }
       } else if(kind==='mother') {
@@ -344,7 +363,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
       mapDot.setAttribute('aria-label',text('youAreHere'));
       atlas.append(mapDot);
       const carePlace=[null,'clinic','pharmacy','home',null][state.care];
-      const destination=goal??trip??locations.find(x=>x.title===carePlace);
+      const destination=goal??trip??locations.find(x=>x.title===carePlace)??(hasShopping()?home:null);
       if(destination) {
         const target=document.createElement('span');target.className='city-map-pin taxi-map-destination';
         target.textContent='◆';target.title=text(destination.title);place(target,destination);atlas.append(target);
