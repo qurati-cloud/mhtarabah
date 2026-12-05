@@ -1,14 +1,15 @@
+import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=310';
+import {createWorld} from './world.mjs?v=316';
 
-import {bindLife} from './life.mjs?v=315';
+import {bindLife} from './life.mjs?v=316';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
 const messages = window.mhPageTextDefaults;
-const text = key => window.mhGameTextValues?.['city.html:dynamic:' + key] ?? messages[key];
+const text = key => window.mhGameTextValues?.['city.html:dynamic:' + key] ?? messages[key] ?? districtLabels[key];
 const viewport = byId('viewport');
 const status = byId('status');
 const action = byId('action');
@@ -36,7 +37,17 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    motherNearby:()=>mother.avatar.position.distanceTo(position)<4});
+    motherNearby:()=>mother.avatar.position.distanceTo(position)<4,
+    travel(point) {
+      if(mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)) return false;
+      keys.clear();
+      stick.set(0,0);
+      jump=0;
+      velocity=0;
+      position.set(point.x,0,point.z);
+      camera.position.set(point.x,3.9,point.z+7.25);
+      return true;
+    }});
 
   if(life.parkComplete) for(const item of world.items) if(item.litter) item.litter.visible=false;
 
@@ -75,6 +86,12 @@ function initialize() {
   const keys = new Set();
   const stick = new THREE.Vector2();
   const completed = new Set();
+  for(const point of world.locations.filter(place=>place.travel)) {
+    const label=document.createElement('span');
+    label.textContent=text(point.title);
+    label.dataset.position=point.x+',3.7,'+(point.z-2.4);
+    byId('landmarks').append(label);
+  }
   const pins = [...document.querySelectorAll('[data-position]')].map(element => ({
     element, point: new THREE.Vector3(...element.dataset.position.split(',').map(Number))
   }));
@@ -118,7 +135,9 @@ function initialize() {
   function updateMission() {
     const next = missions.find(([kind]) => !completed.has(kind));
     const careHint=['','careClinic','carePharmacy','careReturn',''][life.careStage];
-    mission.textContent = text(careHint || next?.[1] || 'missionDone');
+    const route=life.adventure;
+    const label=route ? text('districtNextStop')+' '+route.area.stops[route.index] : text(careHint || next?.[1] || 'missionDone');
+    if(mission.textContent!==label) mission.textContent=label;
   }
 
   function nearest() {
@@ -128,6 +147,7 @@ function initialize() {
     for (const item of world.items) {
       if ((item.floor ?? 1)!==floor) continue;
       if((item.kind==='parkCollect' && !item.litter.visible) || (item.kind==='parkBin' && life.parkComplete)) continue;
+      if(item.kind==='districtStop' && (life.adventure?.area!==item.area || life.adventure.index!==item.index)) continue;
       if(item.kind==='mother' && life.careStage===1) continue;
       if (item.kind === 'door' && item.door.open) continue;
       if (item.kind.startsWith('shelf') && !item.prop.visible) continue;
@@ -620,9 +640,12 @@ function initialize() {
     }
     target = nearest();
     const taxiDestination=mounted?.kind==='taxi' ? life.trip : null;
-    world.marker.visible = Boolean(target || taxiDestination);
-    if (target || taxiDestination) {
-      const point=taxiDestination ?? target;
+    const route=life.adventure;
+    const checkpoint=route && world.items.find(item=>item.kind==='districtStop'&&item.area===route.area&&item.index===route.index);
+    const markerPoint=taxiDestination ?? target ?? (floor===1?checkpoint:null);
+    world.marker.visible=Boolean(markerPoint);
+    if (markerPoint) {
+      const point=markerPoint;
       world.marker.position.set(point.x,world.floors.levels[floor]+.10,point.z);
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :

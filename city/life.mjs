@@ -1,3 +1,4 @@
+import {districts,cityRoads} from './districts.mjs?v=316';
 import {mountLessons} from './lesson.mjs?v=313';
 const deliveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
 const today=()=>deliveryDate.format(new Date());
@@ -22,13 +23,14 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",completedActivities:[]};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[]};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
       for(const key of ['money','sales','graded','delivered']) {
         if(Number.isSafeInteger(saved[key]) && saved[key]>=0) initial[key]=saved[key];
       }
+      for(const area of districts) if(typeof saved.districtWins?.[area.id]==="string") initial.districtWins[area.id]=saved.districtWins[area.id];
       if(typeof saved.deliveryDay==="string") initial.deliveryDay=saved.deliveryDay;
       if(Array.isArray(saved.completedActivities)) initial.completedActivities=saved.completedActivities.filter(x=>['studySchool','parkTask','libraryTask','parkCleanup'].includes(x));
       if([0,1,2,3,4].includes(saved.care)) initial.care=saved.care;
@@ -40,7 +42,7 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel}) {
   const state=loadState();
   const title=panel.querySelector('#life-title');
   const content=panel.querySelector('#life-content');
@@ -57,7 +59,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   deliveryButton.onclick=()=>map(hasShopping()||state.deliveryDay===today()?home:supermarket);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDelivery();});
   const money=()=>text('wallet')+' '+number.format(state.money);
-  let mapDot,mapLabel, trip=null, trips=0, cart=null;
+  let mapDot,mapLabel, trip=null, trips=0, cart=null, adventure=null, mapBounds=bounds;
   const litter=new Set();
   const dailyButton=document.getElementById('daily-lesson');
   const lessons=mountLessons(panel,()=>{earn(5);updateDaily();});
@@ -338,6 +340,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   function guide() {
     open('activityGuide',()=>{
       paragraph(text('guideChoices'));
+      button(text('mapOverview'),()=>map(null,true));
       button(text(lessons.completedToday()?'dailyLessonDone':'dailyLesson'),()=>lessons.show(open));
       for(const [kind,key] of [['school','studySchool'],['supermarket','takeCart'],['bookshop','libraryTask'],['park','parkTask'],['home','mother']]) {
         const place=locations.find(x=>x.title===kind);
@@ -346,43 +349,116 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
       }
     });
   }
-  function map(goal=null) {
-    open('cityMap',()=>{
-      const atlas=document.createElement('div');atlas.className='city-map-board';
-      const road=document.createElement('i');road.className='city-map-roads';atlas.append(road);
-      const legend=document.createElement('ul');legend.className='city-map-legend';
-      locations.forEach((point,i)=>{
-        const marker=document.createElement('span');marker.className='city-map-pin';
-        marker.textContent=number.format(i+1);
-        const label=document.createElement('li');label.textContent=marker.textContent+' · '+text(point.title);
-        legend.append(label);
-        place(marker,point);
-        atlas.append(marker);
+  function districtWin(area) {
+    adventure=null;
+    const first=state.districtWins[area.id]!==today();
+    if(first){state.districtWins[area.id]=today();earn(15);}
+    open(area.id,()=>paragraph(first?text('districtReward')+' '+number.format(15):text('districtRepeatDone')));
+  }
+  function districtGame(area) {
+    let cursor=0, retry=false;
+    function round() {
+      open(area.id,()=>{
+        paragraph(area.task+' · '+number.format(cursor+(area.tiles?0:1))+' / '+number.format((area.tiles??area.questions).length));
+        if(retry) paragraph(text('tryAgain'));
+        if(area.tiles) {
+          for(const [index,label] of area.tiles.map((label,index)=>[index,label]).reverse()) {
+            if(index<cursor) continue;
+            button(label,()=>choose(index===cursor));
+          }
+        } else {
+          const [prompt,correct,wrong]=area.questions[cursor];
+          paragraph(prompt);
+          for(const option of cursor%2?[correct,wrong]:[wrong,correct]) button(option,()=>choose(option===correct));
+        }
       });
-      mapDot=document.createElement('span');mapDot.className='city-map-you';
-      mapDot.setAttribute('aria-label',text('youAreHere'));
-      atlas.append(mapDot);
+    }
+    function choose(success) {
+      retry=!success;
+      if(success && ++cursor===(area.tiles??area.questions).length) {districtWin(area);return;}
+      round();
+    }
+    round();
+  }
+  function districtAction(kind,item) {
+    const {area,index}=item;
+    if(kind==='districtStart') {
+      open(area.id,()=>{
+        paragraph(area.task);
+        if(area.stops) {
+          if(adventure?.area!==area) button(text('districtStart'),()=>{adventure={area,index:0};panel.close();});
+          else paragraph(text('districtNextStop')+' '+area.stops[adventure.index]);
+        } else button(text('districtStart'),()=>districtGame(area));
+      });
+    } else if(adventure?.area===area && adventure.index===index) {
+      adventure.index++;
+      if(adventure.index===area.stops.length) districtWin(area);
+      else open(area.id,()=>paragraph(text('districtNextStop')+' '+area.stops[adventure.index]));
+    }
+  }
+  function map(goal=null, overview=Boolean(goal?.travel)) {
+    open('cityMap',()=>{
+      mapBounds=overview?bounds:{x:47,z:43};
+      const atlas=document.createElement('div');atlas.className='city-map-board';
+      atlas.dataset.overview=String(overview);
+      for(const [direction,values] of Object.entries(cityRoads)) {
+        for(const value of values) {
+          const vertical=direction==='vertical';
+          const limit=vertical?mapBounds.x:mapBounds.z;
+          if(Math.abs(value)>limit) continue;
+          const road=document.createElement('i');road.className='city-map-road '+direction;
+          road.style[vertical?'left':'top']=(50+44*value/limit)+'%';atlas.append(road);
+        }
+      }
+      button(text(overview?'mapCenter':'mapOverview'),()=>map(goal,!overview));
+      const center={title:'mapCenter',x:0,z:5,travel:true};
+      const places=overview?[center,...locations.filter(point=>point.travel)]:
+        locations.filter(point=>Math.abs(point.x)<=47&&Math.abs(point.z)<=43);
+      const legend=document.createElement('ul');legend.className='city-map-legend';
+      places.forEach((point,index)=>{
+        const marker=document.createElement('button');
+        marker.type='button';marker.className='city-map-pin';
+        marker.textContent=number.format(index+1);marker.setAttribute('aria-label',text(point.title));
+        marker.dataset.name=text(point.title);
+        if(goal===point) marker.setAttribute('aria-current','location');
+        marker.onclick=()=>map(point,overview);
+        const row=document.createElement('li'), label=document.createElement('button');
+        label.type='button';label.textContent=marker.textContent+' · '+text(point.title);
+        label.onclick=marker.onclick;
+        row.append(label);legend.append(row);
+        place(marker,point);atlas.append(marker);
+      });
       const carePlace=[null,'clinic','pharmacy','home',null][state.care];
-      const destination=goal??trip??locations.find(x=>x.title===carePlace)??(hasShopping()?home:null);
+      const adventurePlace=adventure&&locations.find(place=>place.title===adventure.area.id);
+      const destination=goal??trip??locations.find(x=>x.title===carePlace)??adventurePlace??(hasShopping()?home:null);
+      mapDot=document.createElement('span');mapDot.className='city-map-you';
+      mapDot.setAttribute('aria-label',text('youAreHere'));atlas.append(mapDot);
+      mapLabel=document.createElement('p');
+      content.append(atlas,mapLabel);
       if(destination) {
         const target=document.createElement('span');target.className='city-map-pin taxi-map-destination';
         target.textContent='◆';target.title=text(destination.title);place(target,destination);atlas.append(target);
-        const label=document.createElement('li');label.textContent='◆ '+text(destination.title);legend.append(label);
+        paragraph(text('mapDestination')+' '+text(destination.title));
+        if(destination.travel && !trip && state.care!==1)
+          button(text('travelThere'),()=>{
+            if(travel(destination)) panel.close();
+            else paragraph(text('travelUnavailable'));
+          });
       }
-      mapLabel=document.createElement('p');
-      content.append(atlas,mapLabel,legend);
+      content.append(legend);
       updateMap();
     });
   }
   function place(element,point) {
-    element.style.left=(50+44*point.x/bounds.x)+'%';
-    element.style.top=(50+44*point.z/bounds.z)+'%';
+    const clamp=value=>Math.max(3,Math.min(97,value));
+    element.style.left=clamp(50+44*point.x/mapBounds.x)+'%';
+    element.style.top=clamp(50+44*point.z/mapBounds.z)+'%';
   }
   function updateMap() {
     if(!mapDot||!panel.open) return;
     const point=position();
     place(mapDot,point);
-    const label=text('youAreHere')+' · '+number.format(Math.round(point.x))+'، '+number.format(Math.round(point.z));
+    const label=text('youAreHere')+(Math.abs(point.x)>mapBounds.x||Math.abs(point.z)>mapBounds.z?' · '+text('outsideMapView'):'');
     if(mapLabel.textContent!==label) mapLabel.textContent=label;
   }
   save();
@@ -391,9 +467,10 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
     paragraph(money());
     for(const [key,n] of Object.entries(state.inventory)) if(n) paragraph(text(key)+' × '+number.format(n));
   });
-  document.getElementById('city-map').onclick=()=>map();
+  document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get open(){return panel.open;},get trip(){return trip;},get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,map,updateMap,taxiOffer,arriveTaxi,show(kind,item) {
+  return {get open(){return panel.open;},get trip(){return trip;},get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+    if(kind.startsWith('district')) {districtAction(kind,item);return;}
     if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
     if(exercises[kind]) {activity(kind);return;}
     if(kind==='lessonCircle') {lessons.show(open);return;}

@@ -1,3 +1,4 @@
+import {buildDistricts,cityRoads} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=310';
 import {mountCityCharacter} from './character.mjs?v=308';
@@ -26,7 +27,9 @@ export function createWorld(scene) {
   const blockers = [];
   const items = [];
   const interiors=[];
-  const bounds={x:47,z:43};
+  const scale=Math.sqrt(10);
+  const bounds={x:47*scale,z:43*scale};
+  const width=bounds.x*2, depth=bounds.z*2;
   const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14}];
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
@@ -35,22 +38,21 @@ export function createWorld(scene) {
     return mesh;
   };
 
-  for(const [x0,x1,z0,z1] of [[-49,-15.25,-45,45],[-2.75,49,-45,45],
-    [-15.25,-2.75,-45,-15.53],[-15.25,-2.75,-5.45,45]]) {
+  for(const [x0,x1,z0,z1] of [[-bounds.x-2,-15.25,-bounds.z-2,bounds.z+2],[-2.75,bounds.x+2,-bounds.z-2,bounds.z+2],
+    [-15.25,-2.75,-bounds.z-2,-15.53],[-15.25,-2.75,-5.45,bounds.z+2]]) {
     box(scene,(x0+x1)/2,-.17,(z0+z1)/2,x1-x0,.24,z1-z0,0x9cba71);
   }
-  box(scene, 0, -.035, 0, 5.4, .07, 86, 0x56626b);
-  box(scene, 0, -.035, 0, 94, .07, 5.4, 0x56626b);
-  box(scene, 0, -.034, -22, 94, .07, 4.8, 0x56626b);
-  for (let i = -42; i <= 42; i += 4) {
-    if (Math.abs(i) < 3) continue;
-    box(scene, 0, .013, i, .10, .025, 1.7, 0xffe4a4);
-    box(scene, i, .013, 0, 1.7, .025, .10, 0xffe4a4);
-    box(scene, i, .013, -22, 1.7, .025, .10, 0xffe4a4);
+  for(const x of cityRoads.vertical) {
+    box(scene,x,-.035,0,5.4,.07,depth,0x56626b);
+    for(const side of [-3.2,3.2]) box(scene,x+side,.015,0,.9,.07,depth,0xe8d6ac);
+    for(let z=-126;z<=126;z+=8) if(!cityRoads.horizontal.some(road=>Math.abs(z-road)<4))
+      box(scene,x,.013,z,.10,.025,1.7,0xffe4a4);
   }
-  for (const edge of [-3.2, 3.2]) {
-    box(scene, edge, .015, 0, .9, .07, 86, 0xe8d6ac);
-    box(scene, 0, .015, edge, 94, .07, .9, 0xe8d6ac);
+  for(const z of cityRoads.horizontal) {
+    box(scene,0,-.034,z,width,.07,4.8,0x56626b);
+    for(const side of [-3.1,3.1]) box(scene,0,.016,z+side,width,.07,.9,0xe8d6ac);
+    for(let x=-140;x<=140;x+=8) if(!cityRoads.vertical.some(road=>Math.abs(x-road)<4))
+      box(scene,x,.013,z,1.7,.025,.10,0xffe4a4);
   }
 
   function block(x,z,w,d) {
@@ -397,6 +399,7 @@ export function createWorld(scene) {
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
 
+  buildDistricts(scene,{box,block,mark,locations});
   return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;

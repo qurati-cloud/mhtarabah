@@ -154,7 +154,6 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
   flex-basis:100%; position:relative; direction:ltr; aspect-ratio:1.54;
   background:#d6e2bc; border:1px solid #879874; border-radius:10px;
 }
-.city-map-roads { position:absolute; inset:0; background:linear-gradient(transparent 25%,#8e9996 25% 30%,transparent 30%),linear-gradient(90deg,transparent 47%,#8e9996 47% 53%,transparent 53%),linear-gradient(transparent 47%,#8e9996 47% 53%,transparent 53%) }
 .city-map-pin,.city-map-you { position:absolute; translate:-50% -50%; display:grid; place-items:center; border-radius:100%; width:21px; height:21px }
 .city-map-pin { color:white; background:#31584b; font-size:.75rem }
 .city-map-you { width:12px; height:12px; background:#b84432; border:2px solid white }
@@ -173,3 +172,20 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 #daily-lesson[data-complete="true"], #daily-delivery[data-complete="true"] { background:#dcebd9; border-color:#789477; }
 
 #daily-delivery { margin-top:.35rem }
+.city-map-board { aspect-ratio:1.44; min-height:225px; background:#dce9c9 }
+.city-map-road { position:absolute; background:#a5abaa; pointer-events:none }
+.city-map-road.vertical { top:0; bottom:0; width:4px; translate:-50% 0 }
+.city-map-road.horizontal { left:0; right:0; height:4px; translate:0 -50% }
+.city-map-pin { z-index:1; padding:0; min-height:24px; width:24px; height:24px; border:1px solid #edf3dd }
+.city-map-you { z-index:3; pointer-events:none; width:15px; height:15px; box-shadow:0 0 0 2px #a33f33 }
+.taxi-map-destination { z-index:2; pointer-events:none }
+.city-map-legend button { width:100%; min-height:32px; text-align:start; padding:.2rem .45rem }
+
+.city-map-pin[aria-current="location"] { outline:2px solid #9e541a }
+@media (min-width:620px) {
+  .city-map-board[data-overview="true"] button.city-map-pin::after {
+    content:attr(data-name); position:absolute; top:24px; left:50%; translate:-50% 0;
+    color:#203e34; background:#fbf6df; border-radius:5px; padding:1px 4px; white-space:nowrap;
+    font-size:.71rem; pointer-events:none;
+  }
+}
