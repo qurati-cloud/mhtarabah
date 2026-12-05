@@ -243,7 +243,12 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
           care(kind);
         });
         if(state.delivered) paragraph(text('delivered')+' '+number.format(state.delivered));
-        paragraph(text('homeStorageHelp'));
+        if(items.length) paragraph(text('homeStorageHelp'));
+        else {
+          paragraph(text('homeStorageEmpty'));
+          const supermarket=locations.find(place=>place.title==='supermarket');
+          if(supermarket) button(text('showSupermarket'),()=>map(supermarket));
+        }
       } else if(kind==='mother') {
         paragraph(text(['motherAtHome','careClinic','carePharmacy','careReturn','careDone'][stage]));
         if(stage===0) button(text('checkMother'),()=>{state.care=1;save();care(kind);});
@@ -339,7 +344,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
       mapDot.setAttribute('aria-label',text('youAreHere'));
       atlas.append(mapDot);
       const carePlace=[null,'clinic','pharmacy','home',null][state.care];
-      const destination=trip??goal??locations.find(x=>x.title===carePlace);
+      const destination=goal??trip??locations.find(x=>x.title===carePlace);
       if(destination) {
         const target=document.createElement('span');target.className='city-map-pin taxi-map-destination';
         target.textContent='◆';target.title=text(destination.title);place(target,destination);atlas.append(target);
