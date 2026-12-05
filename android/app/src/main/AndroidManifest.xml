@@ -23,7 +23,6 @@
     package="com.mhtarabah.app">
 
 
-        <uses-permission android:name="android.permission.INTERNET"/>
 
 
 
@@ -39,7 +38,6 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/appName"
 
-        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
 
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -63,18 +61,11 @@
 
 
 
-            <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
-                android:exported="false"
-                android:enabled="true"
-                android:excludeFromRecents="true">
-                <meta-data
-                    android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
-                    android:value="@string/launchUrl" />
-                <intent-filter>
-                    <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
-                    <category android:name="android.intent.category.DEFAULT" />
-                </intent-filter>
-            </activity>
+        <!-- The launcher can set this component's state even when the shortcut is disabled. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:enabled="false"
+            android:exported="false" />
 
 
         <activity android:name="LauncherActivity"
