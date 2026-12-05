@@ -1,18 +1,19 @@
 import {connect} from '../auth/firebase.js';
 
+import {loadCultureBook,withoutAllahMarks} from './culture-book.mjs?v=312';
+
 const openingLesson=[
-  ['أُحِبُّ اللَّهَ خَالِقِي','ماذا تقول عن محبّتك لخالقك؟'],
-  ['وَأُحِبُّ مُحَمَّدًا نَبِيِّي','تكلّم الشيخ عن نبيّنا محمد. أي عبارة تناسب الموقف؟'],
-  ['وَأُحِبُّ الْقُرْآنَ كِتَابِي','فتحت كتاب الله للقراءة. أي عبارة تناسب الموقف؟'],
-  ['وَأُحِبُّ الْكَعْبَةَ قِبْلَتِي','سألك الشيخ عن قبلتك. أي عبارة تختار؟'],
-  ['وَأُحِبُّ الْإِسْلَامَ دِينِي','سألك الشيخ عن دينك. أي عبارة تختار؟'],
-  ['أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ','اختر الشهادة الأولى.'],
-  ['وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ','اختر الشهادة الثانية.'],
-  ['رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا','أي عبارة هي الذكر في ختام الدرس؟']
+  'أُحِبُّ الله خَالِقِي',
+  'وَأُحِبُّ مُحَمَّدًا نَبِيِّي',
+  'وَأُحِبُّ الْقُرْآنَ كِتَابِي',
+  'وَأُحِبُّ الْكَعْبَةَ قِبْلَتِي',
+  'وَأُحِبُّ الْإِسْلَامَ دِينِي',
+  'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا الله',
+  'وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ الله',
+  'رَضِيتُ بِالله رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا'
 ];
-const bookItems=openingLesson.map(([phrase,prompt],index)=>({
-  id:'culture1-beliefs-01-'+(index+1), phrase,prompt,answer:phrase,
-  other:openingLesson[(index+1)%openingLesson.length][0],
+const starterItems=openingLesson.map((phrase,index)=>({
+  id:'culture1-beliefs-01-'+(index+1), phrase,
   source:'سلسلة الثقافة الإسلامية · الجزء الأول · العقائد · أنا مسلم صغير'
 }));
 const dateFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -22,7 +23,7 @@ function progress() {
 }
 export function mountLessons(panel,done) {
   const content=panel.querySelector('#life-content');
-  let api,admin=false,items=bookItems, audio=null, studio=null, view=0;
+  let api,admin=false,items=starterItems, audio=null, studio=null, view=0;
   const doc=(key)=>api.data.doc(api.db,'siteContent',key);
   function p(text) {const node=document.createElement('p');node.textContent=text;content.append(node);return node;}
   function button(text,handler) {const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;content.append(b);return b;}
@@ -33,15 +34,28 @@ export function mountLessons(panel,done) {
     studio=null;
   }
   panel.addEventListener('close',()=>{view++;stop();});
+  let fullBook=false, sourceRequest;
   const ready=connect().then(async result=>{
     if(!result) return;
     api=result;
-    const loaded=await api.data.getDoc(doc('city-lesson-order-v1'));
-    if(Array.isArray(loaded.data()?.items)) {
-      const saved=loaded.data().items.filter(x=>x?.id && !x.id.startsWith('demo-'));
-      items=[...bookItems.map(item=>({...item,...saved.find(x=>x.id===item.id)})),
-        ...saved.filter(x=>!bookItems.some(item=>item.id===x.id))];
+    const loaded=await api.data.getDoc(doc('city-lesson-order-v1')).catch(()=>null);
+    const saved=Array.isArray(loaded?.data()?.items)?loaded.data().items.filter(x=>typeof x?.id==='string'&&typeof x.phrase==='string'&&!x.id.startsWith('demo-')):[];
+    function merge(sourceItems) {
+      const edits=new Map(saved.map(item=>[item.id,item]));
+      items=sourceItems.map(item=>{
+        const edit=edits.get(item.id);
+        edits.delete(item.id);
+        return {...item,...edit};
+      }).concat([...edits.values()].filter(item=>!item.id.startsWith('culture1-')));
     }
+    merge(starterItems);
+    sourceRequest=()=>loadCultureBook(api).then(book=>{
+      const first=book.findIndex(item=>item.id==='culture1-beliefs-01-1');
+      const following=book.filter(item=>!item.id.startsWith('culture1-beliefs-01-'));
+      if(first<0||!following.length) throw Error('تعذّر العثور على الدرس الأول.');
+      merge([...starterItems,...following]);
+      fullBook=true;
+    });
     async function checkAdmin(user) {
       admin=false;
       if(!user?.emailVerified) return;
@@ -54,6 +68,12 @@ export function mountLessons(panel,done) {
     await checkAdmin(api.auth.currentUser);
     api.authApi.onAuthStateChanged(api.auth,checkAdmin);
   }).catch(()=>{});
+  let loadingBook=null;
+  function ensureBook() {
+    if(fullBook||!sourceRequest) return Promise.resolve();
+    loadingBook??=sourceRequest().catch(()=>{}).finally(()=>{loadingBook=null;});
+    return loadingBook;
+  }
   function daily() {
     const history=progress();
     const pending=items.find(x=>!history.done?.includes(x.id));
@@ -62,22 +82,27 @@ export function mountLessons(panel,done) {
   async function show(open, lesson=null) {
     const token=++view;
     open('lessonCircle',()=>p('جارٍ تجهيز الحلقة…'));
-    await Promise.race([ready,new Promise(resolve=>setTimeout(resolve,4500))]);
+    await Promise.race([ready.then(ensureBook),new Promise(resolve=>setTimeout(resolve,4500))]);
     if(!panel.open||token!==view) return;
     const selected=lesson??daily();
     open('lessonCircle',()=>{
       if(admin) {
         button('إدارة العبارات والاستديو',()=>manage(open));
       }
-      if(!selected) {p('أتممت العبارات المتاحة.');return;}
+      if(!selected) {
+        p(fullBook?'أتممت عبارات الجزء الأول.':'بقية العبارات تحتاج إلى تحميل الكتاب من المكتبة.');
+        if(!fullBook) button('أعد تحميل الكتاب',()=>show(open));
+        return;
+      }
       if(selected.source) p(selected.source);
       else if(!selected.page) p('عبارة إضافية للحلقة');
       else p('سلسلة الثقافة الإسلامية، الجزء الأول، صفحة '+selected.page);
-      p(selected.phrase);
-      let repeated=false;
+      p('اِسْتَمِعْ إِلَى الشَّيْخِ، ثُمَّ رَدِّدْ مَعَهُ:');
+      const phrase=withoutAllahMarks(selected.phrase);
+      p(phrase).className='culture-phrase';
       const state=progress();
-      const feedback=p(state.last===selected.id?'أكملت هذه العبارة. يمكنك مراجعتها.':'استمع، كرّر العبارة، ثم اخترها في الموقف.');
-      button('استمع وكرّر',async()=>{
+      const feedback=p(state.last===selected.id?'أكملت عبارة اليوم. يمكنك سماعها مجددًا.':'');
+      const listen=button('اِسْتَمِعْ',async()=>{
         try {
           if(selected.audio && api) {
             const recording=(await api.data.getDoc(doc(selected.audio))).data()?.audio;
@@ -87,28 +112,26 @@ export function mountLessons(panel,done) {
             audio=new Audio(recording);
             await audio.play();
           } else {
-            const utterance=new SpeechSynthesisUtterance(selected.phrase);
+            const utterance=new SpeechSynthesisUtterance(phrase);
             utterance.lang='ar';utterance.rate=.78;
+            utterance.onerror=()=>{if(token===view)feedback.textContent='الصوت غير متاح على هذا الجهاز. يمكنك قراءة العبارة وترديدها.';};
             speechSynthesis.cancel();speechSynthesis.speak(utterance);
           }
-          repeated=true;
-          feedback.textContent='قل العبارة معه، ثم جرّب الموقف.';
-        } catch {feedback.textContent='تعذّر تشغيل الصوت. اقرأ العبارة بصوتك واضغط كرّرت العبارة.';}
+          listen.textContent='اِسْتَمِعْ مَرَّةً أُخْرَى';
+          feedback.textContent='';
+        } catch {feedback.textContent='الصوت غير متاح. يمكنك قراءة العبارة وترديدها.';}
       });
-      button('كرّرت العبارة',()=>{repeated=true;feedback.textContent='اختر جواب الموقف.';});
-      p(selected.prompt);
-      for(const option of [selected.other,selected.answer].sort((a,b)=>selected.id.length%2?a.localeCompare(b):b.localeCompare(a))) {
-        button(option,()=>{
-          if(!repeated){feedback.textContent='كرّر العبارة أولًا.';return;}
-          if(option!==selected.answer){feedback.textContent='حاول مرة أخرى.';return;}
-          const current=progress(), today=dateFormat.format(new Date());
-          if((current.date!==today||!items.some(x=>x.id===current.last))&&!current.done?.includes(selected.id)) {
-            try {localStorage.setItem(progressKey,JSON.stringify({date:today,last:selected.id,done:[...(current.done??[]),selected.id]}));}catch{}
+      button('رَدَّدْتُ الْعِبَارَةَ',()=>{
+        const current=progress(), today=dateFormat.format(new Date());
+        if((current.date!==today||!items.some(x=>x.id===current.last))&&!current.done?.includes(selected.id)) {
+          try {
+            localStorage.setItem(progressKey,JSON.stringify({date:today,last:selected.id,done:[...(current.done??[]),selected.id]}));
             done();
-          }
-          feedback.textContent='أكملت التطبيق. تظهر عبارة جديدة غدًا بحسب توقيت بيروت.';
-        });
-      }
+          } catch {}
+        }
+        feedback.textContent='اكتملت عبارة اليوم. يمكنك مراجعتها الآن. تُتاح العبارة التالية غدًا بتوقيت بيروت.';
+      });
+
     });
   }
   function manage(open) {
@@ -117,7 +140,8 @@ export function mountLessons(panel,done) {
     open('lessonStudio',()=>{
       button('عبارة جديدة',()=>edit(open,{}));
       button('إدخال عبارات بالترتيب',()=>bulk(open));
-      items.forEach(item=>button(item.phrase,()=>edit(open,item)));
+      if(!fullBook) button('تحميل بقية الكتاب',async()=>{await ensureBook();if(panel.open)manage(open);});
+      items.forEach(item=>button(withoutAllahMarks(item.phrase),()=>edit(open,item)));
       button('رجوع إلى الحلقة',()=>show(open));
     });
   }
@@ -143,10 +167,8 @@ export function mountLessons(panel,done) {
           for(let i=0;i<entries.length;i++) {
             const {phrase,page}=entries[i];
             if(existing.has(phrase)) continue;
-            const other=entries.find(x=>x.phrase!==phrase)?.phrase;
-            if(!other) continue;
             existing.add(phrase);
-            next.push({id:crypto.randomUUID(),phrase,page,prompt:'أي عبارة استمعت إليها في حلقة اليوم؟',answer:phrase,other});
+            next.push({id:crypto.randomUUID(),phrase:withoutAllahMarks(phrase),page});
           }
           if(new TextEncoder().encode(JSON.stringify(next)).length>750000) throw Error('قائمة العبارات أكبر من الحد المتاح.');
           await api.data.setDoc(doc('city-lesson-order-v1'),{items:next});
@@ -161,9 +183,9 @@ export function mountLessons(panel,done) {
     stop();
     open('lessonStudio',()=>{
       const fields={};
-      for(const [key,label] of [['phrase','العبارة'],['page','رقم الصفحة'],['prompt','الموقف التطبيقي'],['answer','الجواب الصحيح'],['other','خيار آخر']]) {
-        const l=document.createElement('label'),input=document.createElement('input');
-        input.value=item[key]??'';l.textContent=label; l.append(input);content.append(l);fields[key]=input;
+      for(const [key,label] of [['phrase','العبارة'],['page','رقم الصفحة']]) {
+        const l=document.createElement('label'),input=document.createElement(key==='phrase'?'textarea':'input');
+        input.value=key==='phrase'?withoutAllahMarks(item[key]??''):item[key]??'';l.textContent=label; l.append(input);content.append(l);fields[key]=input;
       }
       let media=null, recorder=null, chunks=[],timer,recorded=null,url=null;
       const preview=document.createElement('audio');preview.controls=true;preview.hidden=true;
@@ -216,7 +238,8 @@ export function mountLessons(panel,done) {
       const save=button('احفظ وانشر',async()=>{
         if(!admin||!api)return;
         const value=Object.fromEntries(Object.entries(fields).map(([k,input])=>[k,input.value.trim()]));
-        if(!value.phrase||!value.prompt||!value.answer||!value.other||value.answer===value.other){status.textContent='أكمل العبارة والموقف واختر جوابين مختلفين.';return;}
+        if(!value.phrase){status.textContent='أدخل نص العبارة.';return;}
+        value.phrase=withoutAllahMarks(value.phrase);
         save.disabled=true;start.disabled=true;
         try {
           const id=item.id??crypto.randomUUID();

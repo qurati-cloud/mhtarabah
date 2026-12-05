@@ -1,4 +1,4 @@
-import {mountLessons} from './lesson.mjs?v=311';
+import {mountLessons} from './lesson.mjs?v=312';
 const storageKey='mh-city-life-v1';
 const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
 const amounts=[5,10,20];
