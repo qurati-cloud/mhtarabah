@@ -1,4 +1,4 @@
-import {mountLessons} from './lesson.mjs?v=312';
+import {mountLessons} from './lesson.mjs?v=313';
 const storageKey='mh-city-life-v1';
 const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
 const amounts=[5,10,20];
@@ -45,7 +45,17 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   const money=()=>text('wallet')+' '+number.format(state.money);
   let mapDot,mapLabel, trip=null, trips=0, cart=null;
   const litter=new Set();
-  const lessons=mountLessons(panel,()=>earn(5));
+  const dailyButton=document.getElementById('daily-lesson');
+  const lessons=mountLessons(panel,()=>{earn(5);updateDaily();});
+  function updateDaily() {
+    const complete=lessons.completedToday();
+    const label=text(complete?'dailyLessonDone':'dailyLesson');
+    if(dailyButton.textContent!==label) dailyButton.textContent=label;
+    dailyButton.dataset.complete=String(complete);
+  }
+  dailyButton.onclick=()=>lessons.show(open);
+  updateDaily();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDaily();});
   function save() {
     bank.textContent=money();
     try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
@@ -304,6 +314,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby}) {
   function guide() {
     open('activityGuide',()=>{
       paragraph(text('guideChoices'));
+      button(text(lessons.completedToday()?'dailyLessonDone':'dailyLesson'),()=>lessons.show(open));
       for(const [kind,key] of [['school','studySchool'],['supermarket','takeCart'],['bookshop','libraryTask'],['park','parkTask'],['home','mother']]) {
         const place=locations.find(x=>x.title===kind);
         if(!place) continue;

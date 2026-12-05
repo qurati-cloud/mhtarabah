@@ -258,7 +258,10 @@ export function mountLessons(panel,done) {
       button('رجوع',()=>manage(open));
     });
   }
-  return {show,stop};
+  return {show,stop,completedToday(){
+    const state=progress();
+    return state.date===dateFormat.format(new Date())&&items.some(item=>item.id===state.last);
+  }};
 }
 
 function asDataURL(blob) {

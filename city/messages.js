@@ -1,4 +1,6 @@
 window.mhPageTextDefaults = {
+  dailyLesson: 'استمع إلى عبارة اليوم وردّدها',
+  dailyLessonDone: '✓ اكتمل ترديد عبارة اليوم · راجعها',
   lessonCircle: 'حلقة التعلّم مع الشيخ',
   lessonStudio: 'استديو عبارات الجزء الأول',
   takeCart: 'خذ عرباية',
