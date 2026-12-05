@@ -1,9 +1,20 @@
 import {connect} from '../auth/firebase.js';
 
-const samples=[
-  {id:'demo-greeting',phrase:'السَّلامُ عَلَيْكُمْ',prompt:'دخلت قاعة الدرس. ماذا تقول؟',answer:'السَّلامُ عَلَيْكُمْ',other:'أراك لاحقًا'},
-  {id:'demo-thanks',phrase:'جَزَاكَ اللهُ خَيْرًا',prompt:'أعاد إليك صديقك كتابك. كيف تشكره؟',answer:'جَزَاكَ اللهُ خَيْرًا',other:'أين الكتاب؟'}
+const openingLesson=[
+  ['أُحِبُّ اللَّهَ خَالِقِي','ماذا تقول عن محبّتك لخالقك؟'],
+  ['وَأُحِبُّ مُحَمَّدًا نَبِيِّي','تكلّم الشيخ عن نبيّنا محمد. أي عبارة تناسب الموقف؟'],
+  ['وَأُحِبُّ الْقُرْآنَ كِتَابِي','فتحت كتاب الله للقراءة. أي عبارة تناسب الموقف؟'],
+  ['وَأُحِبُّ الْكَعْبَةَ قِبْلَتِي','سألك الشيخ عن قبلتك. أي عبارة تختار؟'],
+  ['وَأُحِبُّ الْإِسْلَامَ دِينِي','سألك الشيخ عن دينك. أي عبارة تختار؟'],
+  ['أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ','اختر الشهادة الأولى.'],
+  ['وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ','اختر الشهادة الثانية.'],
+  ['رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا','أي عبارة هي الذكر في ختام الدرس؟']
 ];
+const bookItems=openingLesson.map(([phrase,prompt],index)=>({
+  id:'culture1-beliefs-01-'+(index+1), phrase,prompt,answer:phrase,
+  other:openingLesson[(index+1)%openingLesson.length][0],
+  source:'سلسلة الثقافة الإسلامية · الجزء الأول · العقائد · أنا مسلم صغير'
+}));
 const dateFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
 const progressKey='mh-city-lesson-progress';
 function progress() {
@@ -11,7 +22,7 @@ function progress() {
 }
 export function mountLessons(panel,done) {
   const content=panel.querySelector('#life-content');
-  let api,admin=false,items=samples, audio=null, studio=null, view=0;
+  let api,admin=false,items=bookItems, audio=null, studio=null, view=0;
   const doc=(key)=>api.data.doc(api.db,'siteContent',key);
   function p(text) {const node=document.createElement('p');node.textContent=text;content.append(node);return node;}
   function button(text,handler) {const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;content.append(b);return b;}
@@ -26,7 +37,11 @@ export function mountLessons(panel,done) {
     if(!result) return;
     api=result;
     const loaded=await api.data.getDoc(doc('city-lesson-order-v1'));
-    if(Array.isArray(loaded.data()?.items)) items=loaded.data().items;
+    if(Array.isArray(loaded.data()?.items)) {
+      const saved=loaded.data().items.filter(x=>x?.id && !x.id.startsWith('demo-'));
+      items=[...bookItems.map(item=>({...item,...saved.find(x=>x.id===item.id)})),
+        ...saved.filter(x=>!bookItems.some(item=>item.id===x.id))];
+    }
     async function checkAdmin(user) {
       admin=false;
       if(!user?.emailVerified) return;
@@ -42,7 +57,7 @@ export function mountLessons(panel,done) {
   function daily() {
     const history=progress();
     const pending=items.find(x=>!history.done?.includes(x.id));
-    return history.date===dateFormat.format(new Date()) ? items.find(x=>x.id===history.last) : pending;
+    return history.date===dateFormat.format(new Date()) ? items.find(x=>x.id===history.last) ?? pending : pending;
   }
   async function show(open, lesson=null) {
     const token=++view;
@@ -55,7 +70,8 @@ export function mountLessons(panel,done) {
         button('إدارة العبارات والاستديو',()=>manage(open));
       }
       if(!selected) {p('أتممت العبارات المتاحة.');return;}
-      if(!selected.page) p('عبارة تجريبية للحلقة');
+      if(selected.source) p(selected.source);
+      else if(!selected.page) p('عبارة إضافية للحلقة');
       else p('سلسلة الثقافة الإسلامية، الجزء الأول، صفحة '+selected.page);
       p(selected.phrase);
       let repeated=false;
@@ -86,7 +102,7 @@ export function mountLessons(panel,done) {
           if(!repeated){feedback.textContent='كرّر العبارة أولًا.';return;}
           if(option!==selected.answer){feedback.textContent='حاول مرة أخرى.';return;}
           const current=progress(), today=dateFormat.format(new Date());
-          if(current.date!==today&&!current.done?.includes(selected.id)) {
+          if((current.date!==today||!items.some(x=>x.id===current.last))&&!current.done?.includes(selected.id)) {
             try {localStorage.setItem(progressKey,JSON.stringify({date:today,last:selected.id,done:[...(current.done??[]),selected.id]}));}catch{}
             done();
           }
@@ -205,7 +221,7 @@ export function mountLessons(panel,done) {
         try {
           const id=item.id??crypto.randomUUID();
           const audioKey=recorded?'city-lesson-audio-'+id+'-'+crypto.randomUUID():item.audio;
-          const updated={id,...value,...(audioKey?{audio:audioKey}:{})};
+          const updated={id,...(item.source?{source:item.source}:{}),...value,...(audioKey?{audio:audioKey}:{})};
           const encoded=recorded?await asDataURL(await process()):null;
           const batch=api.data.writeBatch(api.db);
           if(encoded){if(encoded.length>700000)throw Error('المقطع كبير. سجّل مقطعًا أقصر.');batch.set(doc(audioKey),{audio:encoded});}
