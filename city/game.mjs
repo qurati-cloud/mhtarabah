@@ -3,7 +3,7 @@ import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
 import {createWorld} from './world.mjs?v=317';
 
-import {bindLife} from './life.mjs?v=319';
+import {bindLife} from './life.mjs?v=320';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -37,6 +37,7 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
+    isDrivingTaxi:()=>mounted?.kind==='taxi',
     motherNearby:()=>mother.avatar.position.distanceTo(position)<4,
     travel(point) {
       if(mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)) return false;

@@ -30,7 +30,7 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:""};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
@@ -39,6 +39,7 @@ function loadState() {
       }
       for(const area of districts) if(typeof saved.districtWins?.[area.id]==="string") initial.districtWins[area.id]=saved.districtWins[area.id];
       initial.taxiActive=saved.taxiActive===true;
+      if(typeof saved.taxiDay==="string") initial.taxiDay=saved.taxiDay;
       if(typeof saved.deliveryDay==="string") initial.deliveryDay=saved.deliveryDay;
       if(Array.isArray(saved.completedActivities)) initial.completedActivities=saved.completedActivities.filter(x=>['studySchool','parkTask','libraryTask','parkCleanup'].includes(x));
       if([0,1,2,3,4].includes(saved.care)) initial.care=saved.care;
@@ -50,7 +51,7 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,isDrivingTaxi=()=>false}) {
   const state=loadState();
   const title=panel.querySelector('#life-title');
   const content=panel.querySelector('#life-content');
@@ -58,10 +59,23 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   const deliveryButton=document.getElementById('daily-delivery');
   const home=locations.find(place=>place.title==='home');
   const supermarket=locations.find(place=>place.title==='supermarket');
+  const taxiTask=document.getElementById('daily-taxi');
   const taxiStand=locations.find(place=>place.title==='taxiJob');
   const trip=()=>state.taxiActive?taxiRoutes[state.taxiTrips%taxiRoutes.length]:null;
   let taxiLocation=taxiStand;
   function parkTaxi({x,z}) { taxiLocation={title:'taxiJob',x,z}; }
+  function updateTaxiTask() {
+    const complete=state.taxiDay===today();
+    const key=complete?'dailyTaxiDone':trip()?'dailyTaxiContinue':'dailyTaxi';
+    taxiTask.dataset.complete=String(complete);
+    const label=text(key);
+    if(taxiTask.textContent!==label) taxiTask.textContent=label;
+  }
+  function showTaxiMap() {
+    updateTaxiTask();
+    map((isDrivingTaxi()&&trip())||taxiLocation);
+  }
+  taxiTask.onclick=showTaxiMap;
   const hasShopping=()=>Object.keys(state.inventory).length>0;
   function updateDelivery() {
     const complete=!hasShopping()&&state.deliveryDay===today();
@@ -69,7 +83,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     deliveryButton.textContent=text(complete?'deliveryDone':hasShopping()?'deliveryReturn':'deliveryShop');
   }
   deliveryButton.onclick=()=>map(hasShopping()||state.deliveryDay===today()?home:supermarket);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDelivery();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateDelivery();updateTaxiTask();}});
   const money=()=>text('wallet')+' '+number.format(state.money);
   let mapDot,mapLabel, cart=null, adventure=null, mapBounds=bounds;
   const litter=new Set();
@@ -87,6 +101,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   function save() {
     bank.textContent=money();
     updateDelivery();
+    updateTaxiTask();
     try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
   }
   function earn(value) { state.money+=value;save(); }
@@ -224,6 +239,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(!trip()) return;
     state.taxiActive=false;
     state.taxiTrips++;
+    state.taxiDay=today();
     earn(taxiFare);
     open('taxiJob',()=>paragraph(text('taxiPaid')+' '+number.format(taxiFare)));
   }
@@ -354,7 +370,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     open('activityGuide',()=>{
       paragraph(text('guideChoices'));
       button(text('mapOverview'),()=>map(null,true));
-      if(taxiLocation) button(text(trip()?'taxiResume':'taxiJob'),()=>map(taxiLocation));
+      if(taxiLocation) button(text(trip()?'dailyTaxiContinue':'taxiJob'),showTaxiMap);
       button(text(lessons.completedToday()?'dailyLessonDone':'dailyLesson'),()=>lessons.show(open));
       for(const [kind,key] of [['school','studySchool'],['supermarket','takeCart'],['bookshop','libraryTask'],['park','parkTask'],['home','mother']]) {
         const place=locations.find(x=>x.title===kind);
