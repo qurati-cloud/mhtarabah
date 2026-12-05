@@ -90,7 +90,7 @@ service cloud.firestore {
     }
     match /siteContent/{key} {
       allow read: if true;
-      allow write: if admin() || (key != 'library-order-v1' && key != 'adventure-settings' && !key.matches('city-lesson-.*') && roleIs('editor'));
+      allow write: if admin() || (key != 'library-order-v1' && key != 'adventure-settings' && roleIs('editor'));
     }
     match /runnerWorldRecords/{mode} {
       function validRecord() {

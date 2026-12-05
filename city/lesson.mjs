@@ -1,3 +1,4 @@
+import {decodeRecording,maxSeconds,mountAudioEditor} from './audio-editor.mjs?v=318';
 import {connect} from '../auth/firebase.js';
 
 import {loadCultureBook,withoutAllahMarks} from './culture-book.mjs?v=312';
@@ -23,7 +24,7 @@ function progress() {
 }
 export function mountLessons(panel,done) {
   const content=panel.querySelector('#life-content');
-  let api,admin=false,items=starterItems, audio=null, studio=null, view=0;
+  let api,canEdit=false,items=starterItems, audio=null, studio=null, view=0;
   const doc=(key)=>api.data.doc(api.db,'siteContent',key);
   function p(text) {const node=document.createElement('p');node.textContent=text;content.append(node);return node;}
   function button(text,handler) {const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;content.append(b);return b;}
@@ -56,17 +57,17 @@ export function mountLessons(panel,done) {
       merge([...starterItems,...following]);
       fullBook=true;
     });
-    async function checkAdmin(user) {
-      admin=false;
+    async function checkEditor(user) {
+      canEdit=false;
       if(!user?.emailVerified) return;
-      if(user.email==='quraaty@gmail.com') {admin=true;return;}
+      if(user.email==='quraaty@gmail.com') {canEdit=true;return;}
       try {
         const role=await api.data.getDoc(api.data.doc(api.db,'roles',user.uid));
-        if(api.auth.currentUser?.uid===user.uid) admin=role.data()?.role==='admin';
+        if(api.auth.currentUser?.uid===user.uid) canEdit=['admin','editor'].includes(role.data()?.role);
       } catch {}
     }
-    await checkAdmin(api.auth.currentUser);
-    api.authApi.onAuthStateChanged(api.auth,checkAdmin);
+    await checkEditor(api.auth.currentUser);
+    api.authApi.onAuthStateChanged(api.auth,checkEditor);
   }).catch(()=>{});
   let loadingBook=null;
   function ensureBook() {
@@ -86,7 +87,7 @@ export function mountLessons(panel,done) {
     if(!panel.open||token!==view) return;
     const selected=lesson??daily();
     open('lessonCircle',()=>{
-      if(admin) {
+      if(canEdit) {
         button('إدارة العبارات والاستديو',()=>manage(open));
       }
       if(!selected) {
@@ -153,7 +154,7 @@ export function mountLessons(panel,done) {
       content.append(input);
       const feedback=p('');
       const upload=button('احفظ القائمة بالترتيب',async()=>{
-        if(!admin||!api)return;
+        if(!canEdit||!api)return;
         const lines=input.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
         if(lines.length<2){feedback.textContent='أدخل سطرين على الأقل.';return;}
         upload.disabled=true;
@@ -187,73 +188,92 @@ export function mountLessons(panel,done) {
         const l=document.createElement('label'),input=document.createElement(key==='phrase'?'textarea':'input');
         input.value=key==='phrase'?withoutAllahMarks(item[key]??''):item[key]??'';l.textContent=label; l.append(input);content.append(l);fields[key]=input;
       }
-      let media=null, recorder=null, chunks=[],timer,recorded=null,url=null;
-      const preview=document.createElement('audio');preview.controls=true;preview.hidden=true;
-      const status=p('يمكن تسجيل مقطع حتى ١٥ ثانية للعبارة.');
-      const trim={};
-      for(const [key,label] of [['start','بداية المقطع بالثواني'],['end','نهاية المقطع بالثواني (اختياري)']]) {
-        const l=document.createElement('label'),field=document.createElement('input');
-        field.type='number';field.min=0;field.max=15;field.step=.1;
-        l.append(label,field);content.append(l);trim[key]=field;
+      let media=null,recorder=null,chunks=[],timer,busy=false;
+      const status=p('سجّل مقطعًا حتى ١٥ ثانية، ثم ظلّل الجزء الذي تريد تعديله.');
+      const controls=document.createElement('div');
+      controls.className='audio-selection';
+      content.append(controls);
+      function control(label,handler) {
+        const node=document.createElement('button');node.type='button';node.textContent=label;
+        node.onclick=handler;controls.append(node);return node;
       }
-      const strength={};
-      for (const [key,label] of [['voice','تحسين الصوت'],['noise','تخفيف الضجيج']]) {
-        const l=document.createElement('label'), range=document.createElement('input');
-        range.type='range';range.min=1;range.max=100;range.value=50;
-        const output=document.createElement('output');output.textContent='50%';
-        range.oninput=()=>{output.textContent=range.value+'%';};
-        l.append(label,range,output);content.append(l);strength[key]=range;
+      const editor=mountAudioEditor(content,status);
+      function stopMic() {
+        clearTimeout(timer);
+        if(recorder?.state==='recording') recorder.stop();
+        media?.getTracks().forEach(track=>track.stop());
+        media=null;
       }
-      const stopMic=()=>{clearTimeout(timer);if(recorder?.state==='recording')recorder.stop();media?.getTracks().forEach(t=>t.stop());};
-      studio={stop(){stopMic();if(url)URL.revokeObjectURL(url);}};
-      const start=button('سجّل صوتي',async()=>{
+      studio={stop(){stopMic();editor.close();}};
+      const activeStudio=studio;
+      function setBusy(value) {
+        busy=value;
+        start.disabled=value;save.disabled=value;
+        if(load)load.disabled=value;
+      }
+      async function loadAudio(blob,changed) {
+        const pcm=await decodeRecording(blob);
+        if(studio!==activeStudio)return;
+        editor.load(pcm,changed);
+        status.textContent='التسجيل جاهز. ظلّل الجزء الذي تريد العمل عليه.';
+      }
+      const start=control('سجّل صوتي',async()=>{
+        if(busy)return;
         try {
-          start.disabled=true;
-          const current=studio;
+          setBusy(true);
           media=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:false,autoGainControl:false}});
-          if(studio!==current){media.getTracks().forEach(t=>t.stop());return;}
+          if(studio!==activeStudio){stopMic();return;}
           recorder=new MediaRecorder(media);chunks=[];
           recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-          recorder.onstop=()=>{
-            if(studio!==current)return;
-            recorded=new Blob(chunks,{type:recorder.mimeType});
-            if(url)URL.revokeObjectURL(url);
-            preview.src=url=URL.createObjectURL(recorded);preview.hidden=false;start.disabled=false;
-            status.textContent='التسجيل جاهز. جرّب التحسين قبل الحفظ.';
+          recorder.onstop=async()=>{
+            if(studio!==activeStudio)return;
+            stopRecording.disabled=true;
+            try {await loadAudio(new Blob(chunks,{type:recorder.mimeType}),true);}
+            catch(e){status.textContent='تعذّر فتح التسجيل. '+e.message;}
+            finally {if(studio===activeStudio)setBusy(false);}
           };
-          recorder.start();timer=setTimeout(stopMic,15000);
+          recorder.onerror=()=>{stopMic();stopRecording.disabled=true;setBusy(false);status.textContent='تعذّر تسجيل الصوت.';};
+          recorder.start();stopRecording.disabled=false;timer=setTimeout(stopMic,maxSeconds*1000);
           status.textContent='التسجيل جارٍ…';
-        } catch {start.disabled=false;status.textContent='تعذّر بدء التسجيل. راجع إذن الميكروفون.';}
+        } catch {
+          stopMic();setBusy(false);
+          status.textContent='تعذّر بدء التسجيل. راجع إذن الميكروفون.';
+        }
       });
-      button('أوقف التسجيل',stopMic);
-      content.append(preview);
-      const process=()=>cleanRecording(recorded,Number(strength.voice.value)/100,Number(strength.noise.value)/100,Number(trim.start.value),trim.end.value===''?15:Number(trim.end.value));
-      button('عاين بعد المعالجة',async()=>{
+      const stopRecording=control('أوقف التسجيل',stopMic);
+      stopRecording.disabled=true;
+      const load=item.audio?control('حرّر التسجيل المنشور',async()=>{
+        if(busy)return;
         try {
-          if(!recorded) throw Error('سجّل العبارة أولًا.');
-          const blob=await process();
-          if(preview.isConnected) {if(url)URL.revokeObjectURL(url);preview.src=url=URL.createObjectURL(blob);preview.hidden=false;await preview.play();}
-        } catch(e){status.textContent=e.message;}
-      });
+          setBusy(true);
+          const stored=(await api.data.getDoc(doc(item.audio))).data()?.audio;
+          if(!stored?.startsWith('data:audio/'))throw Error('التسجيل غير متاح.');
+          await loadAudio(await (await fetch(stored)).blob(),false);
+        }catch(e){status.textContent=e.message;}
+        finally{if(studio===activeStudio)setBusy(false);}
+      }):null;
       const save=button('احفظ وانشر',async()=>{
-        if(!admin||!api)return;
+        if(!canEdit||!api)return;
         const value=Object.fromEntries(Object.entries(fields).map(([k,input])=>[k,input.value.trim()]));
         if(!value.phrase){status.textContent='أدخل نص العبارة.';return;}
         value.phrase=withoutAllahMarks(value.phrase);
-        save.disabled=true;start.disabled=true;
+        if(busy)return;
+        setBusy(true);
         try {
           const id=item.id??crypto.randomUUID();
-          const audioKey=recorded?'city-lesson-audio-'+id+'-'+crypto.randomUUID():item.audio;
+          const audioKey=editor.dirty?'city-lesson-audio-'+id+'-'+crypto.randomUUID():item.audio;
           const updated={id,...(item.source?{source:item.source}:{}),...value,...(audioKey?{audio:audioKey}:{})};
-          const encoded=recorded?await asDataURL(await process()):null;
+          const encoded=editor.dirty?await asDataURL(editor.export()):null;
           const batch=api.data.writeBatch(api.db);
           if(encoded){if(encoded.length>700000)throw Error('المقطع كبير. سجّل مقطعًا أقصر.');batch.set(doc(audioKey),{audio:encoded});}
           const next=items.some(x=>x.id===id)?items.map(x=>x.id===id?updated:x):[...items.filter(x=>!x.id.startsWith('demo-')),updated];
           batch.set(doc('city-lesson-order-v1'),{items:next});
-          if(recorded&&item.audio) batch.delete(doc(item.audio));
+          if(encoded&&item.audio) batch.delete(doc(item.audio));
           await batch.commit();items=next;
+          item=updated;
+          editor.markSaved();
           if(status.isConnected) status.textContent='حُفظت العبارة ونُشرت.';
-        }catch(e){status.textContent='تعذّر الحفظ. '+e.message;}finally{save.disabled=false;start.disabled=false;}
+        }catch(e){status.textContent='تعذّر الحفظ. '+e.message;}finally{if(studio===activeStudio)setBusy(false);}
       });
       button('رجوع',()=>manage(open));
     });
@@ -266,40 +286,4 @@ export function mountLessons(panel,done) {
 
 function asDataURL(blob) {
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);});
-}
-async function cleanRecording(blob,voice,noise,from,to) {
-  const context=new AudioContext();
-  let decoded;
-  try {decoded=await context.decodeAudioData(await blob.arrayBuffer());} finally {await context.close();}
-  const start=Math.max(0,from), end=Math.min(decoded.duration,15,to);
-  if(!Number.isFinite(start)||!Number.isFinite(end)||end-start<.12) throw Error('حدّد بداية ونهاية صالحتين للمقطع.');
-  const rate=16000,length=Math.ceil((end-start)*rate);
-  const offline=new OfflineAudioContext(1,length,rate);
-  const source=offline.createBufferSource();source.buffer=decoded;
-  const high=offline.createBiquadFilter();high.type='highpass';high.frequency.value=65+voice*90;
-  const presence=offline.createBiquadFilter();presence.type='peaking';presence.frequency.value=2350;presence.gain.value=voice*5;
-  const compressor=offline.createDynamicsCompressor();compressor.threshold.value=-10-voice*18;compressor.ratio.value=1+voice*3;
-  source.connect(high).connect(presence).connect(compressor).connect(offline.destination);source.start(0,start,end-start);
-  const pcm=(await offline.startRendering()).getChannelData(0);
-  const window=160,energies=[];
-  for(let i=0;i<length;i+=window) {
-    let sum=0;for(let j=i;j<Math.min(i+window,length);j++)sum+=pcm[j]**2;
-    energies.push(Math.sqrt(sum/window));
-  }
-  const sorted=[...energies].sort((a,b)=>a-b);
-  const floor=Math.min(.024,sorted[Math.floor(sorted.length*.23)]*2.6+0.001);
-  const bytes=new ArrayBuffer(44+length*2), out=new DataView(bytes);
-  const word=(offset,s)=>{for(let i=0;i<s.length;i++)out.setUint8(offset+i,s.charCodeAt(i));};
-  word(0,'RIFF');out.setUint32(4,36+length*2,true);word(8,'WAVE');word(12,'fmt ');
-  out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
-  out.setUint32(24,rate,true);out.setUint32(28,rate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);
-  word(36,'data');out.setUint32(40,length*2,true);
-  let gain=1;
-  for(let i=0;i<length;i++){
-    const target=1-noise*.94*Math.max(0,1-energies[Math.floor(i/window)]/floor);
-    gain+=(target-gain)*.006;
-    const sample=Math.max(-1,Math.min(1,pcm[i]*gain*(1+voice*.42)));
-    out.setInt16(44+i*2,Math.round(sample*32767),true);
-  }
-  return new Blob([bytes],{type:'audio/wav'});
 }
