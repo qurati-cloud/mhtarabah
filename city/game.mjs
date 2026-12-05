@@ -3,7 +3,7 @@ import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
 import {createWorld} from './world.mjs?v=317';
 
-import {bindLife} from './life.mjs?v=318';
+import {bindLife} from './life.mjs?v=319';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -139,7 +139,9 @@ function initialize() {
     const next = missions.find(([kind]) => !completed.has(kind));
     const careHint=['','careClinic','carePharmacy','careReturn',''][life.careStage];
     const route=life.adventure;
-    const label=route ? text('districtNextStop')+' '+route.area.stops[route.index] : text(careHint || next?.[1] || 'missionDone');
+    const trip=life.trip;
+    const label=trip ? (mounted?.kind==='taxi' ? text('taxiDriveTo')+' '+text(trip.title) : text('taxiResume')) :
+      route ? text('districtNextStop')+' '+route.area.stops[route.index] : text(careHint || next?.[1] || 'missionDone');
     if(mission.textContent!==label) mission.textContent=label;
   }
 
@@ -183,7 +185,10 @@ function initialize() {
         leaving.z = leaving.rig.position.z;
         const x = leaving.x + (leaving.kind === 'plane' ? 3.3 : 1.15);
         if (!world.obstructed(x, leaving.z)) position.x = x;
-        if(leaving.kind==='taxi') leaving.rig.userData.rider.visible=false;
+        if(leaving.kind==='taxi') {
+          leaving.rig.userData.rider.visible=false;
+          life.parkTaxi(leaving);
+        }
       } else {
         position.set(leaving.x, 0, leaving.z);
       }
@@ -723,7 +728,7 @@ function initialize() {
     const taxiDestination=mounted?.kind==='taxi' ? life.trip : null;
     const route=life.adventure;
     const checkpoint=route && world.items.find(item=>item.kind==='districtStop'&&item.area===route.area&&item.index===route.index);
-    const markerPoint=taxiDestination ?? target ?? (floor===1?checkpoint:null);
+    const markerPoint=taxiDestination ?? target ?? (floor===1 && life.trip ? life.taxiLocation : null) ?? (floor===1?checkpoint:null);
     world.marker.visible=Boolean(markerPoint);
     if (markerPoint) {
       const point=markerPoint;

@@ -5,6 +5,13 @@ const today=()=>deliveryDate.format(new Date());
 const storageKey='mh-city-life-v1';
 const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
 const amounts=[5,10,20];
+const taxiFare=20;
+const taxiRoutes=[
+  {title:'school',x:-26,z:-11.35},
+  {title:'clinic',x:-21,z:-24.8},
+  {title:'supermarket',x:31,z:-6},
+  {title:'park',x:-10,z:6.3}
+];
 const sales=[
   {total:80,paid:100,stock:[4,1,0]},
   {total:65,paid:100,stock:[2,1,1]},
@@ -23,14 +30,15 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[]};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
-      for(const key of ['money','sales','graded','delivered']) {
+      for(const key of ['money','sales','graded','delivered','taxiTrips']) {
         if(Number.isSafeInteger(saved[key]) && saved[key]>=0) initial[key]=saved[key];
       }
       for(const area of districts) if(typeof saved.districtWins?.[area.id]==="string") initial.districtWins[area.id]=saved.districtWins[area.id];
+      initial.taxiActive=saved.taxiActive===true;
       if(typeof saved.deliveryDay==="string") initial.deliveryDay=saved.deliveryDay;
       if(Array.isArray(saved.completedActivities)) initial.completedActivities=saved.completedActivities.filter(x=>['studySchool','parkTask','libraryTask','parkCleanup'].includes(x));
       if([0,1,2,3,4].includes(saved.care)) initial.care=saved.care;
@@ -50,6 +58,10 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   const deliveryButton=document.getElementById('daily-delivery');
   const home=locations.find(place=>place.title==='home');
   const supermarket=locations.find(place=>place.title==='supermarket');
+  const taxiStand=locations.find(place=>place.title==='taxiJob');
+  const trip=()=>state.taxiActive?taxiRoutes[state.taxiTrips%taxiRoutes.length]:null;
+  let taxiLocation=taxiStand;
+  function parkTaxi({x,z}) { taxiLocation={title:'taxiJob',x,z}; }
   const hasShopping=()=>Object.keys(state.inventory).length>0;
   function updateDelivery() {
     const complete=!hasShopping()&&state.deliveryDay===today();
@@ -59,7 +71,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   deliveryButton.onclick=()=>map(hasShopping()||state.deliveryDay===today()?home:supermarket);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDelivery();});
   const money=()=>text('wallet')+' '+number.format(state.money);
-  let mapDot,mapLabel, trip=null, trips=0, cart=null, adventure=null, mapBounds=bounds;
+  let mapDot,mapLabel, cart=null, adventure=null, mapBounds=bounds;
   const litter=new Set();
   const dailyButton=document.getElementById('daily-lesson');
   const lessons=mountLessons(panel,()=>{earn(5);updateDaily();});
@@ -197,22 +209,23 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     });
   }
   function taxiOffer() {
-    const routes=[
-      {title:'school',x:-26,z:-11.35},
-      {title:'clinic',x:-21,z:-24.8},
-      {title:'supermarket',x:31,z:-6},
-      {title:'park',x:-10,z:6.3}
-    ];
+    const next=taxiRoutes[state.taxiTrips%taxiRoutes.length];
     open('taxiJob',()=>{
-      const next=routes[trips%routes.length];
-      paragraph('الراكب يريد الذهاب إلى '+text(next.title)+'.');
-      button('ابدأ الرحلة',()=>{trip=next;panel.close();});
+      paragraph(text('taxiPassengerWants')+' '+text(next.title));
+      paragraph(text('taxiFare')+' '+number.format(taxiFare));
+      button(text('taxiBegin'),()=>{
+        state.taxiActive=true;
+        save();
+        panel.close();
+      });
     });
   }
   function arriveTaxi() {
-    if(!trip)return;
-    trip=null;trips++;earn(20);
-    open('taxiJob',()=>paragraph('وصل الراكب. أجرك '+number.format(20)+'.'));
+    if(!trip()) return;
+    state.taxiActive=false;
+    state.taxiTrips++;
+    earn(taxiFare);
+    open('taxiJob',()=>paragraph(text('taxiPaid')+' '+number.format(taxiFare)));
   }
 
   function stockJob() {
@@ -341,6 +354,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     open('activityGuide',()=>{
       paragraph(text('guideChoices'));
       button(text('mapOverview'),()=>map(null,true));
+      if(taxiLocation) button(text(trip()?'taxiResume':'taxiJob'),()=>map(taxiLocation));
       button(text(lessons.completedToday()?'dailyLessonDone':'dailyLesson'),()=>lessons.show(open));
       for(const [kind,key] of [['school','studySchool'],['supermarket','takeCart'],['bookshop','libraryTask'],['park','parkTask'],['home','mother']]) {
         const place=locations.find(x=>x.title===kind);
@@ -396,7 +410,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       else open(area.id,()=>paragraph(text('districtNextStop')+' '+area.stops[adventure.index]));
     }
   }
-  function map(goal=null, overview=Boolean(goal?.travel)) {
+  function map(goal=null, overview=Boolean(goal&&(goal.travel||Math.abs(goal.x)>47||Math.abs(goal.z)>43))) {
     open('cityMap',()=>{
       mapBounds=overview?bounds:{x:47,z:43};
       const atlas=document.createElement('div');atlas.className='city-map-board';
@@ -413,7 +427,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       button(text(overview?'mapCenter':'mapOverview'),()=>map(goal,!overview));
       const center={title:'mapCenter',x:0,z:5,travel:true};
       const places=overview?[center,...locations.filter(point=>point.travel)]:
-        locations.filter(point=>Math.abs(point.x)<=47&&Math.abs(point.z)<=43);
+        locations.map(point=>point===taxiStand?taxiLocation:point).filter(point=>Math.abs(point.x)<=47&&Math.abs(point.z)<=43);
       const legend=document.createElement('ul');legend.className='city-map-legend';
       places.forEach((point,index)=>{
         const marker=document.createElement('button');
@@ -430,7 +444,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       });
       const carePlace=[null,'clinic','pharmacy','home',null][state.care];
       const adventurePlace=adventure&&locations.find(place=>place.title===adventure.area.id);
-      const destination=goal??trip??locations.find(x=>x.title===carePlace)??adventurePlace??(hasShopping()?home:null);
+      const destination=goal??trip()??locations.find(x=>x.title===carePlace)??adventurePlace??(hasShopping()?home:null);
       mapDot=document.createElement('span');mapDot.className='city-map-you';
       mapDot.setAttribute('aria-label',text('youAreHere'));atlas.append(mapDot);
       mapLabel=document.createElement('p');
@@ -439,7 +453,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         const target=document.createElement('span');target.className='city-map-pin taxi-map-destination';
         target.textContent='◆';target.title=text(destination.title);place(target,destination);atlas.append(target);
         paragraph(text('mapDestination')+' '+text(destination.title));
-        if(destination.travel && !trip && state.care!==1)
+        if(destination.travel && !trip() && state.care!==1)
           button(text('travelThere'),()=>{
             if(travel(destination)) panel.close();
             else paragraph(text('travelUnavailable'));
@@ -469,7 +483,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get open(){return panel.open;},get trip(){return trip;},get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
     if(kind.startsWith('district')) {districtAction(kind,item);return;}
     if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
     if(exercises[kind]) {activity(kind);return;}
