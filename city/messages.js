@@ -18,6 +18,8 @@ window.mhPageTextDefaults = {
   checkoutCart: 'صندوق السوبرماركت',
   cartAdd: 'أضف إلى العرباية',
   taxi: 'اركب التاكسي',
+  dailyDistrict: 'مغامرة الحي اليوم',
+  dailyDistrictDone: '✓ اكتملت مغامرة الحي اليوم',
   dailyTaxi: 'أوصل راكبًا اليوم',
   dailyTaxiContinue: 'أكمل رحلة التاكسي',
   dailyTaxiDone: '✓ اكتملت مهمة التاكسي اليوم',

@@ -168,10 +168,10 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .life-tools { flex-wrap:wrap; max-width:calc(100% - 24px) }
 
 .today-title { display:block; margin:.7rem 0 .35rem; border-top:1px solid #e7d8b9; padding-top:.55rem }
-#daily-lesson, #daily-delivery, #daily-taxi { width:100%; text-align:start; }
-#daily-lesson[data-complete="true"], #daily-delivery[data-complete="true"], #daily-taxi[data-complete="true"] { background:#dcebd9; border-color:#789477; }
+#daily-lesson, #daily-delivery, #daily-taxi, #daily-district { width:100%; text-align:start; }
+#daily-lesson[data-complete="true"], #daily-delivery[data-complete="true"], #daily-taxi[data-complete="true"], #daily-district[data-complete="true"] { background:#dcebd9; border-color:#789477; }
 
-#daily-delivery, #daily-taxi { margin-top:.35rem }
+#daily-delivery, #daily-taxi, #daily-district { margin-top:.35rem }
 .city-map-board { aspect-ratio:1.44; min-height:225px; background:#dce9c9 }
 .city-map-road { position:absolute; background:#a5abaa; pointer-events:none }
 .city-map-road.vertical { top:0; bottom:0; width:4px; translate:-50% 0 }

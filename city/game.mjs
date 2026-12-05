@@ -3,13 +3,13 @@ import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
 import {createWorld} from './world.mjs?v=317';
 
-import {bindLife} from './life.mjs?v=320';
+import {bindLife} from './life.mjs?v=321';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
-const messages = window.mhPageTextDefaults;
-const text = key => window.mhGameTextValues?.['city.html:dynamic:' + key] ?? messages[key] ?? districtLabels[key];
+const messages = Object.assign(window.mhPageTextDefaults,districtLabels);
+const text = key => window.mhGameTextValues?.['city.html:dynamic:' + key] ?? messages[key];
 const viewport = byId('viewport');
 const status = byId('status');
 const action = byId('action');

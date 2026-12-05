@@ -1,7 +1,11 @@
 import {districts,cityRoads} from './districts.mjs?v=316';
 import {mountLessons} from './lesson.mjs?v=318';
-const deliveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
-const today=()=>deliveryDate.format(new Date());
+const cityDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
+const today=()=>cityDate.format(new Date());
+function dailyDistrict(day) {
+  const dayIndex=Date.parse(day)/86_400_000;
+  return districts[((dayIndex%districts.length)+districts.length)%districts.length];
+}
 const storageKey='mh-city-life-v1';
 const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
 const amounts=[5,10,20];
@@ -59,6 +63,20 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   const deliveryButton=document.getElementById('daily-delivery');
   const home=locations.find(place=>place.title==='home');
   const supermarket=locations.find(place=>place.title==='supermarket');
+  const districtTask=document.getElementById('daily-district');
+  function updateDistrictTask() {
+    const day=today();
+    const district=dailyDistrict(day);
+    const complete=state.districtWins[district.id]===day;
+    const label=text(complete?'dailyDistrictDone':'dailyDistrict')+' · '+text(district.id);
+    districtTask.dataset.complete=String(complete);
+    if(districtTask.textContent!==label) districtTask.textContent=label;
+    return district;
+  }
+  districtTask.onclick=()=>{
+    const district=updateDistrictTask();
+    map(locations.find(place=>place.title===district.id));
+  };
   const taxiTask=document.getElementById('daily-taxi');
   const taxiStand=locations.find(place=>place.title==='taxiJob');
   const trip=()=>state.taxiActive?taxiRoutes[state.taxiTrips%taxiRoutes.length]:null;
@@ -83,7 +101,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     deliveryButton.textContent=text(complete?'deliveryDone':hasShopping()?'deliveryReturn':'deliveryShop');
   }
   deliveryButton.onclick=()=>map(hasShopping()||state.deliveryDay===today()?home:supermarket);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateDelivery();updateTaxiTask();}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateDelivery();updateTaxiTask();updateDistrictTask();}});
   const money=()=>text('wallet')+' '+number.format(state.money);
   let mapDot,mapLabel, cart=null, adventure=null, mapBounds=bounds;
   const litter=new Set();
@@ -102,6 +120,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     bank.textContent=money();
     updateDelivery();
     updateTaxiTask();
+    updateDistrictTask();
     try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
   }
   function earn(value) { state.money+=value;save(); }
@@ -381,8 +400,9 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   function districtWin(area) {
     adventure=null;
-    const first=state.districtWins[area.id]!==today();
-    if(first){state.districtWins[area.id]=today();earn(15);}
+    const day=today();
+    const first=state.districtWins[area.id]!==day;
+    if(first){state.districtWins[area.id]=day;earn(15);}
     open(area.id,()=>paragraph(first?text('districtReward')+' '+number.format(15):text('districtRepeatDone')));
   }
   function districtGame(area) {
