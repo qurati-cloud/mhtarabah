@@ -349,40 +349,96 @@ export function createWorld(scene) {
     } else {
       const shell=new THREE.Group(), cabin=new THREE.Group();
       rig.add(shell,cabin);
-      const hull=round(shell,new THREE.CapsuleGeometry(.98,4.7,8,24),0,1.23,0,color);
+      const hull=round(shell,new THREE.CapsuleGeometry(1.74,15.2,10,30),0,1.79,0,color);
       hull.rotation.x=Math.PI/2;
-      box(rig,0,.72,0,9,.17,1.5,0xe9eeec);
-      box(rig,0,1.81,-2.99,.23,1.65,1.15,0x3d838c);
-      box(rig,0,1.18,-2.99,3.6,.14,.65,0xe9eeec);
+      const windshield=round(shell,new THREE.SphereGeometry(1,24,12),0,2.13,8.24,0x385d70);
+      windshield.scale.set(1.22,.54,.76);
+      box(rig,0,.8,-.4,13,.18,2.3,0xe9eeec);
+      box(rig,0,2.27,-8,.24,2.28,1.7,0x3d838c);
+      box(rig,0,1.12,-8,5,.16,.93,0xe9eeec);
       for(const side of [-1,1]) {
-        for(let z=-2.1;z<=2.2;z+=.66)
-          box(shell,side*.94,1.44,z,.12,.27,.29,0x426f82);
-        const motor=round(rig,new THREE.CylinderGeometry(.36,.36,.93,18),side*2.25,.51,.23,0xb9cacd);
+        for(let z=-7;z<=7;z+=1)
+          box(shell,side*1.72,1.92,z,.10,.34,.46,0x426f82);
+        const motor=round(rig,new THREE.CylinderGeometry(.52,.52,1.46,22),side*3.1,.56,.1,0xb9cacd);
         motor.rotation.x=Math.PI/2;
       }
-      box(cabin,0,.37,0,2.3,.20,6.05,0x577577);
+      box(cabin,0,.39,0,3.38,.21,17.8,0x4f7376);
+      box(cabin,0,.504,0,1.12,.026,17.6,0x729a9a);
+      box(cabin,0,3.04,0,3.36,.23,17.8,0xdce8e5);
       for(const side of [-1,1]) {
-        box(cabin,side*1.12,.67,0,.12,.5,5.7,0x91bcc5);
-        for (const z of [-1.85,-.85,.15]) {
-          box(cabin,side*.72,.84,z,.49,.16,.45,0x3d655f);
-          box(cabin,side*.72,1.14,z-.24,.49,.65,.13,0x507f75);
-          if(side>0) {
-            round(cabin,new THREE.SphereGeometry(.16,14,10),side*.72,1.64,z,0xd6a077);
-            box(cabin,side*.72,1.13,z,.32,.56,.24,0x766593);
-            box(cabin,side*.72,.95,z+.18,.31,.17,.33,0x766593);
-          }
+        box(cabin,side*1.64,1.75,0,.18,2.82,17.8,0xe5ebe1);
+        box(cabin,side*1.37,2.63,0,.43,.32,17.6,0xc0d9d5);
+        box(cabin,side*.30,2.86,0,.055,.028,17,0xffe0a3);
+        for(let z=-7.7;z<=7.5;z+=1.45) box(cabin,side*1.54,1.92,z,.055,.48,.63,0x91bfcd);
+      }
+      box(cabin,0,1.75,-8.93,3.4,2.8,.2,0xbdd2ce);
+      box(cabin,0,1.75,8.93,3.4,2.8,.2,0xbdd2ce);
+      const passengers=[];
+      const orders=[['water','meal'],['pepsi'],['water','water'],['meal'],['pepsi','meal'],['water']];
+      for(let row=0;row<6;row++) {
+        const z=-6.9+row*1.58, occupied=row%2===0?1:-1;
+        for(const side of [-1,1]) {
+          box(cabin,side*1.01,.79,z,.77,.17,.61,0x3c6162);
+          box(cabin,side*1.01,1.15,z-.29,.77,.83,.16,0x4f7c7d);
+          box(cabin,side*.64,1.02,z,.075,.075,.55,0x709294);
+        }
+        const rider=mountCityCharacter(cabin,['librarian','grocer','teacher','pharmacist','baker','librarian'][row]);
+        rider.avatar.scale.setScalar(.66);
+        rider.avatar.position.set(occupied*1.01,.90,z-.04);
+        rider.crouch(0);
+        rider.seat(true);
+        passengers.push({z,side:occupied,rider,order:orders[row]});
+      }
+      box(cabin,0,1.14,8.35,2.96,.32,.6,0x294554);
+      box(cabin,0,1.33,8.14,1,.07,.37,0x66c8a2);
+
+      function supply(parent,kind,x,y,z) {
+        if(kind==='meal') {
+          box(parent,x,y,z,.27,.102,.22,0xd7a35b);
+          box(parent,x,y+.06,z,.29,.037,.24,0xffe2a2);
+        } else {
+          round(parent,new THREE.CylinderGeometry(.071,.068,.21,12),x,y,z,kind==='water'?0x72bed7:0x325c99);
+          round(parent,new THREE.CylinderGeometry(.041,.051,.047,12),x,y+.12,z,0xf0f6ed);
+          round(parent,new THREE.CylinderGeometry(.073,.073,.061,12),x,y-.016,z,kind==='water'?0xc6eef4:0xcf5b58);
         }
       }
-      box(cabin,0,1.08,2.47,1.93,.27,.50,0x294554);
-      box(cabin,0,1.26,2.43,.72,.06,.30,0x66c8a2);
+      const stations=[{kind:'water',z:4.7,side:-1},{kind:'pepsi',z:6.12,side:1},{kind:'meal',z:7.30,side:-1}];
+      for(const {kind,z,side} of stations) {
+        const x=side*1.20;
+        box(cabin,x,1.36,z,.68,1.72,1.13,0x395f63);
+        box(cabin,x-side*.37,1.45,z,.045,1.37,1.04,kind==='meal'?0x9d7049:0x65979f);
+        for(let row=0;row<3;row++) {
+          const y=1+row*.39;
+          box(cabin,x-side*.42,y-.12,z,.18,.046,1.0,0xd6e2db);
+          for(let i=-1;i<=1;i++) supply(cabin,kind,x-side*.45,y,z+i*.26);
+        }
+      }
       const tray=new THREE.Group();
-      cabin.add(tray);
-      box(tray,0,0,0,.45,.035,.30,0xca9c65);
-      round(tray,new THREE.CylinderGeometry(.06,.05,.15,12),.11,.09,0,0xfaf1d9);
-      round(tray,new THREE.SphereGeometry(.08,12,8),-.09,.08,0,0xce8057);
-      tray.visible=false;
-      cabin.visible=false;
-      mark(kind,x,z,{rig,cabin,shell,tray,range:3.35});
+      const cargo=new THREE.Group();
+      cabin.add(tray);tray.add(cargo);
+      box(tray,0,0,0,.64,.04,.46,0xca9c65);
+      const payGoods=new THREE.Group();
+      cabin.add(payGoods);
+      payGoods.visible=false;
+      function paymentGoods(items) {
+        payGoods.traverse(mesh=>mesh.geometry?.dispose());
+        payGoods.clear();
+        items.forEach((kind,index)=>supply(payGoods,kind,index*.19,.12,0));
+      }
+      const payCoin=round(cabin,new THREE.CylinderGeometry(.094,.094,.018,18),0,0,0,0xffcc49);
+      payCoin.visible=false;
+      tray.visible=false;cabin.visible=false;
+      function loadTray(items) {
+        cargo.traverse(mesh=>mesh.geometry?.dispose());
+        cargo.clear();
+        const columns={water:0,pepsi:0,meal:0};
+        for(const kind of items) {
+          const layer=columns[kind]++;
+          supply(cargo,kind,{water:-.20,pepsi:0,meal:.18}[kind],.105+layer*(kind==='meal'?.119:.26),0);
+        }
+        tray.visible=items.length>0;
+      }
+      mark(kind,x,z,{rig,cabin,shell,tray,loadTray,passengers,stations,payCoin,payGoods,paymentGoods,range:3.35});
       return;
     }
     mark(kind,x,z,{rig});
@@ -391,8 +447,8 @@ export function createWorld(scene) {
   vehicle('taxi',3.8,-1.6,0xe9ae3d);
   locations.push({title:'taxiJob',x:3.8,z:-1.6});
   vehicle('bike',-5.1,5.7,0x2e9b87);
-  box(scene, 19,-.04,-10,6.3,.07,22,0x666b73);
-  for(let i=-20;i<=-2;i+=3) box(scene,19,.012,i,.17,.023,1.55,0xf6e5a4);
+  box(scene, 19,-.04,-10,8,.07,30,0x666b73);
+  for(let i=-24;i<=4;i+=3) box(scene,19,.012,i,.17,.023,1.55,0xf6e5a4);
   vehicle('plane',19,-14,0xf0d18f);
 
   const marker = round(scene,new THREE.TorusGeometry(.51,.075,8,20),0,.09,0,0xffe068);

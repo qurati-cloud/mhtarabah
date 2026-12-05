@@ -1,7 +1,7 @@
 import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=316';
+import {createWorld} from './world.mjs?v=317';
 
 import {bindLife} from './life.mjs?v=316';
 import {stairPoint} from './floors.mjs?v=310';
@@ -104,10 +104,13 @@ function initialize() {
   const seatKinds = new Set(['bench','swing','sleep','carousel','seesaw']);
   const hand=new THREE.Vector3(), goal=new THREE.Vector3(), startProp=new THREE.Vector3();
   const television=bindTelevision(byId('television'));
+  const orderOverlay=byId('flight-orders');
+  let orderLabels=[];
   const flightPanel=byId('flight-panel'), roles=byId('flight-roles'), flightTask=byId('flight-task');
   const flightButton=byId('flight-command'), flightClose=byId('flight-close');
+  const clearTray=byId('flight-clear-tray');
   const jumpControl=byId('jump'), normalJump=jumpControl.textContent;
-  let floor=1, flight=null, pendingPlane=null, flightCoins=0;
+  let floor=1, flight=null, pendingPlane=null;
   let character, facing = 0, viewAngle = 0, elevation = .38;
   let run = false, velocity = 0, jump = 0;
   let mounted = null, animation = null, target = null, hintUntil = 0;
@@ -167,6 +170,7 @@ function initialize() {
   function use() {
     if (life.open) return;
     if (mounted) {
+      if(flight?.payment) return;
       if(atTaxiStop()) {life.arriveTaxi();return;}
       if(flight?.altitude>.15 || flight?.airborne) return showHint('landFirst');
       if(flight) closeFlight();
@@ -200,6 +204,7 @@ function initialize() {
     } else if (kind==='plane') {
       pendingPlane=item;
       flightPanel.hidden=false;
+      clearTray.hidden=true;
       roles.hidden=false;
       flightTask.textContent=text('chooseRole');
       flightButton.hidden=true;
@@ -241,34 +246,70 @@ function initialize() {
     ArrowUp:'up', w:'up', ArrowDown:'down', s:'down',
     ArrowLeft:'left', a:'left', ArrowRight:'right', d:'right'
   };
+  const orderName=kind=>text({water:'flightWater',pepsi:'flightPepsi',meal:'flightMeal'}[kind]);
+  const orderText=items=>items.map(orderName).join(' + ');
   function closeFlight() {
     mounted.cabin.visible=false;
     mounted.shell.visible=true;
+    mounted.payCoin.visible=false;
+    mounted.payGoods.visible=false;
+    orderOverlay.replaceChildren();
+    orderLabels=[];
     flightPanel.hidden=true;
-    flightPanel.classList.remove('flight-pilot');
+    flightPanel.classList.remove('flight-pilot','flight-attendant');
     jumpControl.textContent=normalJump;
     flight=null;
+  }
+  function serviceTarget() {
+    const z=flight.walk;
+    const station=mounted.stations.find(place=>Math.abs(place.z-z)<.54);
+    if(station) return {station};
+    const passenger=mounted.passengers.find((passenger,index)=>!flight.served.has(index)&&Math.abs(passenger.z-z)<.59);
+    return passenger ? {passenger} : {};
   }
   function syncFlight() {
     if(!flight) return;
     const role=flight.role;
-    flightTask.textContent=role==='pilot' ?
-      text(flight.airborne?'pilotAir':'pilotGround') :
-      role==='passenger' ? text(flight.airborne?'passengerAir':'passengerGround') :
-      text(flight.tray?'serveTray':'fetchTray')+' · '+text('coins')+' '+flightCoins;
-    flightButton.textContent=text(role==='attendant' ?
-      (flight.tray?'serve':'fetch') : (flight.airborne?'land':'takeoff'));
-    jumpControl.textContent=role==='pilot' ? flightButton.textContent : normalJump;
+    clearTray.hidden=true;
+    let message,label;
+    if(role==='attendant') {
+      const {station,passenger}=serviceTarget();
+      message=flight.served.size===mounted.passengers.length ? text('flightServiceDone') :
+        passenger ? orderText(passenger.order) : station ? orderName(station.kind) : text('flightServiceGuide');
+      if(flight.cargo.length) message+=' · '+text('flightTray')+' '+orderText(flight.cargo);
+      label=station ? text('flightTake')+' '+orderName(station.kind) : passenger ? text('serve') : text('flightApproach');
+      flightButton.disabled=Boolean(flight.payment)||(!station&&!passenger);
+      clearTray.hidden=!station||flight.cargo.length===0||Boolean(flight.payment);
+    } else {
+      message=text(role==='pilot'?(flight.airborne?'pilotAir':'pilotGround'):(flight.airborne?'passengerAir':'passengerGround'));
+      label=text(flight.airborne?'land':'takeoff');
+      flightButton.disabled=false;
+    }
+    if(flightTask.textContent!==message) flightTask.textContent=message;
+    if(flightButton.textContent!==label) flightButton.textContent=label;
+    jumpControl.textContent=role==='pilot' ? label : normalJump;
   }
   function flightCommand() {
-    if(!flight) return;
+    if(!flight||flight.payment) return;
     if(flight.role==='attendant') {
-      const z=flight.walk;
-      if(!flight.tray && z<1.25) return showHint('goGalley');
-      if(flight.tray && z>-.35) return showHint('goPassengers');
-      if(flight.tray) {flightCoins+=5;life.earn(5);}
-      flight.tray=!flight.tray;
-      mounted.tray.visible=flight.tray;
+      const {station,passenger}=serviceTarget();
+      if(station) {
+        if(flight.cargo.length===4) return showHint('flightTrayFull');
+        flight.cargo.push(station.kind);
+        mounted.loadTray(flight.cargo);
+      } else if(passenger) {
+        const remaining=[...flight.cargo];
+        for(const kind of passenger.order) {
+          const index=remaining.indexOf(kind);
+          if(index<0) return showHint('flightMissing');
+          remaining.splice(index,1);
+        }
+        flight.cargo=remaining;
+        mounted.loadTray(remaining);
+        flight.payment={passenger,start:time};
+        mounted.paymentGoods(passenger.order);
+        mounted.payGoods.visible=true;
+      }
     } else flight.airborne=!flight.airborne;
     syncFlight();
   }
@@ -280,14 +321,29 @@ function initialize() {
     mounted.cabin.visible=true;
     mounted.shell.visible=false;
     mounted.tray.visible=false;
-    flight={role:button.dataset.role,airborne:false,altitude:0,walk:1.7,tray:false};
+    flight={role:button.dataset.role,airborne:false,altitude:0,walk:3.65,cargo:[],served:new Set(),payment:null};
+    if(flight.role==='attendant') {
+      orderLabels=mounted.passengers.map(passenger=>{
+        const label=document.createElement('span');
+        label.textContent=orderText(passenger.order);
+        orderOverlay.append(label);
+        return label;
+      });
+    }
     roles.hidden=true;
     flightPanel.classList.toggle('flight-pilot',flight.role==='pilot');
+    flightPanel.classList.toggle('flight-attendant',flight.role==='attendant');
     flightButton.hidden=false;
     flightClose.hidden=true;
     syncFlight();
   };
   flightButton.onclick=flightCommand;
+  clearTray.onclick=()=>{
+    if(flight?.role!=='attendant'||flight.payment||!serviceTarget().station) return;
+    flight.cargo.pop();
+    mounted.loadTray(flight.cargo);
+    syncFlight();
+  };
   flightClose.onclick=()=>{pendingPlane=null;flightPanel.hidden=true;};
   const jumpButton = () => {
     if (flight?.role==='pilot') flightCommand();
@@ -453,7 +509,10 @@ function initialize() {
       flight.altitude=THREE.MathUtils.lerp(flight.altitude,altitude,1-Math.exp(-dt*1.4));
       if(Math.abs(flight.altitude-altitude)<.04) flight.altitude=altitude;
       mounted.rig.position.y=flight.altitude;
-      if(flight.role==='attendant') flight.walk=THREE.MathUtils.clamp(flight.walk+direction.y*dt*2,-2.1,1.9);
+      if(flight.role==='attendant') {
+        if(!flight.payment) flight.walk=THREE.MathUtils.clamp(flight.walk+direction.y*dt*3.35,-7.25,7.88);
+        syncFlight();
+      }
       if(flight.role==='passenger' && flight.airborne) position.z=Math.max(-24,position.z-dt*1.8);
     }
     const flying = Boolean(flight && flight.altitude>.4);
@@ -499,18 +558,40 @@ function initialize() {
         mounted.cabin.visible=!exterior;
         avatar.visible=!exterior;
         if(role==='attendant') avatar.rotation.y=facing+(direction.y<0 ? Math.PI : 0);
-        const spot=role==='pilot' ? [0,.89,1.94] : role==='passenger' ? [-.72,.94,-.85] : [0,.47,walk];
+        const spot=role==='pilot' ? [0,.89,7.56] : role==='passenger' ? [-1.01,.94,-4.53] : [0,.51,walk];
         avatar.position.copy(mounted.rig.localToWorld(goal.fromArray(spot)));
         avatar.scale.setScalar(.76);
         seated=role!=='attendant';
         if(role==='attendant') {
-          const sway=Math.sin(time*10)*Math.abs(direction.y);
+          const sway=Math.sin(time*10)*(flight.payment?0:Math.abs(direction.y));
           character.feet[0].position.z=sway*.23;
           character.feet[1].position.z=-sway*.23;
-          character.arms[1].rotation.x=flight.tray?-1.0:0;
-          character.elbows[1].rotation.x=flight.tray?-.54:0;
+          character.arms[1].rotation.x=flight.cargo.length?-1.0:0;
+          character.elbows[1].rotation.x=flight.cargo.length?-.54:0;
           mounted.cabin.worldToLocal(character.hand(hand));
           mounted.tray.position.copy(hand).add(goal.set(0,.04,.15));
+          if(flight.payment) {
+            const {passenger,start}=flight.payment;
+            const progress=Math.min(1,(time-start)/1.2);
+            passenger.rider.arms[1].rotation.x=-Math.sin(progress*Math.PI)*1.05;
+            passenger.rider.arms[1].rotation.z=-passenger.side*.71*Math.sin(progress*Math.PI);
+            passenger.rider.hand(goal);
+            mounted.cabin.worldToLocal(goal);
+            const handoff=Math.min(1,progress/.48);
+            mounted.payGoods.position.copy(hand).lerp(goal,handoff);
+            mounted.payGoods.visible=progress<.48;
+            mounted.payCoin.visible=progress>=.48;
+            mounted.payCoin.position.copy(goal).lerp(hand,Math.max(0,(progress-.48)/.52));
+            mounted.payCoin.position.y+=Math.sin(progress*Math.PI)*.20;
+            mounted.payCoin.rotation.z=progress*Math.PI*6;
+            if(progress===1) {
+              mounted.payCoin.visible=false;
+              flight.served.add(mounted.passengers.indexOf(passenger));
+              flight.payment=null;
+              life.earn(5);
+              showHint('flightPaid');
+            }
+          }
         }
       } else if (driving) {
         if(mounted.kind==='taxi') mounted.rig.userData.rider.visible=Boolean(life.trip);
@@ -677,7 +758,7 @@ function initialize() {
     world.floors.update(floor,insideHouse,transition);
     world.facade.visible=!insideHouse;
     world.house.visible=floor!==0 || transition?.next===1;
-    const orbitRadius = flight ? (flight.role==='pilot'?flying?10.4:6.4:5.4) : floor===0 ? 2.7 : insideHouse || interior ? 4.8 : 7.8;
+    const orbitRadius = flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior ? 4.8 : 7.8;
     const cameraElevation = insideHouse && floor<3 ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
@@ -685,7 +766,14 @@ function initialize() {
     else lookTarget.set(avatar.position.x,avatar.position.y-jump+1,avatar.position.z);
     desiredCamera.set(lookTarget.x + Math.sin(viewAngle)*orbitDepth,
       lookTarget.y + Math.sin(cameraElevation)*orbitRadius, lookTarget.z + Math.cos(viewAngle)*orbitDepth);
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));
+    if(flight && !(flying&&flight.role==='pilot')) {
+      mounted.rig.worldToLocal(desiredCamera);
+      desiredCamera.x=THREE.MathUtils.clamp(desiredCamera.x,-1.27,1.27);
+      desiredCamera.y=THREE.MathUtils.clamp(desiredCamera.y,1.80,2.75);
+      desiredCamera.z=THREE.MathUtils.clamp(desiredCamera.z,-8.55,8.6);
+      mounted.rig.localToWorld(desiredCamera);
+      camera.position.copy(desiredCamera);
+    } else camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));
     if(insideHouse && floor<3 && !transition) camera.position.y=Math.min(camera.position.y,world.floors.levels[floor+1]-.36);
     if(insideHouse && transition) camera.position.y=Math.min(camera.position.y,avatar.position.y+1.88);
     camera.lookAt(lookTarget);
@@ -707,6 +795,18 @@ function initialize() {
     renderer.render(scene,camera);
     for(const mesh of blockedView) mesh.visible=true;
     blockedView.clear();
+    if(flight?.role==='attendant') mounted.passengers.forEach((passenger,index)=>{
+      const label=orderLabels[index];
+      projected.set(passenger.side*1.01,2.32,passenger.z);
+      mounted.rig.localToWorld(projected);
+      projected.project(camera);
+      label.hidden=flight.served.has(index)||Math.abs(flight.walk-passenger.z)>4.4||
+        projected.z<0||projected.z>1||Math.abs(projected.x)>.88||Math.abs(projected.y)>.91;
+      if(!label.hidden) {
+        label.style.left=(projected.x+1)*50+'%';
+        label.style.top=(1-projected.y)*50+'%';
+      }
+    });
     for (const pin of pins) {
       projected.copy(pin.point).project(camera);
       const visible = !flight && !insideHouse && !interior && projected.z < 1 && Math.abs(projected.x) < .91 &&

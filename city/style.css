@@ -189,3 +189,15 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
     font-size:.71rem; pointer-events:none;
   }
 }
+
+#flight-orders { position:absolute; inset:0; pointer-events:none; z-index:1 }
+#flight-orders span {
+  position:absolute; transform:translate(-50%,-100%); background:#fff7db; color:#1e4843;
+  padding:.19rem .42rem; border-radius:.55rem; box-shadow:0 1px 4px #2347; white-space:nowrap;
+  font-size:clamp(.68rem,2vw,.9rem); font-weight:700;
+}
+.game:has(#flight-panel.flight-attendant:not([hidden])) #flight-panel {
+  top:auto; bottom:100px; inset-inline-start:12px; inset-inline-end:auto;
+  margin:0; max-width:min(275px,calc(100% - 24px)); padding:.35rem .55rem;
+}
+.flight-panel.flight-attendant p { font-size:.78rem }

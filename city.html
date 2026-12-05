@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدينة محمد وحبيبة</title>
-<link rel="stylesheet" href="city/style.css?v=316">
+<link rel="stylesheet" href="city/style.css?v=317">
 </head>
 <body>
 <main>
@@ -26,6 +26,7 @@
   <section class="game" id="game" aria-label="التجوّل في المدينة">
     <div id="viewport"></div>
     <p class="city-notice" data-text-key="city.html:notice">الكتابات والأعمال والصور في هذه اللعبة من باب الفرض والتقدير</p>
+    <div id="flight-orders" aria-hidden="true"></div>
     <section id="flight-panel" class="flight-panel" hidden>
       <p id="flight-task" aria-live="polite"></p>
       <div id="flight-roles">
@@ -33,6 +34,7 @@
         <button type="button" data-role="pilot" data-text-key="city.html:pilot">قبطان</button>
         <button type="button" data-role="attendant" data-text-key="city.html:attendant">مضيف</button>
       </div>
+      <button id="flight-clear-tray" type="button" hidden data-text-key="city.html:flight-clear-tray">أعد آخر غرض</button>
       <button id="flight-command" type="button" hidden></button>
       <button id="flight-close" type="button" data-text-key="city.html:closeRoles">إلغاء</button>
     </section>
@@ -113,6 +115,6 @@
 </main>
 <script src="city/messages.js"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=316"></script>
+<script type="module" src="city/game.mjs?v=317"></script>
 </body>
 </html>
