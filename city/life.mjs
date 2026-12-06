@@ -1,3 +1,4 @@
+import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock} from './farm-state.mjs?v=336-city';
 import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=335-city';
 import {newNeeds,tickNeeds,restoreNeeds} from './needs.mjs?v=333-city';
 import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
@@ -47,7 +48,7 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null,farm:cleanFarm(null),ledger:[]};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
@@ -58,6 +59,8 @@ function loadState() {
       if(Array.isArray(saved.schoolSeen))initial.schoolSeen=saved.schoolSeen.filter(v=>typeof v==='string').slice(0,1000);
       const lesson=saved.schoolSession;
       if(lesson&&typeof lesson.phrase==='string'&&['young','adult'].includes(lesson.group)&&[0,1,2,3].includes(lesson.stage)&&Number.isFinite(lesson.started))initial.schoolSession=lesson;
+      initial.farm=cleanFarm(saved.farm);
+      if(Array.isArray(saved.ledger))initial.ledger=saved.ledger.filter(e=>e&&Number.isSafeInteger(e.amount)&&typeof e.reason==='string'&&Number.isFinite(e.at)).slice(-100);
       initial.taxiActive=saved.taxiActive===true;
       if(saved.taxiRoute&&Number.isInteger(saved.taxiRoute.index)&&saved.taxiRoute.index>=0&&saved.taxiRoute.index<taxiRoutes.length&&Number.isSafeInteger(saved.taxiRoute.fare)&&saved.taxiRoute.fare>=0&&saved.taxiRoute.fare<=1000)initial.taxiRoute=saved.taxiRoute;
       if(saved.taxiPark&&[saved.taxiPark.x,saved.taxiPark.z,saved.taxiPark.angle].every(Number.isFinite))initial.taxiPark=saved.taxiPark;
@@ -233,7 +236,44 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     updateDistrictTask();
     try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
   }
-  function earn(value) { state.money+=value;save(); }
+  function earn(value,reason='ledgerEarn') {if(!Number.isSafeInteger(value)||value<0)return false;state.money+=value;if(value)state.ledger.push({amount:value,reason,at:Date.now()});state.ledger=state.ledger.slice(-100);save();return true;}
+  const farmNow=()=>{const t=cityTime();return (t.day-1)*1440+t.minute;};
+  const growth=()=>numberSetting(text('farmGrowth'),25,1,1440);
+  const animalDelay=()=>numberSetting(text('farmAnimalDelay'),20,1,1440);
+  const harvestCount=()=>numberSetting(text('farmYield'),3,1,20);
+  const farmView=()=>state.farm.plots.map(p=>p?{crop:p.crop,stage:cropStage(p,farmNow(),growth())}:{stage:0});
+  const prices=()=>Object.fromEntries(['wheat','tomato','carrot','eggs','milkFarm','wool'].map((k,i)=>[k,numberSetting(text('farmPrice_'+k),[4,6,5,4,7,8][i],1,1000)]));
+  function farmPanel(kind,item){
+    open(kind,()=>{
+      const now=farmNow(),farm=state.farm;
+      if(kind==='farmPlot'){
+        const i=item.plot,p=farm.plots[i],stage=cropStage(p,now,growth());
+        paragraph(text('farmPlot')+' '+number.format(i+1));
+        if(stage===0){paragraph(text('farmChooseSeed'));for(const k of ['wheat','tomato','carrot'])button(text(k),()=>{if(plant(farm,i,k,farmNow()))save();farmPanel(kind,item);});}
+        else{
+          paragraph(text(p.crop)+' · '+text('farmStage'+stage));
+          if(stage===1)button(text('farmWater'),()=>{if(water(farm,i,farmNow()))save();farmPanel(kind,item);});
+          if(stage===2)paragraph(text('farmWait')+' '+number.format(Math.max(0,Math.ceil(growth()-(now-p.watered))))+' '+text('farmMinutes'));
+          if(stage===3)button(text('farmHarvest'),()=>{if(harvest(farm,i,farmNow(),growth(),harvestCount()))save();farmPanel(kind,item);});
+        }
+      }else if(kind==='farmAnimal'){
+        const k=item.animal,a=farm.animals[k],product={chicken:'eggs',cow:'milkFarm',sheep:'wool'}[k];if(!a)return;
+        paragraph(text(k)+' · '+text(product));
+        if(a.fed===null||a.collected===a.fed)button(text('farmFeed'),()=>{if(feed(farm,k,farmNow()))save();farmPanel(kind,item);});
+        else if(now-a.fed<animalDelay())paragraph(text('farmWait')+' '+number.format(Math.ceil(animalDelay()-(now-a.fed)))+' '+text('farmMinutes'));
+        else button(text('farmCollect')+' '+text(product),()=>{if(collect(farm,k,farmNow(),animalDelay()))save();farmPanel(kind,item);});
+      }else{
+        const price=prices();paragraph(text('farmSaleHelp'));
+        let has=false;
+        for(const [k,n] of Object.entries(farm.stock))if(n>0){
+          has=true;paragraph(text(k)+' × '+number.format(n)+' · '+number.format(price[k])+' '+text('coins'));
+          button(text('farmSellOne')+' '+text(k),()=>{const v=sellStock(farm,k,1,price[k]);if(v)earn(v,'ledgerFarmSale');farmPanel(kind,item);});
+          if(n>1)button(text('farmSellAll')+' '+text(k),()=>{const v=sellStock(farm,k,n,price[k]);if(v)earn(v,'ledgerFarmSale');farmPanel(kind,item);});
+        }
+        if(!has)paragraph(text('farmEmpty'));
+      }
+    });
+  }
   function paragraph(value) { const p=document.createElement('p');p.textContent=value;content.append(p); }
   function button(value,action) {
     const b=document.createElement('button');b.type='button';b.textContent=value;b.onclick=action;
@@ -612,6 +652,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       paragraph(text('guideChoices'));
       button(text('mapOverview'),()=>map(null,true));
       if(taxiLocation) button(text(trip()?'dailyTaxiContinue':'taxiJob'),showTaxiMap);
+      for(const key of ['farmFields','farmAnimals','farmSell']){const place=locations.find(p=>p.title===key);if(place)button(text(key),()=>map(place,true));}
       button(text(lessons.completedToday()?'dailyLessonDone':'dailyLesson'),()=>lessons.show(open));
       for(const [kind,key] of [['school','studySchool'],['supermarket','takeCart'],['bookshop','libraryTask'],['park','parkTask'],['home','mother']]) {
         const place=locations.find(x=>x.title===kind);
@@ -738,10 +779,13 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   bank.onclick=()=>open('wallet',()=>{
     paragraph(money());
     for(const [key,n] of Object.entries(state.inventory)) if(n) paragraph(text(key)+' × '+number.format(n));
+    paragraph(text('ledgerTitle'));
+    for(const entry of state.ledger.slice(-12).reverse())paragraph(text(entry.reason)+' · '+(entry.amount>0?'+':'')+number.format(entry.amount));
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {farmView,get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;if(value)state.ledger.push({amount:-value,reason:'ledgerSpend',at:Date.now()});state.ledger=state.ledger.slice(-100);save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+    if(['farmPlot','farmAnimal','farmSell'].includes(kind)){farmPanel(kind,item);return;}
     if(kind.startsWith('district')) {districtAction(kind,item);return;}
     if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
     if(exercises[kind]) {activity(kind);return;}

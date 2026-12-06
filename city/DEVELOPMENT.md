@@ -48,3 +48,7 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 
 ## 2026-12-06 — six avatars and family rooms
 - Added four new selectable avatar categories alongside Mohammad/Habiba, editable default clothes/shoes, three modest trim styles, per-profile local outfit storage and reset; original character defaults retained. Added family NPCs and daily activity panel with saved completion, no currency payouts, upstairs furnished bedrooms, beds, wardrobes and collision footprints. Current family activity completion is a panel interaction, not a fully animated task; separate rooms have partial partitions. Browser and cloud sync tests pending. Eight simple state/validation checks ran; additional node test file supplied. Existing wallet and other games untouched.
+
+## 2026-12-06 — farm production and sales
+- Added eight physical crop plots with seed selection, watering, clock-based growth, visible growth stages and harvest. Three animal pens contain moving chickens, cows and sheep; feed/wait/collect eggs, milk, wool. Farm market sells one or all products into the existing balance; added local income/expense history for new earn/spend calls. Configurable growth, yield, animal delay and product prices use editable text keys. Existing district farm challenge retained.
+- Farm state is appended to the legacy city save (not yet per-profile/cloud); 17 pure state checks passed. Browser/mobile geometry, accessible farm path, multi-tab sales and full ledger coverage remain pending. No other games touched.

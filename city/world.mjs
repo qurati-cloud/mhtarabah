@@ -1,3 +1,4 @@
+import {buildFarm} from './farm-world.mjs?v=336-city';
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
 import {buildDistricts,cityRoads} from './districts.mjs?v=331-city';
 import {roofVisible} from './roof-visibility.mjs?v=329-city';
@@ -617,6 +618,7 @@ export function createWorld(scene) {
   marker.visible=false;
 
   buildDistricts(scene,{box,block,mark,locations,buildingRoof});
+  const farm=buildFarm(scene,{box,round,block,mark,locations,buildingRoof});
   for(const [x,z] of [[-9,-8],[-9,-13],[-13,-8],[-5,-8],[-13,-13],[-5,-13]]){
     const lamp=box(scene,x,2.60,z,.42,.11,.42,0xffdfaa);house.add(lamp);lamp.material=lamp.material.clone();lamps.push(lamp.material);
   }
@@ -688,7 +690,7 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,updateFamily,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,updateFamily,farm,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

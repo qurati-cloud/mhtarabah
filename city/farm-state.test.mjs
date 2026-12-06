@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';
+import {cleanFarm,plant,water,harvest,feed,collect,sellStock} from './farm-state.mjs';
+const f=cleanFarm(null);assert.equal(f.plots.length,8);assert(plant(f,0,'wheat',100));assert(!plant(f,0,'tomato',100));assert(!harvest(f,0,1000,10,3));assert(water(f,0,100));assert(!water(f,0,101));assert(!harvest(f,0,109,10,3));assert(harvest(f,0,110,10,3));assert.equal(f.stock.wheat,3);assert(!harvest(f,0,110,10,3));assert(feed(f,'cow',110));assert(!collect(f,'cow',119,10));assert(collect(f,'cow',120,10));assert(!collect(f,'cow',121,10));assert.equal(sellStock(f,'wheat',2,5),10);assert.equal(f.stock.wheat,1);assert.equal(sellStock(f,'wheat',2,5),0);

@@ -2,10 +2,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=335-city';
+import {createWorld} from './world.mjs?v=336-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=335-city';
+import {bindLife} from './life.mjs?v=336-city';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -945,6 +945,7 @@ function initialize() {
     world.classroom?.update(life.schoolSession,time,life.schoolSettings());
     mother.avatar.visible=floor!==0;
     world.updateFamily?.(minute,time,life.selectedNeeds);
+    world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
     const inSupermarket=position.x>27.6 && position.x<36.4 && position.z>-14.5 && position.z<-7.5;
     if(life.cart) {
       world.cartRig.visible=inSupermarket && !mounted;
