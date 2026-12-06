@@ -2,10 +2,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=337-city';
+import {createWorld} from './world.mjs?v=338-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=337-city';
+import {bindLife} from './life.mjs?v=338-city';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -192,6 +192,9 @@ function initialize() {
     let distance = Infinity;
     for (const item of world.items) {
       if ((item.floor ?? 1)!==floor) continue;
+      if(item.kind==='jobPoint'&&item.jobPoint!==life.jobPoint())continue;
+      if(item.kind.startsWith('cart-')&&life.jobPoint()===item.kind.slice(5))continue;
+      if(item.kind==='checkoutCart'&&life.jobPoint()==='cashDesk')continue;
       if((item.kind==='parkCollect' && !item.litter.visible) || (item.kind==='parkBin' && life.parkComplete)) continue;
       if(item.kind==='districtStop' && (life.adventure?.area!==item.area || life.adventure.index!==item.index)) continue;
       if(item.kind==='mother' && life.careStage===1) continue;
@@ -936,7 +939,8 @@ function initialize() {
     const taxiDestination=mounted?.kind==='taxi' ? life.trip : null;
     const route=life.adventure;
     const checkpoint=route && world.items.find(item=>item.kind==='districtStop'&&item.area===route.area&&item.index===route.index);
-    const markerPoint=taxiDestination ?? target ?? (floor===1 && life.trip ? life.taxiLocation : null) ?? (floor===1?checkpoint:null);
+    const jobMarker=floor===1&&world.items.find(i=>i.kind==='jobPoint'&&i.jobPoint===life.jobPoint());
+    const markerPoint=taxiDestination ?? jobMarker ?? target ?? (floor===1 && life.trip ? life.taxiLocation : null) ?? (floor===1?checkpoint:null);
     world.marker.visible=Boolean(markerPoint);
     if (markerPoint) {
       const point=markerPoint;
@@ -944,7 +948,7 @@ function initialize() {
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
-    const labelText = target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
+    const labelText = target?.kind==='jobPoint'?text('jobPoint_'+target.jobPoint):target?.kind==='jobDesk'?text('job_'+target.jobKind):target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
       lastAction = labelText;
@@ -958,6 +962,7 @@ function initialize() {
     mother.avatar.visible=floor!==0;
     world.updateFamily?.(minute,time,life.selectedNeeds);
     world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
+    world.supermarketWork?.update(life.job,time,Math.hypot(position.x-32,position.z+11)<25);
     const serviceButton=byId('city-car-service'),carHud=byId('city-car-hud'),car=mounted?.carId&&life.carInfo(mounted.carId),bay=car&&world.serviceAt(position.x,position.z);
     serviceButton.hidden=!bay;carHud.hidden=!car;
     if(car){const value=text('garage_fuel')+' '+Math.round(car.fuel)+'٪ · '+text('garage_condition')+' '+Math.round(car.condition)+'٪';if(carHud.textContent!==value)carHud.textContent=value;}

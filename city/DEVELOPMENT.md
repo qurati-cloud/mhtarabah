@@ -55,3 +55,6 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 
 ## 2026-12-06 — owned cars, showroom and service bays
 - Added three buyable car variants in a roofed showroom and retained the free starter car. Ownership, position, fuel, wear and cleanliness are persisted in legacy city state; unowned cars cannot be driven. Three roofed service bays, fuel/condition HUD, editable service fees and purchase prices. Low fuel/wear slows car but does not strand the child. Buying/services and existing shop/cart expenses now create ledger entries. Fifteen pure garage checks passed. Browser layout, car placement, service interaction, cross-tab and per-child/cloud migration remain pending. No other game logic changed.
+
+## 2026-12-06 — supermarket jobs and promotions
+- Added physical supermarket racks, milk cooler, supply crate, customer models, and contextual job markers; stock tasks require visiting pickup and product locations in sequence, and shelf contents change with completion. Cashier uses the existing change-counting exercise. Added bakery, library and post work stations. Jobs persist, with configurable wages, rank thresholds and bonuses, and local repeat-payment guard. Sixteen state checks passed. Browser playtest, real object carry animation, customer queues, full cross-tab atomicity and cloud saves remain pending. No other game changes.

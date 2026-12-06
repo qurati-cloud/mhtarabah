@@ -36,6 +36,7 @@ export function createWorld(scene) {
   const roomRoofs=[];
   const lamps=[];
   const classrooms=[];
+  let supermarketWork=null;
   const scale=Math.sqrt(10);
   const bounds={x:47*scale,z:43*scale};
   const width=bounds.x*2, depth=bounds.z*2;
@@ -265,10 +266,35 @@ export function createWorld(scene) {
     mark(kind==='supermarket'?'checkoutCart':service,x+2,z+.15,{range:1.42,life:true,group});
     if(kind==='supermarket') {
       mark('takeCart',x+2.8,z+2.55,{range:1.12,life:true});
-      for(const [key,dx,dz] of [['apples',-3,-.5],['rice',-1.25,-.5],['milk',-3,.8],['soap',-1.25,.8]]) {
+      const racks=[];
+      for(const [key,dx,dz,color] of [['apples',-3,-.5,0xb95346],['rice',-1.25,-.5,0xe1c999],['milk',-3,1.05,0xe4eef1],['soap',-1.25,1.05,0x79aeb1]]) {
         mark('cart-'+key,x+dx,z+dz,{range:.72,life:true});
-        box(scene,x+dx,.88,z+dz-.42,.54,.13,.17,0xe3bd65);
+        mark('jobPoint',x+dx,z+dz,{range:.86,life:true,jobPoint:key});
+        const row=[];
+        for(const y of [.45,.88,1.30]) {
+          box(scene,x+dx,y,z+dz-.65,1.15,.09,.40,0xae8b61);
+          for(let n=0;n<4;n++)row.push(box(scene,x+dx-.42+n*.28,y+.16,z+dz-.65,.19,.23,.21,color));
+        }
+        for(const side of [-1,1])box(scene,x+dx+side*.55,.9,z+dz-.65,.07,1.8,.42,0x798a7a);
+        if(key==='milk'){box(scene,x+dx,1.67,z+dz-.65,1.23,.12,.48,0xc7d6d7);for(const side of [-1,1])box(scene,x+dx+side*.61,.85,z+dz-.65,.07,1.65,.52,0xc7d6d7);}
+        block(x+dx,z+dz-.65,1.15,.4);racks.push({key,row});
       }
+      box(scene,x+3.25,.32,z+1.1,.80,.64,.7,0xbc946b);
+      for(const dx of [-.25,0,.25])box(scene,x+3.25+dx,.68,z+1.1,.17,.23,.22,0xe1c999);
+      block(x+3.25,z+1.1,.80,.70);
+      mark('jobPoint',x+2.25,z+1.15,{life:true,range:.85,jobPoint:'pickup'});
+      mark('jobPoint',x+2,z+.15,{life:true,range:1.2,jobPoint:'cashDesk'});
+      mark('jobDesk',x+.15,z+2.45,{life:true,range:1.15,jobKind:'stock'});
+      const customers=['father','mother','youngMan'].map((name,i)=>{
+        const c=mountCityCharacter(scene,name);c.avatar.scale.setScalar(.83);c.avatar.position.set(x+1.2-i*.45,.05,z+1.3+i*.48);return c;
+      });
+      supermarketWork={update(job,time,near){
+        for(const c of customers)c.avatar.visible=near;
+        if(!near)return;
+        customers.forEach((c,i)=>{c.avatar.rotation.y=Math.PI+Math.sin(time*.8+i)*.10;c.head.rotation.y=Math.sin(time+i)*.12;c.arms[1].rotation.x=job?.kind==='cash'&&i===0?-.55:-.12;});
+        for(const r of racks){const remaining=job?.kind==='stock'?job.steps.slice(job.index).filter(s=>s===r.key).length:0;r.row.forEach((m,i)=>m.visible=i<Math.max(4,r.row.length-remaining*3));}
+      }};
+
     }
     if(group) {
       box(scene,x-1.7,1.56,z-3.30,3.9,1.27,.12,0x466759);
@@ -315,7 +341,7 @@ export function createWorld(scene) {
           s.arms[1].rotation.x=session?.stage===2?-.55-Math.sin(time*3+i)*.2:-.18;
         });
       }});
-    } else {
+    } else if(kind!=='supermarket') {
       for(const dx of [-3,-1.25]) {
         block(x+dx,z-1.2,1.22,.61);
         for(const y of [.41,1,1.6]) {
@@ -649,6 +675,15 @@ export function createWorld(scene) {
 
   buildDistricts(scene,{box,block,mark,locations,buildingRoof});
   const farm=buildFarm(scene,{box,round,block,mark,locations,buildingRoof});
+  for(const spec of [{kind:'bakery',x:-20,z:8.35,keys:['dough','oven','breadPack']},{kind:'library',x:20,z:11.35,keys:['bookReturn','bookSort','bookDesk']},{kind:'post',x:-47,z:-50,keys:['postCollect','postSort','postDeliver']}]){
+    mark('jobDesk',spec.x,spec.z+2.65,{life:true,range:1.1,jobKind:spec.kind});
+    spec.keys.forEach((key,i)=>{
+      const x=spec.x+[-2.7,0,2.7][i],z=spec.z+(spec.kind==='post'?3.4:1.5);
+      box(scene,x,.48,z-.5,.78,.96,.50,0xc7a87b);block(x,z-.5,.78,.5);
+      box(scene,x,1.06,z-.5,.38,.15,.28,[0xd8b06b,0x8eaa9a,0x9ca9c2][i]);
+      mark('jobPoint',x,z+.18,{life:true,range:.95,jobPoint:key});
+    });
+  }
   for(const [x,z] of [[-9,-8],[-9,-13],[-13,-8],[-5,-8],[-13,-13],[-5,-13]]){
     const lamp=box(scene,x,2.60,z,.42,.11,.42,0xffdfaa);house.add(lamp);lamp.material=lamp.material.clone();lamps.push(lamp.material);
   }
@@ -720,7 +755,7 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,updateFamily,farm,serviceAt,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,updateFamily,farm,supermarketWork,serviceAt,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

@@ -1,3 +1,4 @@
+import {jobRank,cleanJobs,beginJob,advanceJob,completeJob} from './jobs.mjs?v=338-city';
 import {cleanGarage,buyVehicle,driveVehicle,serviceVehicle,carSpeed} from './garage-state.mjs?v=337-city';
 import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock} from './farm-state.mjs?v=336-city';
 import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=335-city';
@@ -49,7 +50,7 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null,farm:cleanFarm(null),garage:cleanGarage(null),ledger:[]};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null,farm:cleanFarm(null),garage:cleanGarage(null),jobs:cleanJobs(null),ledger:[]};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
@@ -62,6 +63,7 @@ function loadState() {
       if(lesson&&typeof lesson.phrase==='string'&&['young','adult'].includes(lesson.group)&&[0,1,2,3].includes(lesson.stage)&&Number.isFinite(lesson.started))initial.schoolSession=lesson;
       initial.farm=cleanFarm(saved.farm);
       initial.garage=cleanGarage(saved.garage);
+      initial.jobs=cleanJobs(saved.jobs);
       if(Array.isArray(saved.ledger))initial.ledger=saved.ledger.filter(e=>e&&Number.isSafeInteger(e.amount)&&typeof e.reason==='string'&&Number.isFinite(e.at)).slice(-100);
       initial.taxiActive=saved.taxiActive===true;
       if(saved.taxiRoute&&Number.isInteger(saved.taxiRoute.index)&&saved.taxiRoute.index>=0&&saved.taxiRoute.index<taxiRoutes.length&&Number.isSafeInteger(saved.taxiRoute.fare)&&saved.taxiRoute.fare>=0&&saved.taxiRoute.fare<=1000)initial.taxiRoute=saved.taxiRoute;
@@ -335,7 +337,54 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     build();
     panel.querySelector('[data-life-close]').focus();
   }
-  function cash() {
+  const jobs=state.jobs;
+  const jobWage=kind=>numberSetting(text('jobWage_'+kind),{stock:18,cash:20,bakery:20,library:18,post:22}[kind],0,1000);
+  const rankStep=()=>numberSetting(text('jobRankStep'),4,1,100);
+  const rank=kind=>jobRank(jobs.counts[kind],rankStep());
+  const jobPoint=()=>jobs.active?.steps[jobs.active.index]??null;
+  function jobPlan(kind){
+    const n=jobs.counts[kind],products=['milk','rice','apples','soap'];
+    if(kind==='stock')return Array.from({length:Math.min(4,2+rank(kind))},(_,i)=>['pickup',products[(n+i)%4]]).flat();
+    if(kind==='cash')return ['cashDesk'];
+    if(kind==='bakery')return ['dough','oven','breadPack'];
+    if(kind==='library')return ['bookReturn','bookSort','bookDesk'];
+    return ['postCollect','postSort','postDeliver'];
+  }
+  function jobPanel(kind){
+    open('job_'+kind,()=>{
+      paragraph(text('jobRank')+' '+text('jobRank_'+rank(kind))+' · '+text('jobCompleted')+' '+number.format(jobs.counts[kind]));
+      const a=jobs.active;
+      if(a){
+        paragraph(text('job_'+a.kind)+' · '+text('jobNext')+' '+text('jobPoint_'+jobPoint()));
+        button(text('jobResume'),()=>panel.close());
+        button(text('jobCancel'),()=>{jobs.active=null;save();jobPanel(kind);});return;
+      }
+      const wage=jobWage(kind)+rank(kind)*numberSetting(text('jobRankBonus'),3,0,100);
+      paragraph(text('jobReward')+' '+number.format(wage));
+      button(text('jobStart'),()=>{
+        if(beginJob(jobs,kind,jobPlan(kind),wage,globalThis.crypto?.randomUUID?.()??String(Date.now()))){save();panel.close();}
+      });
+    });
+  }
+  function finishWork(){
+    const a=jobs.active;if(!a||a.index!==a.steps.length)return;
+    try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved?.jobs?.active?.id!==a.id){jobs.active=null;paragraph(text('jobAlreadyPaid'));return;}if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return;}
+    const result=completeJob(jobs,a.id);if(!result)return;earn(result.wage,'ledgerJob');
+    open('job_'+result.kind,()=>{paragraph(text('jobReward')+' '+number.format(result.wage));paragraph(text('jobRank')+' '+text('jobRank_'+rank(result.kind)));button(text('jobResume'),()=>panel.close());});
+  }
+  function workPoint(item){
+    const a=jobs.active,point=item.jobPoint;if(!a||point!==jobPoint())return;
+    if(a.kind==='cash'){cash(true);return;}
+    open('job_'+a.kind,()=>{
+      paragraph(text('jobPoint_'+point));paragraph(number.format(a.index+1)+' / '+number.format(a.steps.length));
+      button(text('jobDoStep'),()=>{
+        if(jobs.active!==a||!advanceJob(jobs,point))return;
+        if(a.index===a.steps.length){finishWork();return;}
+        save();panel.close();
+      });
+    });
+  }
+  function cash(work=false) {
     const order=sales[state.sales%sales.length], count=[0,0,0];
     let feedback='';
     function render() {
@@ -354,7 +403,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         button(text('confirmChange'),()=>{
           if(sum!==order.paid-order.total) {feedback=text('tryChange');render();return;}
           state.sales++;
-          earn(15);
+          if(work&&jobs.active?.kind==='cash'&&advanceJob(jobs,'cashDesk')){finishWork();return;}
+          earn(15,'ledgerJob');
           open('cashier',()=>{
             paragraph(text('changeSuccess')+' '+number.format(15));
             button(text('nextCustomer'),cash);
@@ -383,8 +433,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         });
       }
       if(kind==='grocer') {
-        button(text('cashier'),cash);
-        button(text('stockJob'),stockJob);
+        button(text('cashier'),()=>jobPanel('cash'));
+        button(text('stockJob'),()=>jobPanel('stock'));
       }
     });
   }
@@ -402,7 +452,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   function shopping(kind) {
     if(kind==='takeCart') {
       if(!cart) cart={};
-      open(kind,()=>paragraph('معك العرباية. اختر الأغراض من الرفوف ثم توجّه إلى الصندوق.'));
+      open(kind,()=>paragraph(text('cartInstructions')));
       return;
     }
     if(kind==='checkoutCart') {
@@ -411,30 +461,30 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         const entries=Object.entries(cart??{});
         const prices=Object.fromEntries(purchases.grocer);
         const total=entries.reduce((sum,[key,count])=>sum+count*prices[key],0);
-        paragraph('المجموع '+number.format(total));
+        paragraph(text('cartTotal')+' '+number.format(total));
         entries.forEach(([key,count])=>button(text(key)+' × '+number.format(count)+' −',()=>{
           if(--cart[key]===0) delete cart[key];
           shopping(kind);
         }));
-        if(total>0) button('ادفع عند الصندوق',()=>{
+        if(total>0) button(text('cartPay'),()=>{
           if(total>state.money) {paragraph(text('notEnough'));return;}
           for(const [key,count] of entries) state.inventory[key]=(state.inventory[key]??0)+count;
           if(!debit(total,'ledgerShopping'))return;cart=null;save();
           open(kind,deliveryDirections);
         });
-        button(text('cashier'),cash);
-        button(text('stockJob'),stockJob);
+        button(text('cashier'),()=>jobPanel('cash'));
+        button(text('stockJob'),()=>jobPanel('stock'));
       });
       return;
     }
     const key=kind.slice(5), price=Object.fromEntries(purchases.grocer)[key];
     open('cartAdd',()=>{
-      if(!cart){paragraph('خذ عرباية عند المدخل أولًا.');return;}
+      if(!cart){paragraph(text('cartFirst'));return;}
       paragraph(text(key)+' · '+number.format(price));paragraph(money());
-      button('ضع في العرباية',()=>{
+      button(text('cartPut'),()=>{
         const prices=Object.fromEntries(purchases.grocer);
         const total=Object.entries(cart).reduce((sum,[item,count])=>sum+count*prices[item],0);
-        if(total+price>state.money){paragraph('هالغرض بيخلّي المجموع أكبر من رصيدك.');return;}
+        if(total+price>state.money){paragraph(text('notEnough'));return;}
         cart[key]=(cart[key]??0)+1;
         panel.close();
       });
@@ -832,7 +882,9 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {farmView,carInfo,carSpeed:id=>carSpeed(carInfo(id)),updateCar,parkCar,garagePanel,get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!debit(value))return false;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {get job(){return jobs.active;},jobPoint,farmView,carInfo,carSpeed:id=>carSpeed(carInfo(id)),updateCar,parkCar,garagePanel,get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!debit(value))return false;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+    if(kind==='jobDesk'){jobPanel(item.jobKind);return;}
+    if(kind==='jobPoint'){workPoint(item);return;}
     if(kind==='carShowroom'){showroom();return;}
     if(kind.startsWith('garage_')){garagePanel(item.service,serviceCar?.(item.service));return;}
     if(['farmPlot','farmAnimal','farmSell'].includes(kind)){farmPanel(kind,item);return;}
