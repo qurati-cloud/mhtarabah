@@ -26,3 +26,5 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Added complete roof geometry to the nine existing accessible buildings (gable, flat, commercial), mosque dome attached to roof, and permanent shelter/roofs in all twelve districts. Ground-level street facades closed to roof height. Rooftop terrace stair shelter stays with terrace.
 - Roof visibility uses the actual occupied room, a small boundary hysteresis, and ground/vehicle state. Upper home floors cut away only when below them; outside and on roof they remain visible. Stair destination floor remains visible during traversal. Camera height capped in rooms.
 - 14 pure visibility conditions passed in development; repeat with node city/roof-visibility.test.mjs. Actual WebGL/mobile appearance and stair traversal still unverified. No balance, account, or other game changes.
+
+- Roof follow-up: corrected outward-facing gable end triangles and closed the facade gap above room doors; registered lintels for camera collision.

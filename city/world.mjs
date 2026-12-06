@@ -105,7 +105,7 @@ export function createWorld(scene) {
       const profile=new THREE.Shape();profile.moveTo(-half,.29);profile.lineTo(half,.29);profile.lineTo(0,.29+rise);profile.closePath();
       const geo=new THREE.ShapeGeometry(profile);
       for(const side of [-1,1]){
-        const end=new THREE.Mesh(geo,material(color));end.rotation.y=-side*Math.PI/2;
+        const end=new THREE.Mesh(geo,material(color));end.rotation.y=side*Math.PI/2;
         end.position.x=side*(W/2-.06);roof.add(end);
       }
     } else if(style==='awning'){
@@ -137,11 +137,13 @@ export function createWorld(scene) {
       wall(x+4.4,z,.26,7,color),
       wall(x-2.83,front,3.15,.24,color),
       wall(x+2.83,front,3.15,.24,color),
-      box(scene,x,2.76,front,8.9,.32,.42,doorColor)
+      box(scene,x,2.76,front,8.9,.32,.42,doorColor),
+      box(scene,x,2.41,front,2.51,.38,.24,color)
     ];
     const roofColor={mosque:0x347c75,school:0xb47b4e,bakery:0x9d5e48,bookshop:0x668c80,supermarket:0x547d72,clinic:0x809fa1,pharmacy:0x719984,clothing:0xa47960,shop:0x9d6853}[title]??doorColor;
     const style=['bakery','bookshop','shop'].includes(title)?'gable':title==='mosque'?'flat':'commercial';
     const roof=buildingRoof(scene,x,z,2.93,9,7.3,roofColor,style);
+    cameraWalls.push(...occluders.slice(-2));
     const interior={x,z,width:8.8,depth:7,occluders,roof,title};
     interiors.push(interior);roomRoofs.push(interior);
     door(x,front,2.35,doorColor,title);

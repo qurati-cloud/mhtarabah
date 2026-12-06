@@ -1,7 +1,7 @@
 import {districtLabels} from './districts.mjs?v=329-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=329-city';
+import {createWorld} from './world.mjs?v=330-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
 import {bindLife} from './life.mjs?v=328-city';
