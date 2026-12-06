@@ -519,7 +519,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
     if(kind.startsWith('district')) {districtAction(kind,item);return;}
     if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
     if(exercises[kind]) {activity(kind);return;}

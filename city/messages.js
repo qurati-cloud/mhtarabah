@@ -1,4 +1,6 @@
 window.mhPageTextDefaults = {
+  cityDay: 'اليوم',
+  ticketPrice: 'ثمن تذكرة الراكب',
   dailyLesson: 'استمع إلى عبارة اليوم وردّدها',
   dailyLessonDone: '✓ اكتمل ترديد عبارة اليوم · راجعها',
   flightWater: 'ماء',

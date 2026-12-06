@@ -3,7 +3,7 @@ import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
 import {createWorld} from './world.mjs?v=322';
 
-import {bindLife} from './life.mjs?v=321';
+import {bindLife} from './life.mjs?v=323';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -26,11 +26,28 @@ function initialize() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xc3e6ef, 29, 68);
   const camera = new THREE.PerspectiveCamera(49, 1, .12, 90);
-  scene.add(new THREE.HemisphereLight(0xfff4d6, 0x879da6, 2.2));
+  const ambient=new THREE.HemisphereLight(0xfff4d6, 0x879da6, 2.2);scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffeed0, 2);
   sun.position.set(-8, 16, 10);
   scene.add(sun);
   const world = createWorld(scene);
+  const clock=byId('city-clock');
+  let minute=480, day=1, clockTick=-1;
+  try {const saved=JSON.parse(localStorage.getItem('mh-city-clock-v1'));if(Number.isFinite(saved?.minute)&&saved.minute>=0&&saved.minute<1440)minute=saved.minute;if(Number.isSafeInteger(saved?.day)&&saved.day>0)day=saved.day;}catch{}
+  const daylight=new THREE.Color(0xc3e6ef),night=new THREE.Color(0x172844),sky=new THREE.Color();
+  function updateClock(dt,sleeping) {
+    minute+=dt*(sleeping?180:2);
+    if(minute>=1440){day+=Math.floor(minute/1440);minute%=1440;}
+    const m=Math.floor(minute);
+    if(m===clockTick)return;
+    clockTick=m;
+    const light=THREE.MathUtils.clamp(Math.min((m-300)/120,(1200-m)/120),0,1);
+    sky.copy(night).lerp(daylight,light);
+    renderer.setClearColor(sky);scene.fog.color.copy(sky);
+    ambient.intensity=.55+1.65*light;sun.intensity=.12+1.88*light;
+    clock.textContent=text('cityDay')+' '+day+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+    if(m%5===0)try{localStorage.setItem('mh-city-clock-v1',JSON.stringify({minute,day}));}catch{}
+  }
   const position = new THREE.Vector3(-9, 0, -2.6);
   const mother=world.mother;
   const homeMother=mother.avatar.position.clone();
@@ -212,7 +229,7 @@ function initialize() {
       flightPanel.hidden=false;
       clearTray.hidden=true;
       roles.hidden=false;
-      flightTask.textContent=text('chooseRole');
+      flightTask.textContent=text('chooseRole')+' · '+text('ticketPrice')+' 20';
       flightButton.hidden=true;
       flightClose.hidden=false;
     } else if (kind === 'door' || kind === 'stairsUp' || kind === 'stairsDown') {
@@ -320,6 +337,7 @@ function initialize() {
     syncFlight();
   }
   for(const button of roles.querySelectorAll('[data-role]')) button.onclick=()=>{
+    if(button.dataset.role==='passenger'&&!life.spend(20)){flightTask.textContent=text('notEnough');return;}
     mounted=pendingPlane;
     pendingPlane=null;
     position.set(mounted.x,0,mounted.z);
@@ -503,6 +521,7 @@ function initialize() {
     const dt = Math.min((now - (last || now)) / 1000, .033);
     last = now;
     time += dt;
+    updateClock(dt,mounted?.kind==='sleep'&&(minute>=1200||minute<420));
     const pressed = new Set([...keys].map(key => directions[key]));
     direction.set(stick.x + Number(pressed.has('right')) - Number(pressed.has('left')),
       stick.y + Number(pressed.has('down')) - Number(pressed.has('up')));
