@@ -1,3 +1,4 @@
+import {cleanProperty,buyApartment,buyFurniture,placeFurniture,removeFurniture,moveHome} from './property-state.mjs?v=339-city';
 import {jobRank,cleanJobs,beginJob,advanceJob,completeJob} from './jobs.mjs?v=338-city';
 import {cleanGarage,buyVehicle,driveVehicle,serviceVehicle,carSpeed} from './garage-state.mjs?v=337-city';
 import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock} from './farm-state.mjs?v=336-city';
@@ -50,7 +51,7 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null,farm:cleanFarm(null),garage:cleanGarage(null),jobs:cleanJobs(null),ledger:[]};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null,farm:cleanFarm(null),garage:cleanGarage(null),jobs:cleanJobs(null),property:cleanProperty(null),ledger:[]};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
@@ -64,6 +65,7 @@ function loadState() {
       initial.farm=cleanFarm(saved.farm);
       initial.garage=cleanGarage(saved.garage);
       initial.jobs=cleanJobs(saved.jobs);
+      initial.property=cleanProperty(saved.property);
       if(Array.isArray(saved.ledger))initial.ledger=saved.ledger.filter(e=>e&&Number.isSafeInteger(e.amount)&&typeof e.reason==='string'&&Number.isFinite(e.at)).slice(-100);
       initial.taxiActive=saved.taxiActive===true;
       if(saved.taxiRoute&&Number.isInteger(saved.taxiRoute.index)&&saved.taxiRoute.index>=0&&saved.taxiRoute.index<taxiRoutes.length&&Number.isSafeInteger(saved.taxiRoute.fare)&&saved.taxiRoute.fare>=0&&saved.taxiRoute.fare<=1000)initial.taxiRoute=saved.taxiRoute;
@@ -82,7 +84,7 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,isDrivingTaxi=()=>false}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,isDrivingTaxi=()=>false}) {
   const state=loadState();
   // New needs data belongs to the selected child profile. Never move or overwrite the legacy wallet.
   const identity=[localStorage.getItem('mh-selected-owner')||'local',localStorage.getItem('mh-selected-profile')||'guest'].map(encodeURIComponent).join(':');
@@ -285,6 +287,67 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         if(!debit(price,'ledger_'+kind)){paragraph(text('notEnough'));return;}
         serviceVehicle(car,kind);save();garagePanel(kind,id);
       });
+    });
+  }
+  const estate=state.property;
+  const apartmentPrice=id=>numberSetting(text('apartmentPrice_'+id),{a2:450,a3:550,b2:650,b3:750}[id],1,100000);
+  const furniturePrice=key=>numberSetting(text('furniturePrice_'+key),{sofa:65,table:35,bed:75,tv:100,shelf:45}[key],1,10000);
+  function apartmentPanel(id){
+    open('propertyInspect',()=>{
+      paragraph(text('apartment_'+id));paragraph(money());
+      if(estate.owned[id]){
+        paragraph(text('propertyOwned'));if(estate.home===id)paragraph(text('propertyCurrentHome'));
+        else button(text('propertyMove'),()=>{if(moveHome(estate,id))save();apartmentPanel(id);});
+        button(text('propertyFurnish'),()=>furnish(id));
+      }else{
+        paragraph(text('propertyPreview'));
+        const price=apartmentPrice(id);
+        button(text('propertyBuy')+' · '+number.format(price)+' '+text('coins'),()=>{
+          if(!buyApartment(estate,id,state.money,price)){paragraph(text('notEnough'));return;}
+          if(!debit(price,'ledgerApartment')){delete estate.owned[id];return;}
+          save();apartmentPanel(id);
+        });
+      }
+    });
+  }
+  function furnish(id){
+    open('propertyFurnish',()=>{
+      if(!estate.owned[id]){paragraph(text('propertyBuyFirst'));return;}
+      paragraph(text('apartment_'+id));paragraph(text('propertySlots'));
+      for(const [k,n] of Object.entries(estate.stock)){
+        paragraph(text('furniture_'+k)+' · '+number.format(n));
+        if(estate.owned[id][k])button(text('furnitureRemove')+' '+text('furniture_'+k),()=>{if(removeFurniture(estate,id,k))save();furnish(id);});
+        else if(n>0)button(text('furniturePlace')+' '+text('furniture_'+k),()=>{if(placeFurniture(estate,id,k))save();furnish(id);});
+      }
+      const shop=locations.find(p=>p.title==='furnitureShop');if(shop)button(text('furnitureShop'),()=>map(shop,true));
+    });
+  }
+  function furnitureShop(){
+    open('furnitureShop',()=>{
+      paragraph(money());
+      for(const key of Object.keys(estate.stock)){
+        const price=furniturePrice(key);
+        paragraph(text('furniture_'+key)+' · '+text('furnitureInventory')+' '+number.format(estate.stock[key]));
+        button(text('propertyBuy')+' '+number.format(price)+' '+text('coins'),()=>{
+          if(!buyFurniture(estate,key,state.money,price)){paragraph(text('notEnough'));return;}
+          if(!debit(price,'ledgerFurniture')){estate.stock[key]--;return;}
+          save();furnitureShop();
+        });
+      }
+    });
+  }
+  function estatePanel(kind,item){
+    if(kind==='propertyInspect'){apartmentPanel(item.apartment);return;}
+    if(kind==='propertyFurnish'){furnish(item.apartment);return;}
+    if(kind==='furnitureShop'){furnitureShop();return;}
+    if(kind==='propertyTV'){if(estate.owned[item.apartment]?.tv){panel.close();propertyTV?.();}return;}
+    open(kind,()=>{
+      if(kind==='propertyOffice'){
+        paragraph(text('propertyOfficeHelp'));
+        for(const floor of [2,3]){const id=item.building+floor;paragraph(text('apartment_'+id)+' · '+(estate.owned[id]?text('propertyOwned'):number.format(apartmentPrice(id))+' '+text('coins')));}
+        return;
+      }
+      for(const floor of [1,2,3])if(floor!==item.floor)button(text('propertyFloor_'+floor),()=>{panel.close();propertyLift?.(item,floor);});
     });
   }
   const farmNow=()=>{const t=cityTime();return (t.day-1)*1440+t.minute;};
@@ -750,7 +813,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       paragraph(text('guideChoices'));
       button(text('mapOverview'),()=>map(null,true));
       if(taxiLocation) button(text(trip()?'dailyTaxiContinue':'taxiJob'),showTaxiMap);
-      for(const key of ['carShowroom','garage_fuel','garage_wash','garage_repair','farmFields','farmAnimals','farmSell']){const place=locations.find(p=>p.title===key);if(place)button(text(key),()=>map(place,true));}
+      for(const key of ['property_a','property_b','furnitureShop','carShowroom','garage_fuel','garage_wash','garage_repair','farmFields','farmAnimals','farmSell']){const place=locations.find(p=>p.title===key);if(place)button(text(key),()=>map(place,true));}
       button(text(lessons.completedToday()?'dailyLessonDone':'dailyLesson'),()=>lessons.show(open));
       for(const [kind,key] of [['school','studySchool'],['supermarket','takeCart'],['bookshop','libraryTask'],['park','parkTask'],['home','mother']]) {
         const place=locations.find(x=>x.title===kind);
@@ -882,7 +945,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get job(){return jobs.active;},jobPoint,farmView,carInfo,carSpeed:id=>carSpeed(carInfo(id)),updateCar,parkCar,garagePanel,get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!debit(value))return false;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {get property(){return estate;},get job(){return jobs.active;},jobPoint,farmView,carInfo,carSpeed:id=>carSpeed(carInfo(id)),updateCar,parkCar,garagePanel,get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!debit(value))return false;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+    if(kind.startsWith('property')||kind==='furnitureShop'){estatePanel(kind,item);return;}
     if(kind==='jobDesk'){jobPanel(item.jobKind);return;}
     if(kind==='jobPoint'){workPoint(item);return;}
     if(kind==='carShowroom'){showroom();return;}

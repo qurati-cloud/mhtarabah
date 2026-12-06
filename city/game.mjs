@@ -2,10 +2,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=338-city';
+import {createWorld} from './world.mjs?v=339-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=338-city';
+import {bindLife} from './life.mjs?v=339-city';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -60,7 +60,7 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
@@ -192,6 +192,9 @@ function initialize() {
     let distance = Infinity;
     for (const item of world.items) {
       if ((item.floor ?? 1)!==floor) continue;
+      if(item.building&&world.property.at(position.x,position.z)?.id!==item.building)continue;
+      if(item.requiredFurniture&&!life.property.owned[item.apartment]?.[item.requiredFurniture])continue;
+      if(item.kind==='propertyTV'&&!life.property.owned[item.apartment]?.tv)continue;
       if(item.kind==='jobPoint'&&item.jobPoint!==life.jobPoint())continue;
       if(item.kind.startsWith('cart-')&&life.jobPoint()===item.kind.slice(5))continue;
       if(item.kind==='checkoutCart'&&life.jobPoint()==='cashDesk')continue;
@@ -769,7 +772,7 @@ function initialize() {
         if (mounted.kind === 'sleep') {
           posture = 0;
           avatar.rotation.x = -Math.PI/2;
-          avatar.position.set(mounted.seatX,.63,mounted.seatZ+.75);
+          avatar.position.set(mounted.seatX,mounted.seatY??(world.floors.levels[floor]+.63),mounted.seatZ+.75);
         }
       }
     }
@@ -786,7 +789,12 @@ function initialize() {
     if (animation) {
       const {item,start,duration,from,rotation,origin}=animation;
       const phase=Math.min(1,(time-start)/duration);
-      if(animation.passenger){
+      if(animation.propertyLift){
+        const next=animation.next,fromY=world.floors.levels[floor],toY=world.floors.levels[next];
+        const t=THREE.MathUtils.clamp((phase-.18)/.65,0,1);
+        avatar.position.set(THREE.MathUtils.lerp(from.x,item.x,Math.min(1,phase/.18)),THREE.MathUtils.lerp(fromY,toY,t),THREE.MathUtils.lerp(from.z,item.z,Math.min(1,phase/.18)));
+        if(phase===1){floor=next;position.set(item.x,0,item.z);}
+      } else if(animation.passenger){
         const {door,rider,boarding}=animation,side=door.side;
         const t=THREE.MathUtils.clamp((phase-.22)/.58,0,1),walk=boarding?1-t:t;
         const open=Math.min(1,phase/.22,(1-phase)/.20);
@@ -978,6 +986,8 @@ function initialize() {
       world.cartRig.rotation.y=0;
     }
     const indoorsEligible=!flight&&!driving&&!vehicleKinds.has(mounted?.kind);
+    const apartmentBuilding=indoorsEligible?world.property.at(position.x,position.z):null;
+    world.property.update(life.property,position,floor,animation?.propertyLift?animation.next:null);
     const insideHouse=indoorsEligible&&position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
     const interior=indoorsEligible&&floor===1?world.interiors.find(room=>Math.abs(position.x-room.x)<4.42 && Math.abs(position.z-room.z)<3.55):null;
     world.updateRoofs({x:position.x,z:position.z,floor,airborne:Boolean(flight),vehicle:vehicleKinds.has(mounted?.kind)});
@@ -985,7 +995,7 @@ function initialize() {
     world.floors.update(floor,insideHouse,transition);
     world.facade.visible=!insideHouse||floor===3;
     world.house.visible=floor!==0 || transition?.next===1;
-    const orbitRadius = flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior ? 4.8 : 7.8;
+    const orbitRadius = flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior || apartmentBuilding ? 4.8 : 7.8;
     const cameraElevation = (insideHouse && floor<3)||interior ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
@@ -1019,6 +1029,7 @@ function initialize() {
     if(insideHouse && floor<3 && !transition) camera.position.y=Math.min(camera.position.y,world.floors.levels[floor+1]-.36);
     if(insideHouse && transition) camera.position.y=Math.min(camera.position.y,avatar.position.y+1.88);
     if(interior)camera.position.y=Math.min(camera.position.y,2.65);
+    if(apartmentBuilding)camera.position.y=Math.min(camera.position.y,avatar.position.y+2.55);
     camera.lookAt(lookTarget);
     if((insideHouse || interior) && !flight) {
       scene.updateMatrixWorld();

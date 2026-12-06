@@ -1,3 +1,4 @@
+import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=336-city';
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
 import {buildDistricts,cityRoads} from './districts.mjs?v=331-city';
@@ -675,6 +676,7 @@ export function createWorld(scene) {
 
   buildDistricts(scene,{box,block,mark,locations,buildingRoof});
   const farm=buildFarm(scene,{box,round,block,mark,locations,buildingRoof});
+  const property=buildProperty(scene,{box,block,mark,locations,buildingRoof,cameraWalls});
   for(const spec of [{kind:'bakery',x:-20,z:8.35,keys:['dough','oven','breadPack']},{kind:'library',x:20,z:11.35,keys:['bookReturn','bookSort','bookDesk']},{kind:'post',x:-47,z:-50,keys:['postCollect','postSort','postDeliver']}]){
     mark('jobDesk',spec.x,spec.z+2.65,{life:true,range:1.1,jobKind:spec.kind});
     spec.keys.forEach((key,i)=>{
@@ -755,7 +757,9 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,updateFamily,farm,supermarketWork,serviceAt,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+    const building=property.at(x,z);
+    if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {
