@@ -18,6 +18,7 @@ export function nextLesson(items,seen){
   return {item:remaining??items[0],seen:remaining?seen:[]};
 }
 export function numberSetting(value,fallback,min,max){
+  if(value==null||String(value).trim()==='')return fallback;
   const n=Number(String(value??'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
   return Number.isFinite(n)&&n>=min&&n<=max?Math.floor(n):fallback;
 }

@@ -26,6 +26,7 @@ function round(parent, geometry, x, y, z, color) {
 
 export function createWorld(scene) {
   const blockers = [];
+  const cameraWalls=[];
   const items = [];
   const interiors=[];
   let classroom=null;
@@ -37,6 +38,7 @@ export function createWorld(scene) {
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
     blockers.push({x,z,w,d});
+    cameraWalls.push(mesh);
     return mesh;
   };
 
@@ -68,7 +70,7 @@ export function createWorld(scene) {
     pivot.position.set(x - Math.cos(rotation)*half, 0, z + Math.sin(rotation)*half);
     pivot.rotation.y = rotation;
     scene.add(pivot);
-    box(pivot,half,1.11,0,width-.07,2.22,.15,color);
+    cameraWalls.push(box(pivot,half,1.11,0,width-.07,2.22,.15,color));
     box(pivot,half,1.43,.081,width-.33,.84,.018,color);
     round(pivot,new THREE.SphereGeometry(.069,10,8),width-.25,1.04,.123,0xffd16b);
     const bounds = rotation ? block(x,z,.20,width) : block(x,z,width,.20);
@@ -226,10 +228,10 @@ export function createWorld(scene) {
       // The teacher activity is reached from the clear space in front of the board.
       const teacherMark=items.find(i=>i.kind==='teach');
       teacherMark.x=x-.7;teacherMark.z=z-2.1;teacherMark.range=1.55;
-      let last='';
+      let last=null;
       classroom={update(session,time,settings){
         const phrase=session?.phrase??'';
-        if(phrase!==last||last===''){
+        if(phrase!==last){
           ctx.fillStyle='#244d42';ctx.fillRect(0,0,1024,320);
           ctx.fillStyle='#fff3cb';ctx.font='bold 54px Tahoma, Arial';ctx.textAlign='center';ctx.direction='rtl';
           const lines=[];let line='';
@@ -237,7 +239,7 @@ export function createWorld(scene) {
           if(line)lines.push(line);
           const step=Math.min(64,250/Math.max(1,lines.length));ctx.font='bold '+Math.min(54,step*.85)+'px Tahoma, Arial';
           lines.forEach((l,i)=>ctx.fillText(l,512,160+(i-(lines.length-1)/2)*step,950));
-          texture.needsUpdate=true;last=phrase||' ';
+          texture.needsUpdate=true;last=phrase;
         }
         students.forEach((s,i)=>{
           s.avatar.visible=i<settings.students;
@@ -551,11 +553,11 @@ export function createWorld(scene) {
     }
     return vehicles.some(other=>other!==item&&other.rig.position.y<1&&overlaps(body,shape(other)));
   }
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,cameraWalls,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {
-      if(!block.open) return Math.abs(x-block.x)<block.w/2+.26 && Math.abs(z-block.z)<block.d/2+.26;
+      if(!block.leaf) return Math.abs(x-block.x)<block.w/2+.26 && Math.abs(z-block.z)<block.d/2+.26;
       const {pivot,width}=block.leaf;
       const angle=pivot.rotation.y;
       const dx=x-pivot.position.x, dz=z-pivot.position.z;

@@ -1,10 +1,10 @@
 import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=327-city';
+import {createWorld} from './world.mjs?v=328-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=327-city';
+import {bindLife} from './life.mjs?v=328-city';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -115,7 +115,7 @@ function initialize() {
     element, point: new THREE.Vector3(...element.dataset.position.split(',').map(Number))
   }));
   const cameraRay=new THREE.Raycaster();
-  const sight=new THREE.Vector3(), sightPoint=new THREE.Vector3();
+  const sight=new THREE.Vector3(), sightPoint=new THREE.Vector3(),cameraDirection=new THREE.Vector3();
   const blockedView=new Set();
   const projected = new THREE.Vector3();
   const missions = [['listen','missionVisit'],['swing','missionPark'],['shop','missionShop']];
@@ -899,7 +899,22 @@ function initialize() {
       desiredCamera.z=THREE.MathUtils.clamp(desiredCamera.z,-8.55,8.6);
       mounted.rig.localToWorld(desiredCamera);
       camera.position.copy(desiredCamera);
-    } else camera.position.lerp(desiredCamera, 1 - Math.exp(-dt*7));
+    } else {
+      // Move the camera in front of solid walls instead of through them.
+      scene.updateMatrixWorld();
+      cameraDirection.subVectors(desiredCamera,lookTarget);
+      const distance=cameraDirection.length();
+      if(distance>.25) {
+        cameraDirection.divideScalar(distance);
+        cameraRay.set(lookTarget,cameraDirection);
+        cameraRay.far=distance;
+        const visible=mesh=>{for(let p=mesh;p;p=p.parent)if(!p.visible)return false;return true;};
+        const hit=cameraRay.intersectObjects(world.cameraWalls,false).find(h=>h.distance>.06&&visible(h.object));
+        if(hit)desiredCamera.copy(lookTarget).addScaledVector(cameraDirection,Math.max(.24,hit.distance-.20));
+        if(hit&&camera.position.distanceTo(lookTarget)>desiredCamera.distanceTo(lookTarget))camera.position.copy(desiredCamera);
+        else camera.position.lerp(desiredCamera,1-Math.exp(-dt*7));
+      }
+    }
     if(insideHouse && floor<3 && !transition) camera.position.y=Math.min(camera.position.y,world.floors.levels[floor+1]-.36);
     if(insideHouse && transition) camera.position.y=Math.min(camera.position.y,avatar.position.y+1.88);
     camera.lookAt(lookTarget);

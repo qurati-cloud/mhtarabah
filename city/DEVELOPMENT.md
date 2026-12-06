@@ -16,3 +16,8 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Classroom board and six seated student models, configurable visible count, age grouping, multi-step teaching at the board and persisted phrase rotation/reward in existing life state. Fetches runner road-board document and shared runner text keys; no independent phrase list. School wage/duration/count exposed as existing dynamic text settings. Audio only when an HTTPS audio link already exists on the shared entry.
 - Mosque reads 114 ordered names and Minshawi audio URL from existing Quran listening page; adds search/play/pause/resume/stop/next/autoplay. Existing culture lesson remains unchanged. Only one reciter is present in current Quran page.
 - Pending actual browser, Firebase and mobile integration tests; dedicated numeric editor and shared phrase audio editor, separate classrooms and richer physical teaching still pending.
+
+## 2026-12-06 — camera and school follow-up
+- Camera ray is shortened in front of registered wall/door geometry; pedestrian collision follows current door angle even while closing/opening. Existing occlusion fallback remains. No changes to stairs geometry yet.
+- School board no longer redraws when idle; stale-tab reward guard checks saved session and balance before paying. This is a local guard, not a server transaction. Numeric settings reject blank entries. Mosque includes the single available reciter in a selector and accepts Arabic digits in search.
+- Actual rendering and concurrent-tab race tests remain pending.

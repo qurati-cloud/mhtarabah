@@ -1,4 +1,4 @@
-import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=327-city';
+import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
 import {districts,cityRoads} from './districts.mjs?v=316';
 import {mountLessons} from './lesson.mjs?v=318';
 const cityDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -303,7 +303,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         const chosen=nextLesson(items,state.schoolSeen);
         if(!chosen.item)return;
         state.schoolSeen=chosen.seen;
-        state.schoolSession={...chosen.item,group,stage:0,started:Date.now(),...schoolSettings()};
+        state.schoolSession={...chosen.item,id:globalThis.crypto?.randomUUID?.()??String(Date.now()),group,stage:0,started:Date.now(),...schoolSettings()};
         save();panel.close();
       });
     });
@@ -321,6 +321,14 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         if(remaining>0){paragraph(text('schoolWait')+' · '+text('schoolTime')+' '+number.format(remaining));button(text('schoolContinue'),()=>panel.close());}
         else button(text('schoolFinish'),()=>{
           if(state.schoolSession!==s)return;
+          // A stale tab must not pay the same saved lesson twice.
+          try{
+            const saved=JSON.parse(localStorage.getItem(storageKey));
+            if(!saved?.schoolSession||saved.schoolSession.id!==s.id||saved.schoolSession.started!==s.started){
+              state.schoolSession=null;panel.close();return;
+            }
+            if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;
+          }catch{return;}
           state.schoolSeen=[...new Set([...state.schoolSeen,s.phrase])];state.schoolSession=null;state.graded++;
           earn(s.wage);open('teach',()=>paragraph(text('jobReward')+' '+number.format(s.wage)));
         });
@@ -351,13 +359,15 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(view!==mosqueView||!panel.open)return;
     if(!catalog){open('listen',()=>paragraph(text('mosqueUnavailable')));return;}
     open('listen',()=>{
-      paragraph(text('mosqueReader')+' · '+catalog.reader);
+      const reader=document.createElement('select');reader.setAttribute('aria-label',text('mosqueReader'));reader.style.cssText='width:100%;padding:10px;font:inherit;margin:4px 0';
+      const reciter=document.createElement('option');reciter.textContent=catalog.reader;reciter.value='minshawi';reader.append(reciter);
+      paragraph(text('mosqueReader'));content.append(reader);
       const search=document.createElement('input');search.type='search';search.placeholder=text('mosqueSearch');search.setAttribute('aria-label',text('mosqueSearch'));
       const select=document.createElement('select');select.setAttribute('aria-label',text('mosqueSearch'));
       search.style.cssText=select.style.cssText='width:100%;padding:10px;font:inherit;margin:4px 0';
       content.append(search,select);
       const norm=v=>v.normalize('NFD').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا');
-      function filter(){select.replaceChildren();const q=norm(search.value.trim());for(const s of catalog.surahs.filter(s=>norm(s.name).includes(q)||String(s.id)===q)){const o=document.createElement('option');o.value=s.id;o.textContent=number.format(s.id)+' — '+s.name;select.append(o);}
+      function filter(){select.replaceChildren();const q=norm(search.value.trim()).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));for(const s of catalog.surahs.filter(s=>norm(s.name).includes(q)||String(s.id)===q)){const o=document.createElement('option');o.value=s.id;o.textContent=number.format(s.id)+' — '+s.name;select.append(o);}
         if([...select.options].some(o=>Number(o.value)===mosqueSelected))select.value=mosqueSelected;
         play.disabled=!select.options.length;
       }
