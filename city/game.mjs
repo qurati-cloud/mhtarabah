@@ -6,7 +6,7 @@ import {mountCityCharacter} from './character.mjs?v=335-city';
 import {createWorld} from './world.mjs?v=340-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=340-city';
+import {bindLife} from './life.mjs?v=341-city';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -996,7 +996,11 @@ function initialize() {
     const route=life.adventure;
     const checkpoint=route && world.items.find(item=>item.kind==='districtStop'&&item.area===route.area&&item.index===route.index);
     const jobMarker=floor===1&&world.items.find(i=>i.kind==='jobPoint'&&i.jobPoint===life.jobPoint());
-    const markerPoint=taxiDestination ?? jobMarker ?? target ?? (floor===1 && life.trip ? life.taxiLocation : null) ?? (floor===1?checkpoint:null);
+    const nav=life.navigation(facing),navHud=byId('city-navigation');
+    navHud.hidden=!nav||nav.arrived;
+    if(nav?.arrived)showHint('navigationArrived');
+    if(nav&&!nav.arrived){const label=text(nav.title)+' · '+Math.round(nav.distance)+' '+text('navigationUnit');const name=navHud.querySelector('span:last-child');if(name.textContent!==label)name.textContent=label;navHud.querySelector('span:first-child').style.transform='rotate('+nav.bearing+'rad)';}
+    const markerPoint=taxiDestination ?? jobMarker ?? (nav&&!nav.arrived&&floor===1?nav:null) ?? target ?? (floor===1 && life.trip ? life.taxiLocation : null) ?? (floor===1?checkpoint:null);
     world.marker.visible=Boolean(markerPoint);
     if (markerPoint) {
       const point=markerPoint;

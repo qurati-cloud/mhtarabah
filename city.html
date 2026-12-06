@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدينة محمد وحبيبة</title>
-<link rel="stylesheet" href="city/style.css?v=340-city">
+<link rel="stylesheet" href="city/style.css?v=341-city">
 </head>
 <body>
 <main>
@@ -28,6 +28,7 @@
       <button id="daily-delivery" type="button">اشترِ أغراضًا للبيت</button>
       <button id="daily-taxi" type="button" aria-live="polite">أوصل راكبًا اليوم</button>
       <button id="daily-district" type="button" aria-live="polite">مغامرة الحي اليوم</button>
+      <button id="daily-extra" type="button" data-text-key="city.html:daily-extra">مهمات اليوم الإضافية</button>
     </div>
   </div>
   <section class="game" id="game" aria-label="التجوّل في المدينة">
@@ -55,11 +56,13 @@
     </button>
     <div class="life-tools">
       <output id="city-clock" aria-live="off"></output>
+      <button id="city-phone" type="button" data-text-key="city.html:phone">الهاتف</button>
       <button id="city-activities" type="button" data-text-key="city.html:activity-guide">الأنشطة</button>
       <button id="city-map" type="button" data-text-key="city.html:life-map">الخريطة</button>
       <button id="city-bank" type="button">الرصيد ٠</button>
       <button id="city-needs" type="button">احتياجاتي</button>
       <button id="city-family" type="button" data-text-key="city.html:family">العائلة</button>
+      <output id="city-navigation" hidden><span aria-hidden="true">↑</span><span></span></output>
       <output id="city-car-hud" hidden></output>
       <button id="city-car-service" type="button" hidden></button>
     </div>
@@ -128,8 +131,8 @@
   </details>
   <audio id="recitation" preload="none"></audio>
 </main>
-<script src="city/messages.js?v=340-city"></script>
+<script src="city/messages.js?v=341-city"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=340-city"></script>
+<script type="module" src="city/game.mjs?v=341-city"></script>
 </body>
 </html>
