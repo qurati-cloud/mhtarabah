@@ -1,7 +1,7 @@
 import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=317';
+import {createWorld} from './world.mjs?v=322';
 
 import {bindLife} from './life.mjs?v=321';
 import {stairPoint} from './floors.mjs?v=310';
@@ -600,14 +600,26 @@ function initialize() {
           }
         }
       } else if (driving) {
-        if(mounted.kind==='taxi') mounted.rig.userData.rider.visible=Boolean(life.trip);
+        if(mounted.kind==='taxi') {
+          const data=mounted.rig.userData;
+          if(life.trip && !data.rider.visible) {
+            data.riderIndex=((data.riderIndex??-1)+1)%data.riders.length;
+            data.rider=data.riders[data.riderIndex];
+          }
+          data.rider.visible=Boolean(life.trip);
+        }
         seated=true;
         mounted.rig.position.x = position.x;
         mounted.rig.position.z = position.z;
         mounted.rig.rotation.y = facing;
-        avatar.position.y = mounted.rig.position.y + (mounted.kind === 'bike' ? .57 : .62);
-        avatar.position.z -= mounted.kind === 'bike' ? .08 : .22;
-        avatar.scale.setScalar(.66);
+        if(mounted.kind==='bike') {
+          avatar.position.y=mounted.rig.position.y+.57;
+          avatar.position.z-=.08;
+          avatar.scale.setScalar(.66);
+        } else {
+          avatar.position.copy(mounted.rig.localToWorld(goal.set(-.36,.78,.22)));
+          avatar.scale.setScalar(.48);
+        }
       } else if(mounted.kind==='carousel' || mounted.kind==='seesaw') {
         seated=true;
         if(mounted.kind==='carousel') mounted.rig.rotation.y=time*1.5;

@@ -324,15 +324,37 @@ export function createWorld(scene) {
     scene.add(rig);
     if(kind === 'car' || kind === 'taxi') {
       box(rig,0,.49,0,1.75,.69,2.85,color);
-      box(rig,0,1,-.22,1.36,.47,1.12,0x95d5df);
+      box(rig,0,1.48,-.18,1.48,.10,1.65,color);
+      const glass=new THREE.MeshStandardMaterial({color:0xa9dbe8,transparent:true,opacity:.24,roughness:.18,depthWrite:false,side:THREE.DoubleSide});
+      function windowPane(x,y,z,w,h,d) {
+        const pane=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),glass);
+        pane.position.set(x,y,z);rig.add(pane);
+      }
+      for(const side of [-1,1]) {
+        for(const z of [-.96,-.18,.60]) box(rig,side*.71,1.14,z,.085,.64,.085,color);
+        windowPane(side*.71,1.14,-.57,.025,.56,.70);
+        windowPane(side*.71,1.14,.21,.025,.56,.70);
+        for(const z of [-.58,.22]) {
+          box(rig,side*.36,.85,z,.56,.12,.53,0x38444b);
+          box(rig,side*.36,1.04,z-.23,.56,.43,.12,0x38444b);
+        }
+      }
+      for(const z of [-.96,.60]) windowPane(0,1.14,z,1.36,.56,.025);
+      const wheel=round(rig,new THREE.TorusGeometry(.16,.025,8,18),-.36,1.13,.52,0x242b30);
+      wheel.rotation.x=-.45;
       if(kind==='taxi') {
-        box(rig,0,1.32,-.22,.57,.17,.30,0xf3c34e);
+        box(rig,0,1.59,-.22,.57,.17,.30,0xf3c34e);
         for(const x of [-.88,.88]) box(rig,x,.65,0,.034,.16,1.55,0x3d4a43);
-        const rider=mountCityCharacter(rig,'librarian');
-        rider.avatar.position.set(.35,.86,-.36);
-        rider.avatar.scale.setScalar(.57);
-        rider.avatar.visible=false;
-        rig.userData.rider=rider.avatar;
+        const riders=['librarian','grocer','teacher','pharmacist','baker','mohammad','habiba'].map(name=>{
+          const rider=mountCityCharacter(rig,name);
+          rider.avatar.position.set(.36,.78,-.58);
+          rider.avatar.scale.setScalar(.48);
+          rider.seat(true);
+          rider.avatar.visible=false;
+          return rider.avatar;
+        });
+        rig.userData.riders=riders;
+        rig.userData.rider=riders[0];
       }
       for(const dx of [-.88,.88]) for(const dz of [-.83,.87]) {
         const wheel=round(rig,new THREE.CylinderGeometry(.33,.33,.25,15),dx,.32,dz,0x252d34);
