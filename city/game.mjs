@@ -1,7 +1,8 @@
 import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=324';
+import {createWorld} from './world.mjs?v=325-city';
+import {sweep} from './vehicle-physics.mjs?v=325-city';
 
 import {bindLife} from './life.mjs?v=323';
 import {stairPoint} from './floors.mjs?v=310';
@@ -132,6 +133,7 @@ function initialize() {
   let character, facing = 0, viewAngle = 0, elevation = .38;
   let run = false, velocity = 0, jump = 0;
   let mounted = null, animation = null, target = null, hintUntil = 0;
+  let roadSpeed=0;
   let time = 0, step = 0, last = 0, lastAction, look = 0;
   const recitation = 'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/1.mp3';
 
@@ -195,14 +197,23 @@ function initialize() {
       if(flight?.altitude>.15 || flight?.airborne) return showHint('landFirst');
       if(flight) closeFlight();
       const leaving = mounted;
+      let exitPoint=null;
+      if(vehicleKinds.has(leaving.kind)) {
+        const side=leaving.kind==='plane'?3.3:1.55;
+        for(const [x,z] of [[side,0],[-side,0],[side,1.4],[-side,-1.4],[0,leaving.kind==='plane'?10:2.05],[0,leaving.kind==='plane'?-10:-2.05]]) {
+          const p=leaving.rig.localToWorld(new THREE.Vector3(x,0,z));
+          if(!world.obstructed(p.x,p.z,floor)&&!world.vehicleAt(p.x,p.z)){exitPoint=p;break;}
+        }
+        if(!exitPoint)return;
+      }
       mounted = null;
+      roadSpeed=0;
       position.y = 0;
       if (vehicleKinds.has(leaving.kind)) {
         leaving.rig.position.y = 0;
         leaving.x = leaving.rig.position.x;
         leaving.z = leaving.rig.position.z;
-        const x = leaving.x + (leaving.kind === 'plane' ? 3.3 : 1.15);
-        if (!world.obstructed(x, leaving.z)) position.x = x;
+        position.set(exitPoint.x,0,exitPoint.z);
         if(leaving.kind==='taxi') {
           leaving.rig.userData.rider.visible=false;
           life.parkTaxi(leaving);
@@ -513,8 +524,9 @@ function initialize() {
   }
 
   function move(x, z, flying = false) {
-    if (flying ? Math.abs(x) <= world.bounds.x : !world.obstructed(x, position.z, floor)) position.x = x;
-    if (flying ? Math.abs(z) <= world.bounds.z : !world.obstructed(position.x, z, floor)) position.z = z;
+    const walkingBlocked=(x,z)=>world.obstructed(x,z,floor)||(!mounted&&floor===1&&world.vehicleAt(x,z));
+    if (flying ? Math.abs(x) <= world.bounds.x : !walkingBlocked(x, position.z)) position.x = x;
+    if (flying ? Math.abs(z) <= world.bounds.z : !walkingBlocked(position.x, z)) position.z = z;
   }
 
   function frame(now) {
@@ -545,10 +557,28 @@ function initialize() {
       const dx = direction.x * Math.cos(viewAngle) + direction.y * Math.sin(viewAngle);
       const dz = direction.y * Math.cos(viewAngle) - direction.x * Math.sin(viewAngle);
       const speed = driving ? (flying ? 9 : 5.6) : fast ? 5.4 : 3.1;
-      move(position.x + dx*speed*dt, position.z + dz*speed*dt, flying);
-      facing = Math.atan2(dx,dz);
+      if(driving && mounted.kind!=='plane') {
+        const desired=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(desired-facing),Math.cos(desired-facing));
+        const reverse=Math.abs(delta)>Math.PI*.75,heading=reverse?desired+Math.PI:desired;
+        const turn=Math.atan2(Math.sin(heading-facing),Math.cos(heading-facing));
+        const angle=facing+THREE.MathUtils.clamp(turn,-dt*3.2,dt*3.2);
+        roadSpeed=Math.min(fast?8.4:5.6,roadSpeed+dt*8);
+        const travel=roadSpeed*dt*direction.length()*(reverse?-1:1);
+        const mx=Math.sin(angle)*travel,mz=Math.cos(angle)*travel;
+        const blocked=p=>world.vehicleBlocked(mounted,p);
+        let next=sweep({x:position.x,z:position.z,angle:facing},mx,mz,angle,blocked);
+        if(next.hit) {
+          if(roadSpeed>6.5)next=sweep(next,-mx*.65,-mz*.65,next.angle,blocked);
+          roadSpeed=0;
+        }
+        position.set(next.x,0,next.z);facing=next.angle;
+      } else {
+        move(position.x + dx*speed*dt, position.z + dz*speed*dt, flying);
+        facing = Math.atan2(dx,dz);
+      }
       step += dt * (fast ? 13 : 8) * direction.length();
     }
+    if(!moving)roadSpeed=0;
     if (velocity || jump) {
       jump = Math.max(0, jump + velocity*dt);
       velocity -= 17 * dt;

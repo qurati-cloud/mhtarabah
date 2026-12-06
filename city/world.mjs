@@ -1,3 +1,4 @@
+import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
 import {buildDistricts,cityRoads} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=310';
@@ -478,7 +479,28 @@ export function createWorld(scene) {
   marker.visible=false;
 
   buildDistricts(scene,{box,block,mark,locations});
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,obstructed(x,z,floor=1) {
+  const footprints={car:[1.02,1.47],taxi:[1.02,1.47],bike:[.36,.99],plane:[1.8,9.25]};
+  const vehicles=items.filter(item=>footprints[item.kind]);
+  const shape=(item,x=item.rig.position.x,z=item.rig.position.z,a=item.rig.rotation.y)=>rect(x,z,a,...footprints[item.kind]);
+  function vehicleAt(x,z) {
+    const person=rect(x,z,0,.25,.25);
+    return vehicles.some(item=>item.rig.position.y<1&&overlaps(person,shape(item)));
+  }
+  function vehicleBlocked(item,p) {
+    const body=shape(item,p.x,p.z,p.angle);
+    const ex=Math.abs(body.ux)*body.hx+Math.abs(body.vx)*body.hz,ez=Math.abs(body.uz)*body.hx+Math.abs(body.vz)*body.hz;
+    if(Math.abs(body.x)+ex>bounds.x||Math.abs(body.z)+ez>bounds.z)return true;
+    for(const b of blockers) {
+      let obstacle;
+      if(b.leaf) {
+        const {pivot,width}=b.leaf,a=pivot.rotation.y;
+        obstacle=rect(pivot.position.x+Math.cos(a)*width/2,pivot.position.z-Math.sin(a)*width/2,a,width/2,.10);
+      } else obstacle=rect(b.x,b.z,0,b.w/2,b.d/2);
+      if(overlaps(body,obstacle))return true;
+    }
+    return vehicles.some(other=>other!==item&&other.rig.position.y<1&&overlaps(body,shape(other)));
+  }
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {
