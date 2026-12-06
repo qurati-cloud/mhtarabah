@@ -1,0 +1,5 @@
+export function loopRoute(left,right,top,bottom,lane=1.18){const l=left+lane,r=right-lane,t=top+lane,b=bottom-lane,k=3;const points=[[l+k,t],[r-k,t],[r,t+k],[r,b-k],[r-k,b],[l+k,b],[l,b-k],[l,t+k]];let total=0;const segments=points.map(([x,z],i)=>{const [nx,nz]=points[(i+1)%points.length],length=Math.hypot(nx-x,nz-z);const seg={x,z,nx,nz,length,start:total,angle:Math.atan2(nx-x,nz-z)};total+=length;return seg;});return {segments,total};}
+
+export function routePose(route,distance){const d=((distance%route.total)+route.total)%route.total;const seg=route.segments.find(s=>d<s.start+s.length)??route.segments[0];const t=(d-seg.start)/seg.length;return {x:seg.x+(seg.nx-seg.x)*t,z:seg.z+(seg.nz-seg.z)*t,angle:seg.angle};}
+
+export function trafficAdvance(route,distance,speed,dt,target,blocked){const ahead=Math.max(.8,speed*.65+.6);const clear=!blocked(routePose(route,distance+ahead));const desired=clear?target:0;const v=desired>speed?Math.min(desired,speed+dt*2.1):Math.max(desired,speed-dt*9);const next=distance+v*dt;return blocked(routePose(route,next))?{distance,speed:0,pose:routePose(route,distance)}:{distance:next,speed:v,pose:routePose(route,next)};}

@@ -1,5 +1,5 @@
 import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
-import {districts,cityRoads} from './districts.mjs?v=316';
+import {districts,cityRoads} from './districts.mjs?v=331-city';
 import {mountLessons} from './lesson.mjs?v=318';
 const cityDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
 const today=()=>cityDate.format(new Date());
@@ -10,12 +10,22 @@ function dailyDistrict(day) {
 const storageKey='mh-city-life-v1';
 const number=new Intl.NumberFormat('ar', {numberingSystem:'arab'});
 const amounts=[5,10,20];
-const taxiFare=20;
-const taxiRoutes=[
+const legacyTaxiRoutes=[
   {title:'school',x:-26,z:-11.35},
   {title:'clinic',x:-21,z:-24.8},
   {title:'supermarket',x:31,z:-6},
   {title:'park',x:-10,z:6.3}
+];
+const taxiRoutes=[...legacyTaxiRoutes,
+  {title:'bakery',x:-20,z:13.4},
+  {title:'bookshop',x:20,z:16.7},
+  {title:'pharmacy',x:-12,z:-23.9},
+  {title:'clothing',x:17,z:-23.9},
+  {title:'mosque',x:9,z:18.2},
+  {title:'harbor',x:-111,z:79,long:true},
+  {title:'farm',x:-111,z:-8,long:true},
+  {title:'museum',x:111,z:-79,long:true},
+  {title:'market',x:55,z:-50,long:true}
 ];
 const sales=[
   {total:80,paid:100,stock:[4,1,0]},
@@ -35,7 +45,7 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",schoolSeen:[],schoolSession:null};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
@@ -47,6 +57,10 @@ function loadState() {
       const lesson=saved.schoolSession;
       if(lesson&&typeof lesson.phrase==='string'&&['young','adult'].includes(lesson.group)&&[0,1,2,3].includes(lesson.stage)&&Number.isFinite(lesson.started))initial.schoolSession=lesson;
       initial.taxiActive=saved.taxiActive===true;
+      if(saved.taxiRoute&&Number.isInteger(saved.taxiRoute.index)&&saved.taxiRoute.index>=0&&saved.taxiRoute.index<taxiRoutes.length&&Number.isSafeInteger(saved.taxiRoute.fare)&&saved.taxiRoute.fare>=0&&saved.taxiRoute.fare<=1000)initial.taxiRoute=saved.taxiRoute;
+      if(saved.taxiPark&&[saved.taxiPark.x,saved.taxiPark.z,saved.taxiPark.angle].every(Number.isFinite))initial.taxiPark=saved.taxiPark;
+      // Active trips created before this release keep their original destination and fare.
+      if(initial.taxiActive&&!initial.taxiRoute)initial.taxiRoute={index:initial.taxiTrips%legacyTaxiRoutes.length,fare:20,id:'legacy-'+initial.taxiTrips};
       if(typeof saved.taxiDay==="string") initial.taxiDay=saved.taxiDay;
       if(typeof saved.deliveryDay==="string") initial.deliveryDay=saved.deliveryDay;
       if(Array.isArray(saved.completedActivities)) initial.completedActivities=saved.completedActivities.filter(x=>['studySchool','parkTask','libraryTask','parkCleanup'].includes(x));
@@ -83,9 +97,10 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   };
   const taxiTask=document.getElementById('daily-taxi');
   const taxiStand=locations.find(place=>place.title==='taxiJob');
-  const trip=()=>state.taxiActive?taxiRoutes[state.taxiTrips%taxiRoutes.length]:null;
-  let taxiLocation=taxiStand;
-  function parkTaxi({x,z}) { taxiLocation={title:'taxiJob',x,z}; }
+  const trip=()=>state.taxiActive&&state.taxiRoute?taxiRoutes[state.taxiRoute.index]:null;
+  const fareFor=route=>numberSetting(text(route.long?'taxiLongFare':'taxiBaseFare'),route.long?35:20,0,1000);
+  let taxiLocation=state.taxiPark&&Math.abs(state.taxiPark.x)<bounds.x&&Math.abs(state.taxiPark.z)<bounds.z?{title:'taxiJob',...state.taxiPark}:taxiStand;
+  function parkTaxi({x,z,rig}) { taxiLocation={title:'taxiJob',x,z,angle:rig?.rotation.y??0};state.taxiPark={x,z,angle:taxiLocation.angle};save(); }
   function updateTaxiTask() {
     const complete=state.taxiDay===today();
     const key=complete?'dailyTaxiDone':trip()?'dailyTaxiContinue':'dailyTaxi';
@@ -247,24 +262,38 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     });
   }
   function taxiOffer() {
-    const next=taxiRoutes[state.taxiTrips%taxiRoutes.length];
+    if(trip())return;
+    const index=state.taxiTrips%taxiRoutes.length,next=taxiRoutes[index],fare=fareFor(next);
     open('taxiJob',()=>{
+      paragraph(text(next.long?'taxiTripLong':'taxiTripShort'));
       paragraph(text('taxiPassengerWants')+' '+text(next.title));
-      paragraph(text('taxiFare')+' '+number.format(taxiFare));
+      paragraph(text('taxiFare')+' '+number.format(fare));
       button(text('taxiBegin'),()=>{
+        if(state.taxiActive)return;
         state.taxiActive=true;
+        state.taxiRoute={index,fare,id:globalThis.crypto?.randomUUID?.()??String(Date.now())};
         save();
         panel.close();
       });
     });
   }
   function arriveTaxi() {
-    if(!trip()) return;
-    state.taxiActive=false;
+    if(!trip()||!state.taxiRoute)return false;
+    const active=state.taxiRoute;
+    try{
+      const saved=JSON.parse(localStorage.getItem(storageKey));
+      if(!saved?.taxiActive||saved.taxiRoute?.id!==active.id){
+        state.taxiActive=false;state.taxiRoute=null;
+        open('taxiJob',()=>paragraph(text('taxiAlreadyPaid')));return false;
+      }
+      if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;
+    }catch{return false;}
+    state.taxiActive=false;state.taxiRoute=null;
     state.taxiTrips++;
     state.taxiDay=today();
-    earn(taxiFare);
-    open('taxiJob',()=>paragraph(text('taxiPaid')+' '+number.format(taxiFare)));
+    earn(active.fare);
+    open('taxiJob',()=>paragraph(text('taxiPaid')+' '+number.format(active.fare)));
+    return true;
   }
 
   function stockJob() {
@@ -599,7 +628,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
     if(kind.startsWith('district')) {districtAction(kind,item);return;}
     if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
     if(exercises[kind]) {activity(kind);return;}

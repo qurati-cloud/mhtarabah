@@ -28,3 +28,8 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - 14 pure visibility conditions passed in development; repeat with node city/roof-visibility.test.mjs. Actual WebGL/mobile appearance and stair traversal still unverified. No balance, account, or other game changes.
 
 - Roof follow-up: corrected outward-facing gable end triangles and closed the facade gap above room doors; registered lintels for camera collision.
+
+## 2026-12-06 — traffic and taxi routes
+- Added up to twelve lightweight autonomous cars on six closed lane circuits, acceleration/braking, look-ahead, swept movement and checked spawn positions. Player collision checks include active traffic; autonomous traffic also checks the player on foot. District trees registered as blockers. Count and speed are editable numeric text settings.
+- Expanded taxi destinations from four to thirteen, persisted route/fare and parked taxi pose, preserved active legacy destination and original fare, local stale-tab payout guard and deterministic rider rotation. Prices editable via existing text settings. No resets of existing state.
+- Seven pure traffic checks passed in development. Browser/mobile driving, traffic circuit obstructions/deadlocks, multi-tab race conditions, parking recovery and passenger animations remain pending. No other game logic changed.

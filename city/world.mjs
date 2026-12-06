@@ -1,6 +1,8 @@
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
-import {buildDistricts,cityRoads} from './districts.mjs?v=329-city';
+import {buildDistricts,cityRoads} from './districts.mjs?v=331-city';
 import {roofVisible} from './roof-visibility.mjs?v=329-city';
+import {loopRoute,routePose,trafficAdvance} from './traffic.mjs?v=331-city';
+import {sweep} from './vehicle-physics.mjs?v=325-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=329-city';
 import {mountCityCharacter} from './character.mjs?v=308';
@@ -594,10 +596,30 @@ export function createWorld(scene) {
   function updateRoofs(p){for(const room of roomRoofs)room.roof.visible=roofVisible(room,p,room.roof.visible);}
   const footprints={car:[1.02,1.47],taxi:[1.02,1.47],bike:[.36,.99],plane:[1.8,9.25]};
   const vehicles=items.filter(item=>footprints[item.kind]);
+  const traffic=[];
+  const routes=[loopRoute(-55,0,-22,0),loopRoute(0,55,0,62),loopRoute(-111,-55,-87,-58),loopRoute(55,111,-87,-58),loopRoute(-111,-55,62,87),loopRoute(55,111,62,87)];
+  const palette=[0x5c7fa1,0xa66549,0x77977b,0xb4a486,0x8a769a,0x78828a];
+  for(let i=0;i<12;i++){
+    const route=routes[i%routes.length],rig=new THREE.Group(),color=palette[i%palette.length];
+    scene.add(rig);rig.visible=false;
+    box(rig,0,.48,0,1.75,.65,2.85,color);
+    box(rig,0,1.08,-.18,1.42,.61,1.50,0x63808a);
+    box(rig,0,1.43,-.18,1.48,.13,1.65,color);
+    for(const side of [-1,1]){
+      for(const z of [-.83,.87]){
+        const wheel=round(rig,new THREE.CylinderGeometry(.33,.33,.25,12),side*.88,.32,z,0x252d34);wheel.rotation.z=Math.PI/2;
+      }
+      box(rig,side*.58,.62,1.43,.31,.18,.07,0xffe8af);
+      box(rig,side*.58,.62,-1.43,.31,.18,.07,0xb94741);
+    }
+    const item={kind:'car',rig,traffic:true,active:false,route,distance:route.total*(i<6?.14:.64),speed:0};
+    traffic.push(item);vehicles.push(item);
+  }
+  const collidable=item=>item.rig.position.y<1&&(!item.traffic||item.active);
   const shape=(item,x=item.rig.position.x,z=item.rig.position.z,a=item.rig.rotation.y)=>rect(x,z,a,...footprints[item.kind]);
   function vehicleAt(x,z) {
     const person=rect(x,z,0,.25,.25);
-    return vehicles.some(item=>item.rig.position.y<1&&overlaps(person,shape(item)));
+    return vehicles.some(item=>collidable(item)&&overlaps(person,shape(item)));
   }
   function vehicleBlocked(item,p) {
     const body=shape(item,p.x,p.z,p.angle);
@@ -611,9 +633,34 @@ export function createWorld(scene) {
       } else obstacle=rect(b.x,b.z,0,b.w/2,b.d/2);
       if(overlaps(body,obstacle))return true;
     }
-    return vehicles.some(other=>other!==item&&other.rig.position.y<1&&overlaps(body,shape(other)));
+    return vehicles.some(other=>other!==item&&collidable(other)&&overlaps(body,shape(other)));
   }
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,cameraWalls,updateRoofs,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
+  function updateTraffic(dt,player,count,maxSpeed){
+    const pedestrian=player&&rect(player.x,player.z,0,.48,.48);
+    for(let i=0;i<traffic.length;i++){
+      const item=traffic[i],rig=item.rig;
+      if(i>=count){item.active=false;rig.visible=false;continue;}
+      const blocked=p=>vehicleBlocked(item,p)||(pedestrian&&overlaps(shape(item,p.x,p.z,p.angle),pedestrian));
+      if(!item.active){
+        // Find a free point before making a car visible; never spawn on a player or another car.
+        let spawn=null;
+        for(let j=0;j<16;j++){
+          const distance=item.distance+j*5,pose=routePose(item.route,distance);
+          if(!blocked(pose)){spawn={distance,pose};break;}
+        }
+        if(!spawn)continue;
+        item.distance=spawn.distance;item.active=true;item.speed=0;
+        rig.position.set(spawn.pose.x,0,spawn.pose.z);rig.rotation.y=spawn.pose.angle;rig.visible=true;
+      }
+      const step=trafficAdvance(item.route,item.distance,item.speed,dt,maxSpeed*(.84+(i%3)*.08),blocked);
+      const pose={x:rig.position.x,z:rig.position.z,angle:rig.rotation.y};
+      const next=sweep(pose,step.pose.x-pose.x,step.pose.z-pose.z,step.pose.angle,blocked);
+      if(next.hit){item.speed=0;continue;}
+      item.distance=step.distance;item.speed=step.speed;
+      rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
+    }
+  }
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,cameraWalls,updateRoofs,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

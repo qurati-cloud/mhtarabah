@@ -1,4 +1,12 @@
 window.mhPageTextDefaults = {
+  trafficCount:'8',
+  trafficSpeed:'4',
+  taxiBaseFare:'20',
+  taxiLongFare:'35',
+  taxiTripShort:'رحلة داخل الحي',
+  taxiTripLong:'رحلة إلى حي آخر',
+  taxiNoExit:'لا توجد مساحة آمنة للنزول.',
+  taxiAlreadyPaid:'تم تسجيل هذه الرحلة من قبل.',
   schoolLoading:'جارٍ تحميل عبارات لافتات تحدي الحواجز…',
   schoolUnavailable:'تعذّر تحميل العبارات أو لا توجد عبارات مفعّلة.',
   schoolStart:'ابدأ الحصة',

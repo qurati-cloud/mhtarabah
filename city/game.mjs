@@ -1,10 +1,10 @@
-import {districtLabels} from './districts.mjs?v=329-city';
+import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=330-city';
+import {createWorld} from './world.mjs?v=331-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=328-city';
+import {bindLife} from './life.mjs?v=331-city';
 import {stairPoint} from './floors.mjs?v=329-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -68,6 +68,11 @@ function initialize() {
       return true;
     }});
 
+  const parkedTaxi=world.items.find(item=>item.kind==='taxi'),storedTaxi=life.taxiLocation;
+  if(parkedTaxi&&storedTaxi&&Number.isFinite(storedTaxi.angle)&&!world.vehicleBlocked(parkedTaxi,{x:storedTaxi.x,z:storedTaxi.z,angle:storedTaxi.angle})){
+    parkedTaxi.x=storedTaxi.x;parkedTaxi.z=storedTaxi.z;
+    parkedTaxi.rig.position.set(storedTaxi.x,0,storedTaxi.z);parkedTaxi.rig.rotation.y=storedTaxi.angle;
+  }
   if(life.parkComplete) for(const item of world.items) if(item.litter) item.litter.visible=false;
 
   function updateMother(dt) {
@@ -203,7 +208,7 @@ function initialize() {
           const p=leaving.rig.localToWorld(new THREE.Vector3(x,0,z));
           if(!world.obstructed(p.x,p.z,floor)&&!world.vehicleAt(p.x,p.z)){exitPoint=p;break;}
         }
-        if(!exitPoint)return;
+        if(!exitPoint)return showHint('taxiNoExit');
       }
       if(leaving.rig?.userData.doors && exitPoint) {
         const local=leaving.rig.worldToLocal(exitPoint.clone());
@@ -674,7 +679,7 @@ function initialize() {
         if(mounted.kind==='taxi') {
           const data=mounted.rig.userData;
           if(life.trip && !data.rider.visible) {
-            data.riderIndex=((data.riderIndex??-1)+1)%data.riders.length;
+            data.riderIndex=life.taxiTrips%data.riders.length;
             data.rider=data.riders[data.riderIndex];
           }
           data.rider.visible=Boolean(life.trip);
@@ -844,6 +849,11 @@ function initialize() {
         animation=null;
       }
     }
+    const cfgNumber=(key,fallback,min,max)=>{
+      const n=Number(String(text(key)??'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+      return Number.isFinite(n)&&n>=min&&n<=max?n:fallback;
+    };
+    world.updateTraffic(dt,floor===1&&!vehicleKinds.has(mounted?.kind)?position:null,Math.floor(cfgNumber('trafficCount',8,0,12)),cfgNumber('trafficSpeed',4,1,8));
     target = nearest();
     const taxiDestination=mounted?.kind==='taxi' ? life.trip : null;
     const route=life.adventure;

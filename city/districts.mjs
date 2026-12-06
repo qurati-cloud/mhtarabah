@@ -60,6 +60,7 @@ export function buildDistricts(scene,{box,block,mark,locations,buildingRoof}) {
     for(let j=0;j<6;j++) {
       const px=cx-8+j*3.2,pz=cz+5;
       box(scene,px,.34,pz,.15,.67,.15,0x8d745b);
+      block(px,pz,.18,.18);
       box(scene,px,.92,pz,.76,.79,.72,0x6f9a67);
     }
   });
