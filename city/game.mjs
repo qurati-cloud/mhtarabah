@@ -1,11 +1,11 @@
-import {districtLabels} from './districts.mjs?v=316';
+import {districtLabels} from './districts.mjs?v=329-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=328-city';
+import {createWorld} from './world.mjs?v=329-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
 import {bindLife} from './life.mjs?v=328-city';
-import {stairPoint} from './floors.mjs?v=310';
+import {stairPoint} from './floors.mjs?v=329-city';
 import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
@@ -878,14 +878,16 @@ function initialize() {
       world.cartRig.position.set(34.8,0,-8.45);
       world.cartRig.rotation.y=0;
     }
-    const insideHouse=position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
-    const interior=world.interiors.find(room=>Math.abs(position.x-room.x)<4.42 && Math.abs(position.z-room.z)<3.55);
+    const indoorsEligible=!flight&&!driving&&!vehicleKinds.has(mounted?.kind);
+    const insideHouse=indoorsEligible&&position.x>-15.2 && position.x<-2.8 && position.z<-5.55 && position.z>-15.7;
+    const interior=indoorsEligible&&floor===1?world.interiors.find(room=>Math.abs(position.x-room.x)<4.42 && Math.abs(position.z-room.z)<3.55):null;
+    world.updateRoofs({x:position.x,z:position.z,floor,airborne:Boolean(flight),vehicle:vehicleKinds.has(mounted?.kind)});
     const transition=animation?.item.flight ? animation.item : null;
     world.floors.update(floor,insideHouse,transition);
-    world.facade.visible=!insideHouse;
+    world.facade.visible=!insideHouse||floor===3;
     world.house.visible=floor!==0 || transition?.next===1;
     const orbitRadius = flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior ? 4.8 : 7.8;
-    const cameraElevation = insideHouse && floor<3 ? Math.min(elevation,.37) : elevation;
+    const cameraElevation = (insideHouse && floor<3)||interior ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
     else if(flight) lookTarget.copy(avatar.position).y+=.35;
@@ -917,6 +919,7 @@ function initialize() {
     }
     if(insideHouse && floor<3 && !transition) camera.position.y=Math.min(camera.position.y,world.floors.levels[floor+1]-.36);
     if(insideHouse && transition) camera.position.y=Math.min(camera.position.y,avatar.position.y+1.88);
+    if(interior)camera.position.y=Math.min(camera.position.y,2.65);
     camera.lookAt(lookTarget);
     if((insideHouse || interior) && !flight) {
       scene.updateMatrixWorld();

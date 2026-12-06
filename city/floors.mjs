@@ -1,3 +1,4 @@
+import {visibleFloor} from './roof-visibility.mjs?v=329-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 
 export const stairwell={left:-10.02,right:-7.98,back:-14.40,front:-11.20};
@@ -119,9 +120,7 @@ export function buildFloors(scene, {box, mark}) {
     if(floor!==0 && x>left-.18 && x<right+.18 && z>back+.09 && z<front-.09) return true;
     return (collisions[floor]??[]).some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+.24&&Math.abs(z-cz)<d/2+.24);
   }, update(floor,inside,transition) {
-    groups[0].visible=inside && (floor<=1 || transition?.next===0);
-    groups[2].visible=true;
-    groups[3].visible=true;
+    for(const level of [0,2,3])groups[level].visible=visibleFloor(level,floor,inside,transition?.next);
     flights.forEach((group,i)=>group.visible=inside && (i===floor || i===floor-1 || i===transition?.next));
   }};
 }

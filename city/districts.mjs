@@ -15,7 +15,7 @@ export const districts=[
 export const districtLabels=Object.fromEntries(districts.map(area=>[area.id,area.title]));
 export const cityRoads={vertical:[-111,-55,0,55,111],horizontal:[-87,-58,-22,0,62,87]};
 
-export function buildDistricts(scene,{box,block,mark,locations}) {
+export function buildDistricts(scene,{box,block,mark,locations,buildingRoof}) {
   districts.forEach((area,i)=>{
     const {x,z,color,id}=area;
     const cx=x+(x<0?8: x>0?-8:10), cz=z+(z<0?8:-8);
@@ -24,7 +24,7 @@ export function buildDistricts(scene,{box,block,mark,locations}) {
     box(scene,cx,.56,cz-2.4,3.2,1.12,1.1,color);
     block(cx,cz-2.4,3.2,1.1);
     for(const dx of [-1.3,1.3]) box(scene,cx+dx,1.8,cz-2.4,.15,2.5,.16,color);
-    box(scene,cx,3.04,cz-2.4,4.4,.20,1.8,color);
+    buildingRoof(scene,cx,cz-2.4,2.99,4.4,1.8,color,'awning');
     const panel=box(scene,cx,2.12,cz-1.78,2.9,.54,.12,0xf0e2af);
     panel.userData.district=id;
     mark('districtStart',cx,cz,{life:true,area,range:2.35});
@@ -51,6 +51,7 @@ export function buildDistricts(scene,{box,block,mark,locations}) {
         const h=3.2+(i%3)*.6;
         const x=cx+side*5,z=cz-5;
         box(scene,x,h/2,z,3.4,h,2.8,color);
+        buildingRoof(scene,x,z,h,3.4,2.8,color,i%2?'gable':'commercial');
         block(x,z,3.4,2.8);
         for(const dx of [-.8,.8]) box(scene,x+dx,h*.67,z+1.43,.63,1,.08,0xb9d6d4);
         box(scene,x,.65,z+1.43,.63,1.3,.09,0x56676b);

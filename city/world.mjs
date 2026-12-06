@@ -1,7 +1,8 @@
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
-import {buildDistricts,cityRoads} from './districts.mjs?v=316';
+import {buildDistricts,cityRoads} from './districts.mjs?v=329-city';
+import {roofVisible} from './roof-visibility.mjs?v=329-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {buildFloors} from './floors.mjs?v=310';
+import {buildFloors} from './floors.mjs?v=329-city';
 import {mountCityCharacter} from './character.mjs?v=308';
 import {buildHouse} from './house.mjs?v=310';
 
@@ -29,6 +30,7 @@ export function createWorld(scene) {
   const cameraWalls=[];
   const items = [];
   const interiors=[];
+  const roomRoofs=[];
   let classroom=null;
   const scale=Math.sqrt(10);
   const bounds={x:47*scale,z:43*scale};
@@ -78,6 +80,53 @@ export function createWorld(scene) {
     mark('door',x,z,{pivot,door:bounds,title,width,closedAngle:rotation,openAngle:rotation+Math.PI*.48*swing});
   }
 
+  // Permanent architectural roofs are separate from the playable interior.
+  // Only the roof of the occupied building is cut away; unrelated roofs never change.
+  function buildingRoof(parent,x,z,y,width,depth,color,style='flat') {
+    const roof=new THREE.Group();roof.position.set(x,y,z);parent.add(roof);
+    const light=new THREE.Color(color).lerp(new THREE.Color(0xffffff),.18).getHex();
+    const dark=new THREE.Color(color).multiplyScalar(.75).getHex();
+    const W=width+.48,D=depth+.48;
+    box(roof,0,.10,0,W,.20,D,dark);
+    box(roof,0,.23,0,W+.12,.10,D+.12,light);
+    if(style==='gable'){
+      const rise=Math.min(1.18,D*.22),half=D/2,angle=Math.atan2(rise,half),length=Math.hypot(half,rise);
+      for(const side of [-1,1]){
+        const panel=box(roof,0,.29+rise/2,side*half/2,W+.10,.13,length+.14,color);
+        panel.rotation.x=side*angle;
+        for(let i=1;i<=4;i++){
+          const z=side*half*i/5;
+          const rib=box(roof,0,.38+rise*(1-i/5),z,W+.13,.055,.065,light);
+          rib.rotation.x=side*angle;
+        }
+      }
+      box(roof,0,.36+rise,0,W+.22,.13,.18,dark);
+      // Closed triangular ends rather than an open gap under the two panels.
+      const profile=new THREE.Shape();profile.moveTo(-half,.29);profile.lineTo(half,.29);profile.lineTo(0,.29+rise);profile.closePath();
+      const geo=new THREE.ShapeGeometry(profile);
+      for(const side of [-1,1]){
+        const end=new THREE.Mesh(geo,material(color));end.rotation.y=-side*Math.PI/2;
+        end.position.x=side*(W/2-.06);roof.add(end);
+      }
+    } else if(style==='awning'){
+      for(const dx of [-1,1])box(roof,dx*(W/2-.10),.33,0,.15,.18,D,dark);
+      box(roof,0,.34,D/2-.07,W,.15,.18,light);
+    } else {
+      for(const side of [-1,1]){
+        box(roof,side*(W/2-.12),.43,0,.20,.32,D,light);
+        box(roof,0,.43,side*(D/2-.12),W-.40,.32,.20,light);
+      }
+      if(style==='commercial'){
+        for(const dx of [-.8,.8]){
+          box(roof,dx,.47,-D*.22,.92,.40,.70,dark);
+          box(roof,dx,.69,-D*.22,.98,.07,.76,light);
+          for(const offset of [-.27,0,.27])box(roof,dx+offset,.55,-D*.22+.36,.045,.19,.025,light);
+        }
+      }
+    }
+    return roof;
+  }
+
   function room(x, z, color, doorColor, title) {
     const front = z + 3.5;
     locations.push({title,x,z:front});
@@ -86,12 +135,17 @@ export function createWorld(scene) {
       wall(x,z-3.5,9,.26,color),
       wall(x-4.4,z,.26,7,color),
       wall(x+4.4,z,.26,7,color),
-      wall(x-2.83,front,3.15,.24,color,1.3),
-      wall(x+2.83,front,3.15,.24,color,1.3),
+      wall(x-2.83,front,3.15,.24,color),
+      wall(x+2.83,front,3.15,.24,color),
       box(scene,x,2.76,front,8.9,.32,.42,doorColor)
     ];
-    interiors.push({x,z,occluders});
+    const roofColor={mosque:0x347c75,school:0xb47b4e,bakery:0x9d5e48,bookshop:0x668c80,supermarket:0x547d72,clinic:0x809fa1,pharmacy:0x719984,clothing:0xa47960,shop:0x9d6853}[title]??doorColor;
+    const style=['bakery','bookshop','shop'].includes(title)?'gable':title==='mosque'?'flat':'commercial';
+    const roof=buildingRoof(scene,x,z,2.93,9,7.3,roofColor,style);
+    const interior={x,z,width:8.8,depth:7,occluders,roof,title};
+    interiors.push(interior);roomRoofs.push(interior);
     door(x,front,2.35,doorColor,title);
+    return interior;
   }
 
   const house = new THREE.Group();
@@ -126,8 +180,9 @@ export function createWorld(scene) {
   box(facade,-9,2.63,-4.98,2.83,.15,1.22,0x886850);
   for(let x=-10.32;x<=-7.68;x+=.19) box(facade,x,3.12,-4.41,.035,.80,.04,wood);
   box(facade,-9,3.53,-4.41,2.82,.07,.075,wood);
-  box(facade,-9,6.72,-12.8,2.36,.18,3.64,0xbe805f);
-  for(const x of [-10.13,-7.87]) box(facade,x,6.16,-12.8,.11,1.12,3.63,stone);
+  // Rooftop terrace stair shelter is part of the roof, not the disappearing facade.
+  const terrace=buildingRoof(floors.groups[3],-9,-12.8,1.62,2.35,3.64,0xbe805f,'awning');
+  for(const x of [-10.13,-7.87])for(const z of [-14.42,-11.18])box(floors.groups[3],x,.81,z,.13,1.62,.13,stone);
   for(const x of [-10.71,-7.29]) {
     box(facade,x,.12,-4.85,.54,.34,.61,0xa4644e);
     round(facade,new THREE.IcosahedronGeometry(.36,1),x,.48,-4.85,0x538c58);
@@ -135,9 +190,11 @@ export function createWorld(scene) {
   for(const y of [.39,2.46,3.1,5.11]) for(const x of [-12.67,-5.33])
     box(facade,x,y,-5.18,4.82,.025,.015,0xbaa17d);
   room(9, -9, 0xe4ae80, 0x814542, 'shop');
-  room(9, 13, 0xffeed0, 0x347c75, 'mosque');
-  round(scene, new THREE.SphereGeometry(1.35, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-    9, 3, 12.8, 0x489a82);
+  const mosque=room(9, 13, 0xffeed0, 0x347c75, 'mosque');
+  round(mosque.roof,new THREE.CylinderGeometry(1.28,1.40,.28,24),0,.46,-.2,0xe9d9ae);
+  round(mosque.roof,new THREE.SphereGeometry(1.35,24,16,0,Math.PI*2,0,Math.PI/2),
+    0,.59,-.2,0x489a82);
+  round(mosque.roof,new THREE.CylinderGeometry(.055,.08,.25,10),0,2.02,-.2,0xd9b568);
   round(scene, new THREE.CylinderGeometry(.44, .51, 4.9, 12), 13.2, 2.45, 9.6, 0xeee1bc);
   round(scene, new THREE.ConeGeometry(.55, 1.1, 12), 13.2, 5.27, 9.6, 0x347c75);
 
@@ -531,7 +588,8 @@ export function createWorld(scene) {
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
 
-  buildDistricts(scene,{box,block,mark,locations});
+  buildDistricts(scene,{box,block,mark,locations,buildingRoof});
+  function updateRoofs(p){for(const room of roomRoofs)room.roof.visible=roofVisible(room,p,room.roof.visible);}
   const footprints={car:[1.02,1.47],taxi:[1.02,1.47],bike:[.36,.99],plane:[1.8,9.25]};
   const vehicles=items.filter(item=>footprints[item.kind]);
   const shape=(item,x=item.rig.position.x,z=item.rig.position.z,a=item.rig.rotation.y)=>rect(x,z,a,...footprints[item.kind]);
@@ -553,7 +611,7 @@ export function createWorld(scene) {
     }
     return vehicles.some(other=>other!==item&&other.rig.position.y<1&&overlaps(body,shape(other)));
   }
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,cameraWalls,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,cameraWalls,updateRoofs,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

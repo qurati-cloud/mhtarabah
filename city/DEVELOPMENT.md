@@ -21,3 +21,8 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Camera ray is shortened in front of registered wall/door geometry; pedestrian collision follows current door angle even while closing/opening. Existing occlusion fallback remains. No changes to stairs geometry yet.
 - School board no longer redraws when idle; stale-tab reward guard checks saved session and balance before paying. This is a local guard, not a server transaction. Numeric settings reject blank entries. Mosque includes the single available reciter in a selector and accepts Arabic digits in search.
 - Actual rendering and concurrent-tab race tests remain pending.
+
+## 2026-12-06 — architectural roofs and interior cutaway
+- Added complete roof geometry to the nine existing accessible buildings (gable, flat, commercial), mosque dome attached to roof, and permanent shelter/roofs in all twelve districts. Ground-level street facades closed to roof height. Rooftop terrace stair shelter stays with terrace.
+- Roof visibility uses the actual occupied room, a small boundary hysteresis, and ground/vehicle state. Upper home floors cut away only when below them; outside and on roof they remain visible. Stair destination floor remains visible during traversal. Camera height capped in rooms.
+- 14 pure visibility conditions passed in development; repeat with node city/roof-visibility.test.mjs. Actual WebGL/mobile appearance and stair traversal still unverified. No balance, account, or other game changes.
