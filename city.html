@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدينة محمد وحبيبة</title>
-<link rel="stylesheet" href="city/style.css?v=337-city">
+<link rel="stylesheet" href="city/style.css?v=340-city">
 </head>
 <body>
 <main>
@@ -36,6 +36,7 @@
     <div id="flight-orders" aria-hidden="true"></div>
     <section id="flight-panel" class="flight-panel" hidden>
       <p id="flight-task" aria-live="polite"></p>
+      <select id="flight-destination" aria-label="اختر وجهة الرحلة" hidden></select>
       <div id="flight-roles">
         <button type="button" data-role="passenger" data-text-key="city.html:passenger">راكب</button>
         <button type="button" data-role="pilot" data-text-key="city.html:pilot">قبطان</button>
@@ -43,6 +44,7 @@
       </div>
       <button id="flight-clear-tray" type="button" hidden data-text-key="city.html:flight-clear-tray">أعد آخر غرض</button>
       <button id="flight-command" type="button" hidden></button>
+      <button id="flight-depart" type="button" hidden data-text-key="city.html:flight-depart">ابدأ الرحلة</button>
       <button id="flight-close" type="button" data-text-key="city.html:closeRoles">إلغاء</button>
     </section>
     <button id="fullscreen" type="button" aria-label="ملء الشاشة" title="ملء الشاشة" aria-pressed="false">
@@ -126,8 +128,8 @@
   </details>
   <audio id="recitation" preload="none"></audio>
 </main>
-<script src="city/messages.js?v=339-city"></script>
+<script src="city/messages.js?v=340-city"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=339-city"></script>
+<script type="module" src="city/game.mjs?v=340-city"></script>
 </body>
 </html>

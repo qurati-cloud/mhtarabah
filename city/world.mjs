@@ -1,3 +1,4 @@
+import {airports} from './aviation.mjs?v=340-city';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=336-city';
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
@@ -640,6 +641,21 @@ export function createWorld(scene) {
   box(scene, 19,-.04,-10,8,.07,30,0x666b73);
   for(let i=-24;i<=4;i+=3) box(scene,19,.012,i,.17,.023,1.55,0xf6e5a4);
   vehicle('plane',19,-14,0xf0d18f);
+  for(const airport of airports){
+    const {id,x,z}=airport;
+    if(id!=='central'){
+      box(scene,x,-.035,z,12,.08,34,0x626b73);
+      for(let dz=-15;dz<=15;dz+=3)box(scene,x,.014,z+dz,.18,.025,1.45,0xf1e2af);
+      for(const side of [-1,1])for(let dz=-15;dz<=15;dz+=5)box(scene,x+side*5.7,.11,z+dz,.14,.18,.14,0xeedc9a);
+      box(scene,x+10,.025,z+1,8,.08,8,0xd2c5aa);
+      buildingRoof(scene,x+12,z,3.25,6,7,0x78968f,'commercial');
+      for(const dx of [-2.8,2.8])for(const dz of [-3.1,3.1]){box(scene,x+12+dx,1.55,z+dz,.24,3.1,.24,0x798f86);block(x+12+dx,z+dz,.26,.26);}
+      box(scene,x+12,.60,z-1.8,3.2,1.2,.65,0xb69870);block(x+12,z-1.8,3.2,.65);
+    }
+    const px=id==='central'?9:x+12,pz=id==='central'?-5:z+1.3;
+    mark('airportDesk',px,pz,{life:false,airport:id,range:1.75});
+    locations.push({title:'airport_'+id,x:px,z:pz,travel:true});
+  }
 
   // Vehicle showroom and three adjacent service bays, away from the main junction.
   const serviceLocations=[];
