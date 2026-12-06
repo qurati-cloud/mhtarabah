@@ -261,7 +261,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       });
     });
   }
-  function taxiOffer() {
+  function taxiOffer(canBoard=()=>true,onBoard=()=>{}) {
     if(trip())return;
     const index=state.taxiTrips%taxiRoutes.length,next=taxiRoutes[index],fare=fareFor(next);
     open('taxiJob',()=>{
@@ -270,10 +270,11 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       paragraph(text('taxiFare')+' '+number.format(fare));
       button(text('taxiBegin'),()=>{
         if(state.taxiActive)return;
+        if(!canBoard()){paragraph(text('taxiNoExit'));return;}
         state.taxiActive=true;
         state.taxiRoute={index,fare,id:globalThis.crypto?.randomUUID?.()??String(Date.now())};
         save();
-        panel.close();
+        panel.close();onBoard();
       });
     });
   }
@@ -317,8 +318,11 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   let schoolRequest=0;
   let schoolAudio=null;
   panel.addEventListener('close',()=>{schoolRequest++;schoolAudio?.pause();});
-  async function teaching() {
-    if(state.schoolSession){showSchool();return;}
+  async function teaching(group) {
+    if(state.schoolSession){
+      if(group&&state.schoolSession.group!==group){open('teach',()=>paragraph(text('schoolOtherRoom')+' · '+text(state.schoolSession.group)));return;}
+      showSchool();return;
+    }
     const request=++schoolRequest;
     open('teach',()=>paragraph(text('schoolLoading')));
     let items;
@@ -327,12 +331,12 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(!items?.length){open('teach',()=>paragraph(text('schoolUnavailable')));return;}
     open('teach',()=>{
       paragraph(text('chooseClass'));
-      for(const group of ['young','adult'])button(text(group),()=>{
+      for(const chosenGroup of group?[group]:['young','adult'])button(text(chosenGroup),()=>{
         if(state.schoolSession)return showSchool();
         const chosen=nextLesson(items,state.schoolSeen);
         if(!chosen.item)return;
         state.schoolSeen=chosen.seen;
-        state.schoolSession={...chosen.item,id:globalThis.crypto?.randomUUID?.()??String(Date.now()),group,stage:0,started:Date.now(),...schoolSettings()};
+        state.schoolSession={...chosen.item,id:globalThis.crypto?.randomUUID?.()??String(Date.now()),group:chosenGroup,stage:0,started:Date.now(),...schoolSettings()};
         save();panel.close();
       });
     });
@@ -636,7 +640,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(kind==='lessonCircle') {lessons.show(open);return;}
     if(kind==='takeCart'||kind==='checkoutCart'||kind.startsWith('cart-')) {shopping(kind);return;}
     if(purchases[kind]) buy(kind);
-    else if(kind==='teach') teaching();
+    else if(kind==='teach') teaching(item?.group);
     else care(kind);
   }};
 }

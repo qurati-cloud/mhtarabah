@@ -1,11 +1,11 @@
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=331-city';
+import {createWorld} from './world.mjs?v=332-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=331-city';
-import {stairPoint} from './floors.mjs?v=329-city';
+import {bindLife} from './life.mjs?v=332-city';
+import {stairPoint} from './floors.mjs?v=332-city';
 import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
@@ -194,11 +194,35 @@ function initialize() {
   function atTaxiStop() {
     return mounted?.kind==='taxi' && life.trip && Math.hypot(position.x-life.trip.x,position.z-life.trip.z)<2.1;
   }
+  function rearAccess(item) {
+    // The whole boarding path outside the body must be clear.
+    for(const side of [1,-1]){
+      const door=item.rig.userData.doors.find(d=>d.row===1&&d.side===side);
+      if(!door)continue;
+      const safe=[1.55,1.95,2.35].every(x=>{
+        const p=item.rig.localToWorld(new THREE.Vector3(side*x,0,-.58));
+        return !world.obstructed(p.x,p.z,1)&&!world.vehicleAt(p.x,p.z);
+      });
+      if(safe)return door;
+    }
+    return null;
+  }
+  function passengerAnimation(item,boarding,door=rearAccess(item)){
+    if(!door){showHint('taxiNoExit');return false;}
+    const data=item.rig.userData,index=life.taxiTrips%data.riderCharacters.length,rider=data.riderCharacters[index];
+    data.riders.forEach(a=>a.visible=false);data.rider=rider.avatar;
+    animation={item,start:time,duration:boarding?1.9:2.15,passenger:true,boarding,door,rider};
+    return true;
+  }
+  function offerTaxi(item){
+    let door;
+    life.taxiOffer(()=>Boolean(door=rearAccess(item)),()=>passengerAnimation(item,true,door));
+  }
   function use() {
     if (life.open||animation) return;
     if (mounted) {
       if(flight?.payment) return;
-      if(atTaxiStop()) {life.arriveTaxi();return;}
+      if(atTaxiStop()) {passengerAnimation(mounted,false);return;}
       if(flight?.altitude>.15 || flight?.airborne) return showHint('landFirst');
       const leaving = mounted;
       let exitPoint=null;
@@ -230,6 +254,7 @@ function initialize() {
         position.set(exitPoint.x,0,exitPoint.z);
         if(leaving.kind==='taxi') {
           leaving.rig.userData.rider.visible=false;
+          leaving.rig.userData.rider.visible=Boolean(life.trip);
           life.parkTaxi(leaving);
         }
       } else {
@@ -286,7 +311,7 @@ function initialize() {
         position.set(item.x, 0, item.z);
       }
       if (kind === 'swing') completed.add('swing');
-      if(kind==='taxi'&&!life.trip) life.taxiOffer();
+      if(kind==='taxi'&&!life.trip) offerTaxi(item);
 
     } else {
       animation = {item, start:time, duration:kind === 'slide' ? 1.35 : 1.05, origin:item.prop?.position.clone()};
@@ -676,7 +701,7 @@ function initialize() {
           }
         }
       } else if (driving) {
-        if(mounted.kind==='taxi') {
+        if(mounted.kind==='taxi'&&!animation?.passenger) {
           const data=mounted.rig.userData;
           if(life.trip && !data.rider.visible) {
             data.riderIndex=life.taxiTrips%data.riders.length;
@@ -732,7 +757,28 @@ function initialize() {
     if (animation) {
       const {item,start,duration,from,rotation,origin}=animation;
       const phase=Math.min(1,(time-start)/duration);
-      if(animation.vehicleEnter||animation.vehicleExit) {
+      if(animation.passenger){
+        const {door,rider,boarding}=animation,side=door.side;
+        const t=THREE.MathUtils.clamp((phase-.22)/.58,0,1),walk=boarding?1-t:t;
+        const open=Math.min(1,phase/.22,(1-phase)/.20);
+        door.pivot.rotation.y=-side*1.12*open;
+        const body=rider.avatar;body.visible=true;
+        body.position.set(THREE.MathUtils.lerp(.36,side*2.35,walk),.78*(1-walk),-.58);
+        body.scale.setScalar(THREE.MathUtils.lerp(.48,1,walk));
+        body.rotation.y=walk>.55?side*(boarding?-Math.PI/2:Math.PI/2):0;
+        rider.crouch(.37*(1-walk));rider.seat(walk<.45);
+        if(walk>=.45)for(let i=0;i<2;i++){
+          const stride=Math.sin((phase*9+i*.5)*Math.PI*2)*.13;
+          rider.feet[i].position.y=.12+Math.max(0,stride);
+          rider.feet[i].position.z=stride;
+          rider.arms[i].rotation.x=-stride*2;
+        }
+        if(phase===1){
+          door.pivot.rotation.y=0;
+          if(!boarding){body.visible=false;life.arriveTaxi();}
+          else{body.position.set(.36,.78,-.58);body.rotation.y=0;rider.seat(true);}
+        }
+      } else if(animation.vehicleEnter||animation.vehicleExit) {
         const {door,vehicleEnter,exitPoint,outside}=animation;
         const side=door.side;
         const seat=item.rig.localToWorld(new THREE.Vector3(-.36,.78,.22));
@@ -753,7 +799,7 @@ function initialize() {
           if(phase===1) {
             mounted=item;roadSpeed=0;facing=item.rig.rotation.y;
             position.set(item.rig.position.x,0,item.rig.position.z);
-            if(item.kind==='taxi'&&!life.trip)life.taxiOffer();
+            if(item.kind==='taxi'&&!life.trip){const boarded=item;queueMicrotask(()=>offerTaxi(boarded));}
           }
         } else {
           const t=THREE.MathUtils.clamp((phase-.28)/.52,0,1);
@@ -765,7 +811,7 @@ function initialize() {
             mounted=null;roadSpeed=0;
             item.x=item.rig.position.x;item.z=item.rig.position.z;
             position.set(exitPoint.x,0,exitPoint.z);
-            if(item.kind==='taxi'){item.rig.userData.rider.visible=false;life.parkTaxi(item);}
+            if(item.kind==='taxi'){item.rig.userData.rider.visible=Boolean(life.trip);life.parkTaxi(item);}
           }
         }
       } else if(item.kind==='slide') {
@@ -784,7 +830,7 @@ function initialize() {
         } else if(phase>.91) {
           const leave=(phase-.91)/.09;
           const opposite=item.descending?item.flight.end:item.flight.start;
-          const landingZ=end.z+Math.sign(end.z-opposite)*.38;
+          const landingZ=end.z+Math.sign(end.z-opposite)*.46;
           avatar.position.set(end.x,end.y,THREE.MathUtils.lerp(end.z,landingZ,leave));
           if(phase===1) {
             floor=item.next;
@@ -866,7 +912,7 @@ function initialize() {
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
-    const labelText = label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : text(label);
+    const labelText = label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
       lastAction = labelText;

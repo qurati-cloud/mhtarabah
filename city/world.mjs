@@ -4,9 +4,9 @@ import {roofVisible} from './roof-visibility.mjs?v=329-city';
 import {loopRoute,routePose,trafficAdvance} from './traffic.mjs?v=331-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {buildFloors} from './floors.mjs?v=329-city';
+import {buildFloors} from './floors.mjs?v=332-city';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {buildHouse} from './house.mjs?v=310';
+import {buildHouse} from './house.mjs?v=332-city';
 
 const materials = new Map();
 function material(color) {
@@ -33,7 +33,7 @@ export function createWorld(scene) {
   const items = [];
   const interiors=[];
   const roomRoofs=[];
-  let classroom=null;
+  const classrooms=[];
   const scale=Math.sqrt(10);
   const bounds={x:47*scale,z:43*scale};
   const width=bounds.x*2, depth=bounds.z*2;
@@ -142,7 +142,7 @@ export function createWorld(scene) {
       box(scene,x,2.76,front,8.9,.32,.42,doorColor),
       box(scene,x,2.41,front,2.51,.38,.24,color)
     ];
-    const roofColor={mosque:0x347c75,school:0xb47b4e,bakery:0x9d5e48,bookshop:0x668c80,supermarket:0x547d72,clinic:0x809fa1,pharmacy:0x719984,clothing:0xa47960,shop:0x9d6853}[title]??doorColor;
+    const roofColor={mosque:0x347c75,school:0xb47b4e,schoolAdult:0x8b775c,bakery:0x9d5e48,bookshop:0x668c80,supermarket:0x547d72,clinic:0x809fa1,pharmacy:0x719984,clothing:0xa47960,shop:0x9d6853}[title]??doorColor;
     const style=['bakery','bookshop','shop'].includes(title)?'gable':title==='mosque'?'flat':'commercial';
     const roof=buildingRoof(scene,x,z,2.93,9,7.3,roofColor,style);
     cameraWalls.push(...occluders.slice(-2));
@@ -245,11 +245,12 @@ export function createWorld(scene) {
   for(const place of [
     {kind:'supermarket',service:'grocer',x:32,z:-11,color:0x77a58a,person:'grocer'},
     {kind:'clothing',service:'clothing',x:17,z:-29,color:0xcba685,person:'librarian'},
-    {kind:'school',service:'teach',x:-27,z:-16,color:0xe6cb91,person:'teacher'},
+    {kind:'school',service:'teach',group:'young',x:-27,z:-16,color:0xe6cb91,person:'teacher'},
+    {kind:'schoolAdult',service:'teach',group:'adult',x:-37,z:-16,color:0xd2be97,person:'teacher'},
     {kind:'clinic',service:'clinic',x:-23,z:-30,color:0xa5c1bb,person:'teacher'},
     {kind:'pharmacy',service:'pharmacy',x:-12,z:-29,color:0x9fb987,person:'pharmacist'}
   ]) {
-    const {x,z,kind,service,color,person}=place;
+    const {x,z,kind,service,color,person,group}=place;
     room(x,z,color,0x426c64,kind);
     box(scene,x+2,.53,z-.72,2.1,1.06,.70,0xad8964);
     block(x+2,z-.72,2.1,.70);
@@ -257,7 +258,7 @@ export function createWorld(scene) {
     clerk.avatar.position.set(x+2,.055,z-1.45);
     clerk.avatar.scale.setScalar(1.18);
     block(x+2,z-1.45,.62,.52);
-    mark(kind==='supermarket'?'checkoutCart':service,x+2,z+.15,{range:1.42,life:true});
+    mark(kind==='supermarket'?'checkoutCart':service,x+2,z+.15,{range:1.42,life:true,group});
     if(kind==='supermarket') {
       mark('takeCart',x+2.8,z+2.55,{range:1.12,life:true});
       for(const [key,dx,dz] of [['apples',-3,-.5],['rice',-1.25,-.5],['milk',-3,.8],['soap',-1.25,.8]]) {
@@ -265,7 +266,7 @@ export function createWorld(scene) {
         box(scene,x+dx,.88,z+dz-.42,.54,.13,.17,0xe3bd65);
       }
     }
-    if(kind==='school') {
+    if(group) {
       box(scene,x-1.7,1.56,z-3.30,3.9,1.27,.12,0x466759);
       const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=320;
       const ctx=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);
@@ -287,10 +288,11 @@ export function createWorld(scene) {
         students.push(student);
       }
       // The teacher activity is reached from the clear space in front of the board.
-      const teacherMark=items.find(i=>i.kind==='teach');
+      const teacherMark=items.find(i=>i.kind==='teach'&&i.group===group);
       teacherMark.x=x-.7;teacherMark.z=z-2.1;teacherMark.range=1.55;
       let last=null;
-      classroom={update(session,time,settings){
+      classrooms.push({group,update(session,time,settings){
+        if(session?.group!==group)session=null;
         const phrase=session?.phrase??'';
         if(phrase!==last){
           ctx.fillStyle='#244d42';ctx.fillRect(0,0,1024,320);
@@ -304,11 +306,11 @@ export function createWorld(scene) {
         }
         students.forEach((s,i)=>{
           s.avatar.visible=i<settings.students;
-          s.avatar.scale.setScalar(session?.group==='adult'?1:.73);
+          s.avatar.scale.setScalar(group==='adult'?1:.73);
           s.head.rotation.y=session?Math.sin(time*1.5+i)*.09:0;
           s.arms[1].rotation.x=session?.stage===2?-.55-Math.sin(time*3+i)*.2:-.18;
         });
-      }};
+      }});
     } else {
       for(const dx of [-3,-1.25]) {
         block(x+dx,z-1.2,1.22,.61);
@@ -466,10 +468,11 @@ export function createWorld(scene) {
           rider.avatar.scale.setScalar(.48);
           rider.seat(true);
           rider.avatar.visible=false;
-          return rider.avatar;
+          return rider;
         });
-        rig.userData.riders=riders;
-        rig.userData.rider=riders[0];
+        rig.userData.riderCharacters=riders;
+        rig.userData.riders=riders.map(r=>r.avatar);
+        rig.userData.rider=riders[0].avatar;
       }
       for(const dx of [-.88,.88]) for(const dz of [-.83,.87]) {
         const wheel=round(rig,new THREE.CylinderGeometry(.33,.33,.25,15),dx,.32,dz,0x252d34);
@@ -660,7 +663,7 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,cameraWalls,updateRoofs,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

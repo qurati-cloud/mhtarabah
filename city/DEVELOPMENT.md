@@ -33,3 +33,8 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Added up to twelve lightweight autonomous cars on six closed lane circuits, acceleration/braking, look-ahead, swept movement and checked spawn positions. Player collision checks include active traffic; autonomous traffic also checks the player on foot. District trees registered as blockers. Count and speed are editable numeric text settings.
 - Expanded taxi destinations from four to thirteen, persisted route/fare and parked taxi pose, preserved active legacy destination and original fare, local stale-tab payout guard and deterministic rider rotation. Prices editable via existing text settings. No resets of existing state.
 - Seven pure traffic checks passed in development. Browser/mobile driving, traffic circuit obstructions/deadlocks, multi-tab race conditions, parking recovery and passenger animations remain pending. No other game logic changed.
+
+## 2026-12-06 — taxi passenger, separate classrooms, stair access
+- Added rear-door boarding/alighting sequence for each rotating taxi rider; check clearance at three points per side; keep active passenger seated when driver leaves; reward after exit animation. Existing route and fare state retained.
+- Added separate adult school building, board and students; selected class controls the physical room and prevents completing the active class in the other building. School labels registered.
+- Improved stair landing spacing, moved basement shelving away from access, blocked walking through stairwell on all floors, bounded interpolation. Verified source anchors only; actual vehicle seating, passenger path, stairs, classroom geometry and phone rendering still need browser playtest.

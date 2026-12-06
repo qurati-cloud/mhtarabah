@@ -1,4 +1,6 @@
 window.mhPageTextDefaults = {
+  schoolAdult:'مدرسة الكبار',
+  schoolOtherRoom:'أكمل الحصة الجارية في الصف الآخر',
   trafficCount:'8',
   trafficSpeed:'4',
   taxiBaseFare:'20',

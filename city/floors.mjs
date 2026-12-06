@@ -13,11 +13,12 @@ export function slab(parent, box, y, height, color) {
 }
 
 export function stairPoint(item, progress) {
-  const t=item.descending ? 1-progress : progress;
+  const clamped=Math.max(0,Math.min(1,progress));
+  const t=item.descending ? 1-clamped : clamped;
   const count=item.flight.count;
   const step=Math.min(count-1,Math.floor(t*count));
   const fraction=t*count-step;
-  const rise=(step+Math.min(1,fraction*1.7))/count;
+  const rise=(step+Math.min(1,fraction*2.4))/count;
   const f=item.flight;
   return {x:f.x,z:THREE.MathUtils.lerp(f.start,f.end,t),y:f.base+rise*f.rise};
 }
@@ -53,7 +54,7 @@ export function buildFloors(scene, {box, mark}) {
     }
   }
   const [basement,,upper,roof]=groups;
-  for(const x of [-13.1,-10.8,-8.5]) {
+  for(const x of [-13.1,-11.45,-6.7]) {
     for(const y of [.25,.74,1.23]) box(basement,x,y,-15,1.45,.10,.48,0x937053);
     for(const dx of [-.64,.64]) box(basement,x+dx,.72,-15,.08,1.45,.43,0x5d594f);
     box(basement,x,.46,-14.95,.43,.26,.39,0xd5ab6d);
@@ -96,12 +97,12 @@ export function buildFloors(scene, {box, mark}) {
       .08,.075,Math.hypot(f.end-f.start,f.rise),0x705240);
     rail.rotation.x=-Math.atan2(f.rise,f.end-f.start);
     if(f.end<f.start) rail.rotation.x+=Math.PI;
-    const approach=(z)=>z+(z===front?.38:-.38);
+    const approach=(z)=>z+(z===front?.46:-.46);
     mark('stairsUp',f.x,approach(f.start),{floor,next:floor+1,flight:f,descending:false,range:.92});
     mark('stairsDown',f.x,approach(f.end),{floor:floor+1,next:floor,flight:f,descending:true,range:.92});
   }
   const collisions={
-    0:[[-12.7,-11.7,2.7,.8],...[-13.1,-10.8,-8.5].map(x=>[x,-15,1.45,.48])],
+    0:[[-12.7,-11.7,2.7,.8],...[-13.1,-11.45,-6.7].map(x=>[x,-15,1.45,.48])],
     2:[[-12.7,-11.7,2.7,.8],[-5.45,-12.75,2.12,.83],[-6.06,-14.9,1.26,.31]],
     3:[[-5.25,-9.2,1.65,.68],...[-14.35,-3.68].flatMap(x=>[-14.62,-6.37].map(z=>[x,z,.67,.68]))]
   };
@@ -117,7 +118,7 @@ export function buildFloors(scene, {box, mark}) {
     }
   }
   return {levels, groups, blocked(x,z,floor) {
-    if(floor!==0 && x>left-.18 && x<right+.18 && z>back+.09 && z<front-.09) return true;
+    if(x>left-.18 && x<right+.18 && z>back+.09 && z<front-.09) return true;
     return (collisions[floor]??[]).some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+.24&&Math.abs(z-cz)<d/2+.24);
   }, update(floor,inside,transition) {
     for(const level of [0,2,3])groups[level].visible=visibleFloor(level,floor,inside,transition?.next);
