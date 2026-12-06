@@ -8,7 +8,7 @@ import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily
 import {newNeeds,tickNeeds,restoreNeeds} from './needs.mjs?v=333-city';
 import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
 import {districts,cityRoads} from './districts.mjs?v=331-city';
-import {mountLessons} from './lesson.mjs?v=318';
+import {mountLessons} from './lesson.mjs?v=343-city';
 const cityDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
 const today=()=>cityDate.format(new Date());
 function dailyDistrict(day) {
@@ -52,10 +52,10 @@ const lessons={
   adult:[['budgetQuestion',['coins15','coins30','coins20'],2],['careQuestion',['shareMedicine','askDoctor','guessDose'],1]]
 };
 
-function loadState() {
+function loadState(storage) {
   const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",taxiRoute:null,taxiPark:null,schoolSeen:[],schoolSession:null,farm:cleanFarm(null),garage:cleanGarage(null),jobs:cleanJobs(null),property:cleanProperty(null),aviation:cleanAviation(null),daily:cleanDaily(null,today()),ledger:[]};
   try {
-    const saved=JSON.parse(localStorage.getItem(storageKey));
+    const saved=JSON.parse(storage.getItem(storageKey));
     if(saved && typeof saved==='object') {
       for(const key of ['money','sales','graded','delivered','taxiTrips']) {
         if(Number.isSafeInteger(saved[key]) && saved[key]>=0) initial[key]=saved[key];
@@ -88,16 +88,16 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,environment,isDrivingTaxi=()=>false}) {
-  const state=loadState();
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,environment,storage,isDrivingTaxi=()=>false}) {
+  const state=loadState(storage);
   // New needs data belongs to the selected child profile. Never move or overwrite the legacy wallet.
   const identity=[localStorage.getItem('mh-selected-owner')||'local',localStorage.getItem('mh-selected-profile')||'guest'].map(encodeURIComponent).join(':');
-  const needsKey='mh-city-needs-v1:'+identity;
+  const needsKey=storage.householdKey??('mh-city-needs-v1:'+identity);
   let household={needs:{},pantry:{},meals:{},outfits:{},family:{},selected:'mohammad'};
-  try{const old=JSON.parse(localStorage.getItem(needsKey));if(old&&typeof old==='object'){household.needs=old.needs&&typeof old.needs==='object'?old.needs:{};household.pantry=old.pantry&&typeof old.pantry==='object'?old.pantry:{};household.meals=old.meals&&typeof old.meals==='object'?old.meals:{};household.selected=avatarIds.includes(old.selected)?old.selected:'mohammad';household.outfits=old.outfits&&typeof old.outfits==='object'?old.outfits:{};household.family=old.family&&typeof old.family==='object'?old.family:{};}}catch{}
+  try{const old=JSON.parse(storage.getItem(needsKey));if(old&&typeof old==='object'){household.needs=old.needs&&typeof old.needs==='object'?old.needs:{};household.pantry=old.pantry&&typeof old.pantry==='object'?old.pantry:{};household.meals=old.meals&&typeof old.meals==='object'?old.meals:{};household.selected=avatarIds.includes(old.selected)?old.selected:'mohammad';household.outfits=old.outfits&&typeof old.outfits==='object'?old.outfits:{};household.family=old.family&&typeof old.family==='object'?old.family:{};}}catch{}
   const needsButton=document.getElementById('city-needs');
   const personal=()=>household.needs[household.selected]??=newNeeds();
-  function saveHousehold(){try{localStorage.setItem(needsKey,JSON.stringify(household));}catch{}}
+  function saveHousehold(){try{storage.setItem(needsKey,JSON.stringify(household));}catch{}}
   function selectNeeds(name){if(!avatarIds.includes(name))name='mohammad';household.selected=name;household.needs[name]=newNeeds(household.needs[name]);saveHousehold();updateNeedsButton();}
   function updateNeedsButton(){const v=Object.values(personal()),avg=Math.round(v.reduce((s,n)=>s+n,0)/v.length);needsButton.textContent=text('needsTitle')+' '+number.format(avg)+'٪';}
   let elapsed=0;
@@ -229,7 +229,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   let mapDot,mapLabel, cart=null, adventure=null, mapBounds=bounds;
   const litter=new Set();
   const dailyButton=document.getElementById('daily-lesson');
-  const lessons=mountLessons(panel,()=>{earn(5);updateDaily();});
+  const lessons=mountLessons(panel,()=>{earn(5);updateDaily();},storage);
   function updateDaily() {
     const complete=lessons.completedToday();
     const label=text(complete?'dailyLessonDone':'dailyLesson');
@@ -244,7 +244,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     updateDelivery();
     updateTaxiTask();
     updateDistrictTask();
-    try { localStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
+    try { storage.setItem(storageKey,JSON.stringify(state)); } catch {}
   }
   let navGoal=null;
   function currentDaily(){if(state.daily.day!==today())state.daily=cleanDaily(null,today());return state.daily;}
@@ -259,7 +259,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         if(!done&&count>=m.goal)button(text('dailyClaim'),()=>{
           const current=currentDaily();if(current.day!==d.day)return missionsPanel();
           // Prevent simple duplicate claims from older tabs; not a server-side transaction.
-          try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved?.daily?.day===d.day&&saved.daily.claimed?.includes(m.id)){if(!current.claimed.includes(m.id))current.claimed.push(m.id);missionsPanel();return;}if(Number.isSafeInteger(saved?.money)&&saved.money>=0)state.money=saved.money;}catch{return;}
+          try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.daily?.day===d.day&&saved.daily.claimed?.includes(m.id)){if(!current.claimed.includes(m.id))current.claimed.push(m.id);missionsPanel();return;}if(Number.isSafeInteger(saved?.money)&&saved.money>=0)state.money=saved.money;}catch{return;}
           if(claimDaily(current,m.id))earn(numberSetting(text('dailyExtraReward'),12,0,1000),'ledgerDailyMission');
           missionsPanel();
         });
@@ -423,13 +423,15 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(fare&&!debit(fare,'ledgerFlightTicket')){aviation.active=null;return null;}
     save();return aviation.active;
   }
-  function flightSaved(id){try{return JSON.parse(localStorage.getItem(storageKey))?.aviation?.active?.id===id;}catch{return false;}}
+  function flightSaved(id){try{return JSON.parse(storage.getItem(storageKey))?.aviation?.active?.id===id;}catch{return false;}}
   function flightServe(id,index){
-    if(!flightSaved(id)||!serveAviation(aviation,id,index))return false;
+    try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.aviation?.active?.id!==id||saved.aviation.active.served?.includes(index))return false;if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return false;}
+    if(!serveAviation(aviation,id,index))return false;
     earn(aviation.active.tip,'ledgerFlightTip');return true;
   }
   function flightFinish(id){
     if(!flightSaved(id))return false;
+    try{const saved=JSON.parse(storage.getItem(storageKey));if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return false;}
     const a=finishAviation(aviation,id);if(!a)return false;
     const wage=a.role==='attendant'&&a.served.length<6?0:a.wage;
     earn(wage,'ledgerFlightWage');dailyEvent('flight');return true;
@@ -516,7 +518,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   function finishWork(){
     const a=jobs.active;if(!a||a.index!==a.steps.length)return;
-    try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved?.jobs?.active?.id!==a.id){jobs.active=null;paragraph(text('jobAlreadyPaid'));return;}if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return;}
+    try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.jobs?.active?.id!==a.id){jobs.active=null;paragraph(text('jobAlreadyPaid'));return;}if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return;}
     const result=completeJob(jobs,a.id);if(!result)return;earn(result.wage,'ledgerJob');dailyEvent('work');
     open('job_'+result.kind,()=>{paragraph(text('jobReward')+' '+number.format(result.wage));paragraph(text('jobRank')+' '+text('jobRank_'+rank(result.kind)));button(text('jobResume'),()=>panel.close());});
   }
@@ -659,8 +661,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(!trip()||!state.taxiRoute)return false;
     const active=state.taxiRoute;
     try{
-      const saved=JSON.parse(localStorage.getItem(storageKey));
-      if(!saved?.taxiActive||saved.taxiRoute?.id!==active.id){
+      const saved=JSON.parse(storage.getItem(storageKey));
+      if(!saved?.taxiActive||(saved.taxiRoute?.id!==active.id&&!(saved.taxiRoute==null&&active.id==='legacy-'+saved.taxiTrips))){
         state.taxiActive=false;state.taxiRoute=null;
         open('taxiJob',()=>paragraph(text('taxiAlreadyPaid')));return false;
       }
@@ -733,7 +735,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
           if(state.schoolSession!==s)return;
           // A stale tab must not pay the same saved lesson twice.
           try{
-            const saved=JSON.parse(localStorage.getItem(storageKey));
+            const saved=JSON.parse(storage.getItem(storageKey));
             if(!saved?.schoolSession||saved.schoolSession.id!==s.id||saved.schoolSession.started!==s.started){
               state.schoolSession=null;panel.close();return;
             }

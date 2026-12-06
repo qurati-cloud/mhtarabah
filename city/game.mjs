@@ -1,3 +1,4 @@
+import {openCityStorage} from './save.mjs?v=343-city';
 import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose} from './aviation.mjs?v=340-city';
 import {avatarIds} from './family.mjs?v=335-city';
@@ -7,7 +8,7 @@ import {mountCityCharacter} from './character.mjs?v=335-city';
 import {createWorld} from './world.mjs?v=342-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=342-city';
+import {bindLife} from './life.mjs?v=343-city';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -21,7 +22,8 @@ const audio = byId('recitation');
 const mission = byId('mission');
 status.textContent = text('loading');
 
-function initialize() {
+async function initialize() {
+  const storage=await openCityStorage(text);
   const renderer = new THREE.WebGLRenderer({antialias: true, alpha: false});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
   renderer.setClearColor(0xc3e6ef);
@@ -38,7 +40,7 @@ function initialize() {
   const environment=bindEnvironment(scene,renderer,text,resize);
   const clock=byId('city-clock');
   let minute=480, day=1, clockTick=-1;
-  try {const saved=JSON.parse(localStorage.getItem('mh-city-clock-v1'));if(Number.isFinite(saved?.minute)&&saved.minute>=0&&saved.minute<1440)minute=saved.minute;if(Number.isSafeInteger(saved?.day)&&saved.day>0)day=saved.day;}catch{}
+  try {const saved=JSON.parse(storage.getItem('mh-city-clock-v1'));if(Number.isFinite(saved?.minute)&&saved.minute>=0&&saved.minute<1440)minute=saved.minute;if(Number.isSafeInteger(saved?.day)&&saved.day>0)day=saved.day;}catch{}
   const daylight=new THREE.Color(0xc3e6ef),night=new THREE.Color(0x172844),sky=new THREE.Color(),overcast=new THREE.Color(0x879aaa);
   function updateClock(dt,sleeping) {
     const speed=Number(text('clockSpeed'))||2;
@@ -56,7 +58,7 @@ function initialize() {
     ambient.intensity=.55+1.65*light*(1-weather.cover*.20);sun.intensity=.12+1.88*light*(1-weather.cover*.65);
     byId('city-weather').textContent=text('weather_'+weather.kind);
     clock.textContent=text('cityDay')+' '+day+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-    if(m%5===0)try{localStorage.setItem('mh-city-clock-v1',JSON.stringify({minute,day}));}catch{}
+    if(m%5===0)try{storage.setItem('mh-city-clock-v1',JSON.stringify({minute,day}));}catch{}
     world.updateLamps?.(light);
     return elapsed;
   }
@@ -66,7 +68,7 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
@@ -1142,9 +1144,7 @@ function initialize() {
   requestAnimationFrame(frame);
 }
 
-try {
-  initialize();
-} catch (error) {
+initialize().catch(error=>{
   console.error(error);
-  status.textContent = text('failed');
-}
+  status.textContent=text('failed');
+});

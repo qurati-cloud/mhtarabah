@@ -19,10 +19,8 @@ const starterItems=openingLesson.map((phrase,index)=>({
 }));
 const dateFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
 const progressKey='mh-city-lesson-progress';
-function progress() {
-  try { return JSON.parse(localStorage.getItem(progressKey)) ?? {}; } catch { return {}; }
-}
-export function mountLessons(panel,done) {
+export function mountLessons(panel,done,storage=localStorage) {
+  function progress(){try{return JSON.parse(storage.getItem(progressKey))??{};}catch{return {};}}
   const content=panel.querySelector('#life-content');
   let api,canEdit=false,items=starterItems, audio=null, studio=null, view=0;
   const doc=(key)=>api.data.doc(api.db,'siteContent',key);
@@ -126,7 +124,7 @@ export function mountLessons(panel,done) {
         const current=progress(), today=dateFormat.format(new Date());
         if((current.date!==today||!items.some(x=>x.id===current.last))&&!current.done?.includes(selected.id)) {
           try {
-            localStorage.setItem(progressKey,JSON.stringify({date:today,last:selected.id,done:[...(current.done??[]),selected.id]}));
+            storage.setItem(progressKey,JSON.stringify({date:today,last:selected.id,done:[...(current.done??[]),selected.id]}));
             done();
           } catch {}
         }
