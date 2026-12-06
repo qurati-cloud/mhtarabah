@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';
+import {newNeeds,tickNeeds,restoreNeeds} from './needs.mjs';
+const n=newNeeds({hunger:4,thirst:200,energy:70});assert.equal(n.hunger,35);assert.equal(n.thirst,100);assert.equal(n.energy,70);assert(tickNeeds(newNeeds(),120,'running').thirst<tickNeeds(newNeeds(),120,'walking').thirst);assert(tickNeeds(newNeeds({energy:50}),120,'sleep').energy>50);assert.equal(restoreNeeds(newNeeds({hunger:40}),'eat').hunger,72);assert.equal(restoreNeeds(newNeeds({hygiene:90}),'shower').hygiene,100);assert.equal(tickNeeds(newNeeds({rest:35}),120,'walking').rest,35);assert.equal(tickNeeds(newNeeds(),120,'walking',0).thirst,100);

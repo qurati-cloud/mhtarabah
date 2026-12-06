@@ -6,7 +6,7 @@ import {sweep} from './vehicle-physics.mjs?v=325-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=332-city';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {buildHouse} from './house.mjs?v=332-city';
+import {buildHouse} from './house.mjs?v=333-city';
 
 const materials = new Map();
 function material(color) {
@@ -33,6 +33,7 @@ export function createWorld(scene) {
   const items = [];
   const interiors=[];
   const roomRoofs=[];
+  const lamps=[];
   const classrooms=[];
   const scale=Math.sqrt(10);
   const bounds={x:47*scale,z:43*scale};
@@ -146,6 +147,8 @@ export function createWorld(scene) {
     const style=['bakery','bookshop','shop'].includes(title)?'gable':title==='mosque'?'flat':'commercial';
     const roof=buildingRoof(scene,x,z,2.93,9,7.3,roofColor,style);
     cameraWalls.push(...occluders.slice(-2));
+    const light=box(scene,x,2.67,z,.92,.09,.32,0xffe1a0);
+    light.material=light.material.clone();lamps.push(light.material);
     const interior={x,z,width:8.8,depth:7,occluders,roof,title};
     interiors.push(interior);roomRoofs.push(interior);
     door(x,front,2.35,doorColor,title);
@@ -596,6 +599,10 @@ export function createWorld(scene) {
   marker.visible=false;
 
   buildDistricts(scene,{box,block,mark,locations,buildingRoof});
+  for(const [x,z] of [[-9,-8],[-9,-13],[-13,-8],[-5,-8],[-13,-13],[-5,-13]]){
+    const lamp=box(scene,x,2.60,z,.42,.11,.42,0xffdfaa);house.add(lamp);lamp.material=lamp.material.clone();lamps.push(lamp.material);
+  }
+  function updateLamps(daylight){for(const mat of lamps){mat.emissive.setHex(0xffcc73);mat.emissiveIntensity=.15+(1-daylight)*1.35;}}
   function updateRoofs(p){for(const room of roomRoofs)room.roof.visible=roofVisible(room,p,room.roof.visible);}
   const footprints={car:[1.02,1.47],taxi:[1.02,1.47],bike:[.36,.99],plane:[1.8,9.25]};
   const vehicles=items.filter(item=>footprints[item.kind]);
@@ -663,7 +670,7 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

@@ -1,10 +1,10 @@
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=332-city';
+import {createWorld} from './world.mjs?v=333-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=332-city';
+import {bindLife} from './life.mjs?v=333-city';
 import {stairPoint} from './floors.mjs?v=332-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -37,10 +37,12 @@ function initialize() {
   try {const saved=JSON.parse(localStorage.getItem('mh-city-clock-v1'));if(Number.isFinite(saved?.minute)&&saved.minute>=0&&saved.minute<1440)minute=saved.minute;if(Number.isSafeInteger(saved?.day)&&saved.day>0)day=saved.day;}catch{}
   const daylight=new THREE.Color(0xc3e6ef),night=new THREE.Color(0x172844),sky=new THREE.Color();
   function updateClock(dt,sleeping) {
-    minute+=dt*(sleeping?180:2);
+    const speed=Number(text('clockSpeed'))||2;
+    const elapsed=dt*(sleeping?180:Math.max(.5,Math.min(10,speed)));
+    minute+=elapsed;
     if(minute>=1440){day+=Math.floor(minute/1440);minute%=1440;}
     const m=Math.floor(minute);
-    if(m===clockTick)return;
+    if(m===clockTick)return elapsed;
     clockTick=m;
     const light=THREE.MathUtils.clamp(Math.min((m-300)/120,(1200-m)/120),0,1);
     sky.copy(night).lerp(daylight,light);
@@ -48,6 +50,8 @@ function initialize() {
     ambient.intensity=.55+1.65*light;sun.intensity=.12+1.88*light;
     clock.textContent=text('cityDay')+' '+day+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
     if(m%5===0)try{localStorage.setItem('mh-city-clock-v1',JSON.stringify({minute,day}));}catch{}
+    world.updateLamps?.(light);
+    return elapsed;
   }
   const position = new THREE.Vector3(-9, 0, -2.6);
   const mother=world.mother;
@@ -55,7 +59,10 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),homeAction(kind){
+      const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
+      if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
+    },
     motherNearby:()=>mother.avatar.position.distanceTo(position)<4,
     travel(point) {
       if(mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)||world.vehicleAt(point.x,point.z)) return false;
@@ -148,6 +155,7 @@ function initialize() {
       character.dispose();
     }
     character = mountCityCharacter(scene, name);
+    life.selectNeeds(name);
     character.avatar.position.copy(position);
     character.avatar.rotation.y = facing;
     for (const button of document.querySelectorAll('[data-character]')) {
@@ -243,6 +251,8 @@ function initialize() {
           return;
         }
       }
+      if(leaving.kind==='sleep'&&time-(leaving.sleepStart??time)>2)life.completeNeed('sleep');
+      if(leaving.kind==='bench'&&time-(leaving.restStart??time)>2)life.completeNeed('rest');
       if(flight) closeFlight();
       mounted = null;
       roadSpeed=0;
@@ -306,6 +316,8 @@ function initialize() {
         return;
       }
       mounted = item;
+      if(kind==='sleep')item.sleepStart=time;
+      if(kind==='bench')item.restStart=time;
       if (vehicleKinds.has(kind)) {
         facing = item.rig.rotation.y;
         position.set(item.x, 0, item.z);
@@ -314,7 +326,7 @@ function initialize() {
       if(kind==='taxi'&&!life.trip) offerTaxi(item);
 
     } else {
-      animation = {item, start:time, duration:kind === 'slide' ? 1.35 : 1.05, origin:item.prop?.position.clone()};
+      animation = {item, start:time, duration:kind==='shower'?2.2:kind==='washHands'?1.5:kind === 'slide' ? 1.35 : 1.05, origin:item.prop?.position.clone()};
       facing = Math.atan2((item.prop?.position.x ?? item.x) - position.x,(item.prop?.position.z ?? item.z) - position.z);
     }
   }
@@ -554,8 +566,7 @@ function initialize() {
     byId('game').addEventListener('contextmenu', event => event.preventDefault());
     for (const button of document.querySelectorAll('[data-character]')) {
       button.onclick = () => {
-        if (flight || pendingPlane || animation) return;
-        if (mounted) use();
+        if (flight || pendingPlane || animation || mounted || life.open) return;
         select(button.dataset.character);
         button.blur();
       };
@@ -585,7 +596,10 @@ function initialize() {
     const dt = Math.min((now - (last || now)) / 1000, .033);
     last = now;
     time += dt;
-    updateClock(dt,mounted?.kind==='sleep'&&(minute>=1200||minute<420));
+    const sleepAdvance=mounted?.kind==='sleep'&&(minute>=1200||minute<420);
+    const clockMinutes=updateClock(dt,sleepAdvance);
+    if(!document.hidden)life.updateNeeds(clockMinutes??0,mounted?.kind==='sleep'?'sleep':run?'running':'walking');
+    if(sleepAdvance&&minute>=420&&minute<1200&&mounted?.kind==='sleep') {life.completeNeed('sleep');position.set(mounted.x,0,mounted.z);mounted=null;showHint('wakeUp');}
     const pressed = new Set([...keys].map(key => directions[key]));
     direction.set(stick.x + Number(pressed.has('right')) - Number(pressed.has('left')),
       stick.y + Number(pressed.has('down')) - Number(pressed.has('up')));
@@ -861,6 +875,10 @@ function initialize() {
         character.reach(hand.lerp(goal,Math.min(1,phase*4,(1-phase)*6)));
         item.pivot.rotation.y=THREE.MathUtils.lerp(rotation,animation.closing?(item.closedAngle??0):item.openAngle,THREE.MathUtils.clamp((phase-.25)/.7,0,1));
         if(phase===1) {item.door.open=!animation.closing;showHint(item.title);}
+      } else if(item.kind==='washHands'||item.kind==='shower') {
+        // Fully clothed, brief hygiene animation; no exposed body or bathing scene.
+        character.arms.forEach((arm,i)=>arm.rotation.x=-.55+Math.sin(phase*12+i)*.18);
+        character.elbows.forEach(elbow=>elbow.rotation.x=-.72);
       } else if(item.prop) {
         if(item.kind==='shelfLow') character.crouch(.45*Math.sin(phase*Math.PI));
         if(item.kind==='shelfHigh') avatar.position.y+=.17*Math.sin(phase*Math.PI);
@@ -886,6 +904,7 @@ function initialize() {
         if(phase===1) item.prop.position.copy(origin);
       }
       if(phase===1) {
+        if(['eat','drink','washHands','shower'].includes(item.kind)) {life.completeNeed(animation.needAction??item.kind);showHint('needRestored');}
         if(item.kind==='slide') position.set(item.x,0,item.z+3.1);
         if(item.kind.startsWith('shelf')) {
           item.prop.visible=false;
@@ -1020,7 +1039,7 @@ function initialize() {
     requestAnimationFrame(frame);
   }
 
-  select('mohammad');
+  select(['mohammad','habiba'].includes(life.selectedNeeds)?life.selectedNeeds:'mohammad');
   bindControls();
   resize();
   camera.position.set(position.x,3.9,position.z+7.25);

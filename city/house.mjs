@@ -100,6 +100,8 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   b(4.73,1.45,-3.98,.046,.25,.041,0xa4947d);
   b(4.73,.82,-3.98,.046,.25,.041,0xa4947d);
   obstacle(4.53,-4.39,.93,.77);
+  action('fridge',4.53,-3.55,{life:true,range:1.1});
+  action('cookMeal',4.64,-3.2,{life:true,range:.85});
   const tableX=3.23, tableZ=-2.73;
   b(tableX,.72,tableZ,1.43,.11,1.11,oak);
   obstacle(tableX,tableZ,1.43,1.11);
@@ -138,12 +140,14 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   b(5.41,1.12,-8.78,.87,.11,.96,white);
   r(new THREE.CylinderGeometry(.30,.24,.045,16),5.39,1.187,-8.77,0xa9c5c0);
   obstacle(5.41,-8.78,.80,.90);
+  action('washHands',4.60,-8.78,{range:.95});
   b(6.0,1.66,-8.78,.09,.80,.58,0x849ea1);
   b(3.4,.18,-9.0,1.45,.15,1.38,white);
   b(4.13,.89,-9.0,.06,1.31,1.2,0xb2d4de);
   b(3.36,.88,-9.63,1.35,1.29,.065,0xc3dfdf);
   r(new THREE.CylinderGeometry(.06,.06,.12,10),3.45,1.46,-9.53,0x889d9c);
   obstacle(3.4,-9.0,1.45,1.38);
+  action('shower',3.4,-8.02,{range:.92});
   b(5.55,.47,-6.23,.60,.62,.54,white);
   r(new THREE.SphereGeometry(.32,12,8),5.35,.33,-6.39,white).scale.y=.65;
   obstacle(5.42,-6.27,.70,.65);
