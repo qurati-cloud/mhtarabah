@@ -7,13 +7,21 @@ const colors = {
   pharmacist: {cloth:0x669696, trim:0x487774, shoes:0x284243, skin:0xe9af8b, hair:0x593929},
   teacher: {cloth:0x4c666f, trim:0xd7e3df, shoes:0x33414a, skin:0x956447, hair:0x30271f},
   mohammad: {cloth:0x193c83, trim:0x254f9e, shoes:0x1c2b48, skin:0xe7aa7b, hair:0x3e291f},
-  habiba: {cloth:0xd83694, trim:0xa82376, shoes:0x913568, skin:0xedaf85, hair:0x542c23}
+  habiba: {cloth:0xd83694, trim:0xa82376, shoes:0x913568, skin:0xedaf85, hair:0x542c23},
+  youngMan:{cloth:0x3c786b,trim:0x285b50,shoes:0x373d42,skin:0xdba17b,hair:0x382a22},
+  youngWoman:{cloth:0x8c659f,trim:0x654877,shoes:0x594360,skin:0xe5b28b,hair:0x46352d},
+  father:{cloth:0x75644e,trim:0xb5a38b,shoes:0x3e342d,skin:0xbf8a64,hair:0x403329},
+  mother:{cloth:0x805d84,trim:0x5f3c66,shoes:0x392a43,skin:0xd8a681,hair:0x392d29}
 };
 
-export function mountCityCharacter(scene, name) {
-  const palette = colors[name] ?? colors.mohammad;
-  const girl = ['habiba','librarian','pharmacist'].includes(name);
-  const adult = name !== 'habiba' && name !== 'mohammad';
+export function mountCityCharacter(scene, name, outfit=null) {
+  const palette = {...(colors[name] ?? colors.mohammad)};
+  if(outfit){
+    if(/^#[0-9a-f]{6}$/i.test(outfit.cloth))palette.cloth=Number.parseInt(outfit.cloth.slice(1),16);
+    if(/^#[0-9a-f]{6}$/i.test(outfit.shoes))palette.shoes=Number.parseInt(outfit.shoes.slice(1),16);
+  }
+  const girl = ['habiba','youngWoman','mother','librarian','pharmacist'].includes(name);
+  const adult = !['habiba','mohammad','youngMan','youngWoman'].includes(name);
   const avatar = new THREE.Group();
   const torso = new THREE.Group();
   torso.position.y = .72;
@@ -49,6 +57,10 @@ export function mountCityCharacter(scene, name) {
 
   const robe=profile(torso, [[0,-.50],[girl?.34:.29,-.50],[girl?.35:.30,-.46],[.29,-.15],[.25,.32],[.25,.47],[.18,.55],[0,.55]], palette.cloth,.77);
   const hem=profile(torso, [[.29,-.49],[.296,-.48],[.295,-.455],[.29,-.448]],palette.trim,.77);
+  if(outfit?.style==='trimmed'||outfit?.style==='striped') {
+    const band=profile(torso,[[.28,-.40],[.295,-.39],[.295,-.36],[.28,-.35]],palette.trim,.77);
+    if(outfit.style==='striped')profile(torso,[[.275,-.27],[.295,-.26],[.295,-.23],[.275,-.22]],palette.trim,.77);
+  }
   const elbows = [];
   const arms = [-1,1].map(side => {
     const arm = new THREE.Group();

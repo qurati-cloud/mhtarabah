@@ -1,11 +1,12 @@
+import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=333-city';
+import {mountCityCharacter} from './character.mjs?v=335-city';
+import {createWorld} from './world.mjs?v=335-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=334-city';
-import {stairPoint} from './floors.mjs?v=332-city';
+import {bindLife} from './life.mjs?v=335-city';
+import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
 const byId = id => document.getElementById(id);
@@ -59,7 +60,7 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
@@ -154,7 +155,7 @@ function initialize() {
       scene.remove(character.avatar);
       character.dispose();
     }
-    character = mountCityCharacter(scene, name);
+    character = mountCityCharacter(scene, name,life.outfitFor(name));
     life.selectNeeds(name);
     character.avatar.position.copy(position);
     character.avatar.rotation.y = facing;
@@ -943,6 +944,7 @@ function initialize() {
     updateMother(dt);
     world.classroom?.update(life.schoolSession,time,life.schoolSettings());
     mother.avatar.visible=floor!==0;
+    world.updateFamily?.(minute,time,life.selectedNeeds);
     const inSupermarket=position.x>27.6 && position.x<36.4 && position.z>-14.5 && position.z<-7.5;
     if(life.cart) {
       world.cartRig.visible=inSupermarket && !mounted;
@@ -1039,7 +1041,7 @@ function initialize() {
     requestAnimationFrame(frame);
   }
 
-  select(['mohammad','habiba'].includes(life.selectedNeeds)?life.selectedNeeds:'mohammad');
+  select(avatarIds.includes(life.selectedNeeds)?life.selectedNeeds:'mohammad');
   bindControls();
   resize();
   camera.position.set(position.x,3.9,position.z+7.25);

@@ -4,9 +4,9 @@ import {roofVisible} from './roof-visibility.mjs?v=329-city';
 import {loopRoute,routePose,trafficAdvance} from './traffic.mjs?v=331-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {buildFloors} from './floors.mjs?v=332-city';
-import {mountCityCharacter} from './character.mjs?v=308';
-import {buildHouse} from './house.mjs?v=333-city';
+import {buildFloors} from './floors.mjs?v=335-city';
+import {mountCityCharacter} from './character.mjs?v=335-city';
+import {buildHouse} from './house.mjs?v=335-city';
 
 const materials = new Map();
 function material(color) {
@@ -335,6 +335,24 @@ export function createWorld(scene) {
   mother.avatar.position.set(-9.55,.095,-8.45);
   mother.avatar.scale.setScalar(1.13);
   mark('mother',-9.30,-8.18,{life:true,range:1.08});
+  const family=[
+    {id:'father',x:-12.4,z:-7.1,kind:'familyHelp'},
+    {id:'mohammad',x:-6.7,z:-7.1,kind:'familyTable'},
+    {id:'habiba',x:-13.2,z:-8.7,kind:'familyReading'},
+    {id:'youngMan',x:-5.5,z:-10.1,kind:'familyTidy'},
+    {id:'youngWoman',x:-11.8,z:-8.0,kind:'familyHome'}
+  ].map(spec=>{
+    const model=mountCityCharacter(house,spec.id);model.avatar.position.set(spec.x,.095,spec.z);model.avatar.scale.setScalar(.85);
+    const point={...spec,model};mark(spec.kind,spec.x,spec.z+.6,{life:true,range:1.05,familyMember:spec.id});return point;
+  });
+  function updateFamily(minute,time,selected){
+    for(const person of family){
+      const a=person.model.avatar;a.visible=person.id!==selected;
+      a.rotation.y=Math.sin(time*.55+person.x)*.20;
+      person.model.head.rotation.y=Math.sin(time*.8+person.z)*.10;
+      person.model.arms[0].rotation.x=Math.sin(time*1.1+person.x)*.09;
+    }
+  }
   mark('studySchool',-24.8,-15.1,{life:true,range:1.0});
   mark('parkTask',-10.35,15.7,{life:true,range:1.18});
   for(const [id,x,z] of [[1,-10.1,13.8],[2,-12.7,12.7],[3,-8.25,15.95]]) {
@@ -670,7 +688,7 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,updateFamily,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

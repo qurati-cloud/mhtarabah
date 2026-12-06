@@ -1,3 +1,4 @@
+import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=335-city';
 import {newNeeds,tickNeeds,restoreNeeds} from './needs.mjs?v=333-city';
 import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
 import {districts,cityRoads} from './districts.mjs?v=331-city';
@@ -74,21 +75,57 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,isDrivingTaxi=()=>false}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,isDrivingTaxi=()=>false}) {
   const state=loadState();
   // New needs data belongs to the selected child profile. Never move or overwrite the legacy wallet.
   const identity=[localStorage.getItem('mh-selected-owner')||'local',localStorage.getItem('mh-selected-profile')||'guest'].map(encodeURIComponent).join(':');
   const needsKey='mh-city-needs-v1:'+identity;
-  let household={needs:{},pantry:{},meals:{},selected:'mohammad'};
-  try{const old=JSON.parse(localStorage.getItem(needsKey));if(old&&typeof old==='object'){household.needs=old.needs&&typeof old.needs==='object'?old.needs:{};household.pantry=old.pantry&&typeof old.pantry==='object'?old.pantry:{};household.meals=old.meals&&typeof old.meals==='object'?old.meals:{};household.selected=typeof old.selected==='string'?old.selected:'mohammad';}}catch{}
+  let household={needs:{},pantry:{},meals:{},outfits:{},family:{},selected:'mohammad'};
+  try{const old=JSON.parse(localStorage.getItem(needsKey));if(old&&typeof old==='object'){household.needs=old.needs&&typeof old.needs==='object'?old.needs:{};household.pantry=old.pantry&&typeof old.pantry==='object'?old.pantry:{};household.meals=old.meals&&typeof old.meals==='object'?old.meals:{};household.selected=avatarIds.includes(old.selected)?old.selected:'mohammad';household.outfits=old.outfits&&typeof old.outfits==='object'?old.outfits:{};household.family=old.family&&typeof old.family==='object'?old.family:{};}}catch{}
   const needsButton=document.getElementById('city-needs');
   const personal=()=>household.needs[household.selected]??=newNeeds();
   function saveHousehold(){try{localStorage.setItem(needsKey,JSON.stringify(household));}catch{}}
-  function selectNeeds(name){household.selected=name;household.needs[name]=newNeeds(household.needs[name]);saveHousehold();updateNeedsButton();}
+  function selectNeeds(name){if(!avatarIds.includes(name))name='mohammad';household.selected=name;household.needs[name]=newNeeds(household.needs[name]);saveHousehold();updateNeedsButton();}
   function updateNeedsButton(){const v=Object.values(personal()),avg=Math.round(v.reduce((s,n)=>s+n,0)/v.length);needsButton.textContent=text('needsTitle')+' '+number.format(avg)+'٪';}
   let elapsed=0;
   function updateNeeds(minutes,activity){if(minutes<=0)return;elapsed+=minutes;tickNeeds(personal(),minutes,activity,numberSetting(text('needsRate'),1,0,3));if(elapsed>=5){elapsed=0;saveHousehold();updateNeedsButton();}}
   function completeNeed(action){restoreNeeds(personal(),action);saveHousehold();updateNeedsButton();}
+  function outfitFor(id){
+    const defaults=Object.fromEntries(avatarIds.map(k=>[k,[text('avatarColor_'+k)||outfitDefaults[k][0],text('avatarShoes_'+k)||outfitDefaults[k][1]]]));
+    const base=cleanOutfit(id,{cloth:defaults[id]?.[0],shoes:defaults[id]?.[1]});
+    return cleanOutfit(id,household.outfits[id],{[id]:[base.cloth,base.shoes]});
+  }
+  function wardrobe(){
+    const id=household.selected,initial=outfitFor(id);
+    open('wardrobe',()=>{
+      const draft={...initial};
+      for(const [key,labelKey] of [['cloth','wardrobeCloth'],['shoes','wardrobeShoes']]){
+        const label=document.createElement('label');label.textContent=text(labelKey);
+        const input=document.createElement('input');input.type='color';input.value=draft[key];input.oninput=()=>{draft[key]=input.value;};label.append(input);content.append(label);
+      }
+      const label=document.createElement('label');label.textContent=text('wardrobeStyle');
+      const select=document.createElement('select');for(const key of ['plain','trimmed','striped']){const o=document.createElement('option');o.value=key;o.textContent=text('outfit_'+key);select.append(o);}
+      select.value=draft.style;select.onchange=()=>{draft.style=select.value;};label.append(select);content.append(label);
+      button(text('wardrobeSave'),()=>{household.outfits[id]=cleanOutfit(id,draft);saveHousehold();panel.close();applyOutfit(id);});
+      button(text('wardrobeReset'),()=>{delete household.outfits[id];saveHousehold();panel.close();applyOutfit(id);});
+    });
+  }
+  function familyPanel(kind='familyHome'){
+    open('familyHome',()=>{
+      const {day}=cityTime();
+      paragraph(text('familyIntro'));
+      if(kind!=='familyHome')paragraph(text(kind+'_help'));
+      for(const key of kind==='familyHome'?familyTasks:[kind]){
+        const done=familyDone(household.family,day,key);
+        if(done)paragraph(text(key)+' · '+text('familyComplete'));
+        else button(text(key),()=>{
+          if(finishFamily(household.family,day,key)){saveHousehold();completeNeed('rest');}
+          familyPanel(kind);
+        });
+      }
+      if(kind!=='familyHome')button(text('familyHome'),()=>familyPanel());
+    });
+  }
   function needsPanel(){open('needsTitle',()=>{
     paragraph(text('needsGentle'));
     for(const [key,value] of Object.entries(personal())){
@@ -125,6 +162,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   selectNeeds(household.selected);
   needsButton.onclick=needsPanel;
+  document.getElementById('city-wardrobe').onclick=wardrobe;
+  document.getElementById('city-family').onclick=()=>familyPanel();
   addEventListener('pagehide',saveHousehold);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)saveHousehold();});
   const title=panel.querySelector('#life-title');
@@ -702,10 +741,12 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get selectedNeeds(){return household.selected;},selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
     if(kind.startsWith('district')) {districtAction(kind,item);return;}
     if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
     if(exercises[kind]) {activity(kind);return;}
+    if(kind==='wardrobe'){wardrobe();return;}
+    if(kind==='familyHome'||familyTasks.includes(kind)){familyPanel(kind);return;}
     if(kind==='fridge'||kind==='cookMeal'){kitchen(kind);return;}
     if(kind==='listen') {mosque();return;}
     if(kind==='lessonCircle') {lessons.show(open);return;}

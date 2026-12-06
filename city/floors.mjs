@@ -75,6 +75,34 @@ export function buildFloors(scene, {box, mark}) {
   box(roof,-5.25,.58,-9.2,1.65,.13,.58,0xac754d);
   box(roof,-5.25,.87,-9.46,1.65,.55,.12,0xac754d);
   mark('bench',-5.25,-8.55,{floor:3,seatX:-5.25,seatZ:-9.18,seatY:6.31});
+  // Two furnished children's bedrooms upstairs, separated by a clear central hall.
+  const roomFurniture=[];
+  function furnishRoom(cx,color,kind){
+    box(upper,cx,.035,-7.8,3.5,.055,3.35,color);
+    box(upper,cx,.32,-7.1,1.42,.44,2.05,0xa67f61);
+    box(upper,cx,.57,-7.1,1.34,.18,1.96,0xffeee2);
+    box(upper,cx,.69,-6.8,1.3,.12,1.30,color);
+    box(upper,cx,.70,-7.91,.92,.12,.39,0xfff8eb);
+    box(upper,cx,.68,-8.16,1.48,.94,.13,0x976e53);
+    roomFurniture.push([cx,-7.1,1.48,2.15]);
+    const side=cx<-9?-1:1;
+    const deskX=cx+side*1.1;
+    box(upper,deskX,.70,-9.25,.96,.12,.60,0xc39b71);
+    for(const dx of [-.38,.38])box(upper,deskX+dx,.34,-9.25,.08,.66,.50,0x725d4e);
+    box(upper,deskX,.79,-9.25,.32,.045,.24,0xf8e7b3);
+    roomFurniture.push([deskX,-9.25,.96,.60]);
+    const closetX=cx+side*1.18;
+    box(upper,closetX,.95,-6.16,.78,1.90,.60,0xbd966c);
+    box(upper,closetX,.98,-6.48,.05,.28,.04,0x594b42);
+    roomFurniture.push([closetX,-6.16,.78,.60]);
+    mark('sleep',cx-side*1.14,-7.1,{floor:2,seatX:cx,seatZ:-7.1,seatY:3.43,range:.9});
+    mark('wardrobe',closetX,-6.94,{floor:2,life:true,range:.8});
+    mark(kind,deskX,-8.65,{floor:2,life:true,range:.8});
+    const wallX=cx-side*1.78;
+    for(const [cz,d] of [[-6.25,1.3],[-9.95,1.1]]){box(upper,wallX,1.1,cz,.14,2.2,d,0xead9bb);roomFurniture.push([wallX,cz,.14,d]);}
+  }
+  furnishRoom(-12.25,0x668dbd,'familyReading');
+  furnishRoom(-5.55,0xcf83b1,'familyTidy');
   const flights=[];
   for(let floor=0;floor<3;floor++) {
     const reverse=floor!==1;
@@ -103,7 +131,7 @@ export function buildFloors(scene, {box, mark}) {
   }
   const collisions={
     0:[[-12.7,-11.7,2.7,.8],...[-13.1,-11.45,-6.7].map(x=>[x,-15,1.45,.48])],
-    2:[[-12.7,-11.7,2.7,.8],[-5.45,-12.75,2.12,.83],[-6.06,-14.9,1.26,.31]],
+    2:[[-12.7,-11.7,2.7,.8],[-5.45,-12.75,2.12,.83],[-6.06,-14.9,1.26,.31],...roomFurniture],
     3:[[-5.25,-9.2,1.65,.68],...[-14.35,-3.68].flatMap(x=>[-14.62,-6.37].map(z=>[x,z,.67,.68]))]
   };
   for(const floor of [0,2,3]) {

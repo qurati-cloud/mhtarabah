@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';
+import {avatarIds,cleanOutfit,finishFamily,familyDone} from './family.mjs';
+assert.equal(avatarIds.length,6);assert.equal(cleanOutfit('habiba').cloth,'#d83694');assert.equal(cleanOutfit('father',{cloth:'#ABCDEF'}).cloth,'#abcdef');assert.equal(cleanOutfit('mohammad',{cloth:'invalid'}).cloth,'#193c83');assert.equal(cleanOutfit('mother',{style:'bad'}).style,'plain');const s={};assert(finishFamily(s,1,'familyTable'));assert(familyDone(s,1,'familyTable'));assert(!finishFamily(s,1,'familyTable'));assert(finishFamily(s,2,'familyTable'));assert(!finishFamily(s,2,'unknown'));

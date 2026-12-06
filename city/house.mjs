@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 
-import {slab} from './floors.mjs?v=332-city';
+import {slab} from './floors.mjs?v=335-city';
 
 export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   const originX = -9, originZ = -5.5;
@@ -132,6 +132,7 @@ export function buildHouse(scene, {box, round, wall, block, mark, door}) {
   b(-4.44,.98,-5.53,2.0,1.86,.60,0xc99869);
   for(const x of [-4.60,-4.31]) b(x,1.01,-5.21,.06,.27,.05,0x93643e);
   obstacle(-4.44,-5.53,2.0,.60);
+  action('wardrobe',-4.44,-4.75,{life:true,range:.9});
 
   // Bathroom: patterned tiles, sink, mirror, shower and towel rail.
   for(let x=1.46;x<5.9;x+=.56) for(let z=-9.74;z<-5.20;z+=.56)

@@ -45,3 +45,6 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 
 ## 2026-12-06 — mosque surah list
 - Replaced the closed surah dropdown with a visible scrollable ordered list of all 114 chapters from the existing Quran catalogue. Direct tap plays a chapter; search only filters the same rows, selected state follows next/autoplay, and pause/resume/stop remain. Added editable UI labels and responsive two-column/single-column list. Browser audio/mobile visual testing pending.
+
+## 2026-12-06 — six avatars and family rooms
+- Added four new selectable avatar categories alongside Mohammad/Habiba, editable default clothes/shoes, three modest trim styles, per-profile local outfit storage and reset; original character defaults retained. Added family NPCs and daily activity panel with saved completion, no currency payouts, upstairs furnished bedrooms, beds, wardrobes and collision footprints. Current family activity completion is a panel interaction, not a fully animated task; separate rooms have partial partitions. Browser and cloud sync tests pending. Eight simple state/validation checks ran; additional node test file supplied. Existing wallet and other games untouched.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدينة محمد وحبيبة</title>
-<link rel="stylesheet" href="city/style.css?v=334-city">
+<link rel="stylesheet" href="city/style.css?v=335-city">
 </head>
 <body>
 <main>
@@ -14,6 +14,11 @@
       <legend data-text-key="city.html:character">الشخصية</legend>
       <button type="button" data-character="mohammad" aria-pressed="true" data-text-key="city.html:mohammad">محمد</button>
       <button type="button" data-character="habiba" aria-pressed="false" data-text-key="city.html:habiba">حبيبة</button>
+      <button type="button" data-character="youngMan" aria-pressed="false" data-text-key="city.html:youngMan">شاب</button>
+      <button type="button" data-character="youngWoman" aria-pressed="false" data-text-key="city.html:youngWoman">شابة</button>
+      <button type="button" data-character="father" aria-pressed="false" data-text-key="city.html:father">أب</button>
+      <button type="button" data-character="mother" aria-pressed="false" data-text-key="city.html:motherCharacter">أم</button>
+      <button id="city-wardrobe" type="button" data-text-key="city.html:wardrobe">تخصيص اللباس</button>
     </fieldset>
     <div class="mission">
       <strong data-text-key="city.html:mission">المهمّة الحالية</strong>
@@ -52,6 +57,7 @@
       <button id="city-map" type="button" data-text-key="city.html:life-map">الخريطة</button>
       <button id="city-bank" type="button">الرصيد ٠</button>
       <button id="city-needs" type="button">احتياجاتي</button>
+      <button id="city-family" type="button" data-text-key="city.html:family">العائلة</button>
     </div>
     <dialog class="city-television city-life" id="city-life" aria-labelledby="life-title">
       <div class="tv-heading">
@@ -118,8 +124,8 @@
   </details>
   <audio id="recitation" preload="none"></audio>
 </main>
-<script src="city/messages.js?v=334-city"></script>
+<script src="city/messages.js?v=335-city"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=334-city"></script>
+<script type="module" src="city/game.mjs?v=335-city"></script>
 </body>
 </html>
