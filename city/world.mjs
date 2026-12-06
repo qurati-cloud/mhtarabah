@@ -324,17 +324,30 @@ export function createWorld(scene) {
     rig.position.set(x,0,z);
     scene.add(rig);
     if(kind === 'car' || kind === 'taxi') {
-      box(rig,0,.49,0,1.75,.69,2.85,color);
+      box(rig,0,.30,0,1.75,.32,2.85,color);
+      box(rig,0,.61,1.02,1.75,.36,.81,color);
+      box(rig,0,.61,-1.18,1.75,.36,.48,color);
+      box(rig,0,.53,-.18,.16,.16,1.68,color);
       box(rig,0,1.48,-.18,1.48,.10,1.65,color);
       const glass=new THREE.MeshStandardMaterial({color:0xa9dbe8,transparent:true,opacity:.24,roughness:.18,depthWrite:false,side:THREE.DoubleSide});
-      function windowPane(x,y,z,w,h,d) {
+      function windowPane(x,y,z,w,h,d,parent=rig) {
         const pane=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),glass);
-        pane.position.set(x,y,z);rig.add(pane);
+        pane.position.set(x,y,z);parent.add(pane);
       }
+      const doors=[];
+      rig.userData.doors=doors;
       for(const side of [-1,1]) {
         for(const z of [-.96,-.18,.60]) box(rig,side*.71,1.14,z,.085,.64,.085,color);
-        windowPane(side*.71,1.14,-.57,.025,.56,.70);
-        windowPane(side*.71,1.14,.21,.025,.56,.70);
+        for(const [row,z] of [[0,.60],[1,-.18]]) {
+          const pivot=new THREE.Group();
+          pivot.position.set(side*.81,.46,z);
+          rig.add(pivot);
+          box(pivot,0,.20,-.39,.12,.40,.74,color);
+          windowPane(-side*.06,.68,-.39,.025,.56,.70,pivot);
+          box(pivot,-side*.06,.96,-.39,.05,.055,.73,color);
+          box(pivot,side*.075,.34,-.64,.035,.045,.15,0x38444b);
+          doors.push({side,row,pivot});
+        }
         for(const z of [-.58,.22]) {
           box(rig,side*.36,.85,z,.56,.12,.53,0x38444b);
           box(rig,side*.36,1.04,z-.23,.56,.43,.12,0x38444b);

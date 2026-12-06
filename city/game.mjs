@@ -1,7 +1,7 @@
 import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=325-city';
+import {createWorld} from './world.mjs?v=326-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
 import {bindLife} from './life.mjs?v=323';
@@ -58,7 +58,7 @@ function initialize() {
     isDrivingTaxi:()=>mounted?.kind==='taxi',
     motherNearby:()=>mother.avatar.position.distanceTo(position)<4,
     travel(point) {
-      if(mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)) return false;
+      if(mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)||world.vehicleAt(point.x,point.z)) return false;
       keys.clear();
       stick.set(0,0);
       jump=0;
@@ -190,12 +190,11 @@ function initialize() {
     return mounted?.kind==='taxi' && life.trip && Math.hypot(position.x-life.trip.x,position.z-life.trip.z)<2.1;
   }
   function use() {
-    if (life.open) return;
+    if (life.open||animation) return;
     if (mounted) {
       if(flight?.payment) return;
       if(atTaxiStop()) {life.arriveTaxi();return;}
       if(flight?.altitude>.15 || flight?.airborne) return showHint('landFirst');
-      if(flight) closeFlight();
       const leaving = mounted;
       let exitPoint=null;
       if(vehicleKinds.has(leaving.kind)) {
@@ -206,6 +205,16 @@ function initialize() {
         }
         if(!exitPoint)return;
       }
+      if(leaving.rig?.userData.doors && exitPoint) {
+        const local=leaving.rig.worldToLocal(exitPoint.clone());
+        const door=leaving.rig.userData.doors.find(d=>d.row===0&&d.side===(local.x<0?-1:1));
+        if(door) {
+          animation={item:leaving,start:time,duration:1.25,vehicleExit:true,door,exitPoint};
+          roadSpeed=0;
+          return;
+        }
+      }
+      if(flight) closeFlight();
       mounted = null;
       roadSpeed=0;
       position.y = 0;
@@ -254,6 +263,23 @@ function initialize() {
         audio.play().then(() => completed.add('listen'), () => showHint('soundError'));
       }
     } else if (vehicleKinds.has(kind) || seatKinds.has(kind)) {
+      if(item.rig?.userData.doors) {
+        const local=item.rig.worldToLocal(position.clone());
+        const sides=local.x<0?[-1,1]:[1,-1];
+        for(const side of sides) {
+          const outside=item.rig.localToWorld(new THREE.Vector3(side*1.55,0,.22));
+          if(world.obstructed(outside.x,outside.z,floor)||world.vehicleAt(outside.x,outside.z))continue;
+          const door=item.rig.userData.doors.find(d=>d.row===0&&d.side===side);
+          if(!door)continue;
+          const distance=Math.hypot(position.x-outside.x,position.z-outside.z);
+          if(distance>2.8)continue;
+          // Do not walk through an obstacle to reach the door.
+          if([.25,.5,.75].some(t=>world.obstructed(THREE.MathUtils.lerp(position.x,outside.x,t),THREE.MathUtils.lerp(position.z,outside.z,t),floor)||world.vehicleAt(THREE.MathUtils.lerp(position.x,outside.x,t),THREE.MathUtils.lerp(position.z,outside.z,t))))continue;
+          animation={item,start:time,duration:1.55,vehicleEnter:true,door,outside,from:position.clone()};
+          return;
+        }
+        return;
+      }
       mounted = item;
       if (vehicleKinds.has(kind)) {
         facing = item.rig.rotation.y;
@@ -705,7 +731,43 @@ function initialize() {
     if (animation) {
       const {item,start,duration,from,rotation,origin}=animation;
       const phase=Math.min(1,(time-start)/duration);
-      if(item.kind==='slide') {
+      if(animation.vehicleEnter||animation.vehicleExit) {
+        const {door,vehicleEnter,exitPoint,outside}=animation;
+        const side=door.side;
+        const seat=item.rig.localToWorld(new THREE.Vector3(-.36,.78,.22));
+        const open=Math.min(1,Math.max(0,(phase-.18)/.22),Math.max(0,(1-phase)/.22));
+        door.pivot.rotation.y=-side*1.12*open;
+        if(vehicleEnter) {
+          if(phase<.35) {
+            avatar.position.copy(from).lerp(outside,Math.min(1,phase/.35));
+            avatar.rotation.y=Math.atan2(outside.x-from.x,outside.z-from.z);
+            avatar.scale.setScalar(1);character.crouch(0);character.seat(false);
+          } else {
+            const t=THREE.MathUtils.clamp((phase-.35)/.47,0,1);
+            avatar.position.copy(outside).lerp(seat,t);
+            avatar.scale.setScalar(THREE.MathUtils.lerp(1,.48,t));
+            avatar.rotation.y=item.rig.rotation.y;
+            character.crouch(.37*t);character.seat(t>.5);
+          }
+          if(phase===1) {
+            mounted=item;roadSpeed=0;facing=item.rig.rotation.y;
+            position.set(item.rig.position.x,0,item.rig.position.z);
+            if(item.kind==='taxi'&&!life.trip)life.taxiOffer();
+          }
+        } else {
+          const t=THREE.MathUtils.clamp((phase-.28)/.52,0,1);
+          avatar.position.copy(seat).lerp(exitPoint,t);
+          avatar.scale.setScalar(THREE.MathUtils.lerp(.48,1,t));
+          avatar.rotation.y=item.rig.rotation.y;
+          character.crouch(.37*(1-t));character.seat(t<.5);
+          if(phase===1) {
+            mounted=null;roadSpeed=0;
+            item.x=item.rig.position.x;item.z=item.rig.position.z;
+            position.set(exitPoint.x,0,exitPoint.z);
+            if(item.kind==='taxi'){item.rig.userData.rider.visible=false;life.parkTaxi(item);}
+          }
+        }
+      } else if(item.kind==='slide') {
         avatar.position.set(item.x,Math.max(0,1.8*(1-phase)),item.z+phase*3.1);
         avatar.rotation.y=0;
       } else if(item.flight) {
