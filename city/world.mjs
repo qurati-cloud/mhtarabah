@@ -28,6 +28,7 @@ export function createWorld(scene) {
   const blockers = [];
   const items = [];
   const interiors=[];
+  let classroom=null;
   const scale=Math.sqrt(10);
   const bounds={x:47*scale,z:43*scale};
   const width=bounds.x*2, depth=bounds.z*2;
@@ -203,11 +204,48 @@ export function createWorld(scene) {
     }
     if(kind==='school') {
       box(scene,x-1.7,1.56,z-3.30,3.9,1.27,.12,0x466759);
-      for(const dx of [-2.9,-1.45]) for(const dz of [-.6,1.16]) {
+      const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=320;
+      const ctx=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);
+      texture.colorSpace=THREE.SRGBColorSpace;
+      const board=new THREE.Mesh(new THREE.PlaneGeometry(3.7,1.12),new THREE.MeshBasicMaterial({map:texture}));
+      board.position.set(x-1.7,1.56,z-3.22);scene.add(board);
+      const students=[];
+      for(const dz of [-.6,1.16]) for(const dx of [-3.1,-1.65,.05]) {
         box(scene,x+dx,.63,z+dz,.96,.13,.61,0xba966a);
         box(scene,x+dx,.32,z+dz,.13,.66,.39,0x667a71);
         block(x+dx,z+dz,.96,.61);
+        box(scene,x+dx,.35,z+dz+.65,.53,.11,.49,0x667a71);
+        box(scene,x+dx,.61,z+dz+.87,.53,.48,.09,0x667a71);
+        block(x+dx,z+dz+.65,.53,.53);
+        const student=mountCityCharacter(scene,['mohammad','habiba','grocer','librarian','baker','pharmacist'][students.length]);
+        student.avatar.position.set(x+dx,.45,z+dz+.63);
+        student.avatar.rotation.y=Math.PI;
+        student.seat(true);student.avatar.scale.setScalar(.75);
+        students.push(student);
       }
+      // The teacher activity is reached from the clear space in front of the board.
+      const teacherMark=items.find(i=>i.kind==='teach');
+      teacherMark.x=x-.7;teacherMark.z=z-2.1;teacherMark.range=1.55;
+      let last='';
+      classroom={update(session,time,settings){
+        const phrase=session?.phrase??'';
+        if(phrase!==last||last===''){
+          ctx.fillStyle='#244d42';ctx.fillRect(0,0,1024,320);
+          ctx.fillStyle='#fff3cb';ctx.font='bold 54px Tahoma, Arial';ctx.textAlign='center';ctx.direction='rtl';
+          const lines=[];let line='';
+          for(const word of phrase.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>940){lines.push(line);line=word;}else line+=(line?' ':'')+word;}
+          if(line)lines.push(line);
+          const step=Math.min(64,250/Math.max(1,lines.length));ctx.font='bold '+Math.min(54,step*.85)+'px Tahoma, Arial';
+          lines.forEach((l,i)=>ctx.fillText(l,512,160+(i-(lines.length-1)/2)*step,950));
+          texture.needsUpdate=true;last=phrase||' ';
+        }
+        students.forEach((s,i)=>{
+          s.avatar.visible=i<settings.students;
+          s.avatar.scale.setScalar(session?.group==='adult'?1:.73);
+          s.head.rotation.y=session?Math.sin(time*1.5+i)*.09:0;
+          s.arms[1].rotation.x=session?.stage===2?-.55-Math.sin(time*3+i)*.2:-.18;
+        });
+      }};
     } else {
       for(const dx of [-3,-1.25]) {
         block(x+dx,z-1.2,1.22,.61);
@@ -229,7 +267,7 @@ export function createWorld(scene) {
   mother.avatar.position.set(-9.55,.095,-8.45);
   mother.avatar.scale.setScalar(1.13);
   mark('mother',-9.30,-8.18,{life:true,range:1.08});
-  mark('studySchool',-26.2,-17.8,{life:true,range:1.2});
+  mark('studySchool',-24.8,-15.1,{life:true,range:1.0});
   mark('parkTask',-10.35,15.7,{life:true,range:1.18});
   for(const [id,x,z] of [[1,-10.1,13.8],[2,-12.7,12.7],[3,-8.25,15.95]]) {
     const litter=box(scene,x,.10,z,.16,.13,.25,0xb0ddce);
@@ -513,7 +551,7 @@ export function createWorld(scene) {
     }
     return vehicles.some(other=>other!==item&&other.rig.position.y<1&&overlaps(body,shape(other)));
   }
-  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,floors,house,facade,interiors,locations,bounds,classroom,vehicleAt,vehicleBlocked,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

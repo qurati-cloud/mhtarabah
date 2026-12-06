@@ -1,3 +1,4 @@
+import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=327-city';
 import {districts,cityRoads} from './districts.mjs?v=316';
 import {mountLessons} from './lesson.mjs?v=318';
 const cityDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -34,7 +35,7 @@ const lessons={
 };
 
 function loadState() {
-  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:""};
+  const initial={money:0,sales:0,graded:0,inventory:{},care:0,delivered:0,deliveryDay:"",districtWins:{},completedActivities:[],taxiTrips:0,taxiActive:false,taxiDay:"",schoolSeen:[],schoolSession:null};
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(saved && typeof saved==='object') {
@@ -42,6 +43,9 @@ function loadState() {
         if(Number.isSafeInteger(saved[key]) && saved[key]>=0) initial[key]=saved[key];
       }
       for(const area of districts) if(typeof saved.districtWins?.[area.id]==="string") initial.districtWins[area.id]=saved.districtWins[area.id];
+      if(Array.isArray(saved.schoolSeen))initial.schoolSeen=saved.schoolSeen.filter(v=>typeof v==='string').slice(0,1000);
+      const lesson=saved.schoolSession;
+      if(lesson&&typeof lesson.phrase==='string'&&['young','adult'].includes(lesson.group)&&[0,1,2,3].includes(lesson.stage)&&Number.isFinite(lesson.started))initial.schoolSession=lesson;
       initial.taxiActive=saved.taxiActive===true;
       if(typeof saved.taxiDay==="string") initial.taxiDay=saved.taxiDay;
       if(typeof saved.deliveryDay==="string") initial.deliveryDay=saved.deliveryDay;
@@ -55,7 +59,7 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,isDrivingTaxi=()=>false}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,isDrivingTaxi=()=>false}) {
   const state=loadState();
   const title=panel.querySelector('#life-title');
   const content=panel.querySelector('#life-content');
@@ -280,24 +284,90 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     }
     step();
   }
-  function teaching() {
+  const schoolSettings=()=>({wage:numberSetting(text('schoolWage'),20,0,1000),duration:numberSetting(text('schoolDuration'),30,5,1800),students:numberSetting(text('schoolStudentCount'),4,1,6)});
+  let schoolRequest=0;
+  let schoolAudio=null;
+  panel.addEventListener('close',()=>{schoolRequest++;schoolAudio?.pause();});
+  async function teaching() {
+    if(state.schoolSession){showSchool();return;}
+    const request=++schoolRequest;
+    open('teach',()=>paragraph(text('schoolLoading')));
+    let items;
+    try{items=await loadRoadLessons();}catch{}
+    if(request!==schoolRequest||!panel.open)return;
+    if(!items?.length){open('teach',()=>paragraph(text('schoolUnavailable')));return;}
     open('teach',()=>{
       paragraph(text('chooseClass'));
-      for(const group of ['young','adult']) button(text(group),()=>teach(group,0));
+      for(const group of ['young','adult'])button(text(group),()=>{
+        if(state.schoolSession)return showSchool();
+        const chosen=nextLesson(items,state.schoolSeen);
+        if(!chosen.item)return;
+        state.schoolSeen=chosen.seen;
+        state.schoolSession={...chosen.item,group,stage:0,started:Date.now(),...schoolSettings()};
+        save();panel.close();
+      });
     });
   }
-  function teach(group,index,retry=false) {
-    const [question,options,correct]=lessons[group][index];
+  function showSchool(){
+    const s=state.schoolSession;if(!s)return;
     open('teach',()=>{
-      paragraph(text(question));
-      if(retry) paragraph(text('tryAgain'));
-      options.forEach((option,i)=>button(text(option),()=>{
-        if(i!==correct) {teach(group,index,true);return;}
-        if(index+1<lessons[group].length) {teach(group,index+1);return;}
-        state.graded++;
-        earn(20);
-        open('teach',()=>paragraph(text('jobReward')+' '+number.format(20)));
-      }));
+      paragraph(s.phrase);
+      paragraph(text(s.group));
+      if(s.audio&&/^https:\/\//.test(s.audio))button(text('schoolAudio'),()=>{schoolAudio?.pause();schoolAudio=new Audio(s.audio);schoolAudio.play().catch(()=>paragraph(text('schoolAudioUnavailable')));});
+      const key=['schoolExplain','schoolRepeat','schoolFinish','schoolFinish'][s.stage];
+      if(s.stage<2)button(text(key),()=>{if(state.schoolSession!==s)return;s.stage++;save();panel.close();});
+      else {
+        const remaining=Math.max(0,Math.ceil(s.duration-(Date.now()-s.started)/1000));
+        if(remaining>0){paragraph(text('schoolWait')+' · '+text('schoolTime')+' '+number.format(remaining));button(text('schoolContinue'),()=>panel.close());}
+        else button(text('schoolFinish'),()=>{
+          if(state.schoolSession!==s)return;
+          state.schoolSeen=[...new Set([...state.schoolSeen,s.phrase])];state.schoolSession=null;state.graded++;
+          earn(s.wage);open('teach',()=>paragraph(text('jobReward')+' '+number.format(s.wage)));
+        });
+      }
+    });
+  }
+  let catalogPromise,mosqueSelected=1,mosqueAuto=false,mosqueView=0;
+  const audio=recitationAudio;
+  function mosqueSource(catalog,id){
+    const custom=text('mosqueAudioBase');
+    return (/^https:\/\/.+\/$/.test(custom)?custom:catalog.base)+id+'.mp3';
+  }
+  function mosquePlay(catalog,id){
+    mosqueSelected=id;const src=mosqueSource(catalog,id);
+    if(audio.src!==src)audio.src=src;
+    audio.play().catch(()=>{if(panel.open)paragraph(text('soundError'));});
+  }
+  audio.addEventListener('ended',()=>{
+    if(!mosqueAuto||mosqueSelected>=114||!catalogPromise)return;
+    catalogPromise.then(c=>mosquePlay(c,mosqueSelected+1)).catch(()=>{});
+  });
+  panel.addEventListener('close',()=>{mosqueView++;});
+  async function mosque(){
+    const view=++mosqueView;
+    open('listen',()=>paragraph(text('mosqueLoading')));
+    let catalog;
+    try{catalog=await (catalogPromise??=loadQuranCatalog().catch(e=>{catalogPromise=null;throw e;}));}catch{}
+    if(view!==mosqueView||!panel.open)return;
+    if(!catalog){open('listen',()=>paragraph(text('mosqueUnavailable')));return;}
+    open('listen',()=>{
+      paragraph(text('mosqueReader')+' · '+catalog.reader);
+      const search=document.createElement('input');search.type='search';search.placeholder=text('mosqueSearch');search.setAttribute('aria-label',text('mosqueSearch'));
+      const select=document.createElement('select');select.setAttribute('aria-label',text('mosqueSearch'));
+      search.style.cssText=select.style.cssText='width:100%;padding:10px;font:inherit;margin:4px 0';
+      content.append(search,select);
+      const norm=v=>v.normalize('NFD').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا');
+      function filter(){select.replaceChildren();const q=norm(search.value.trim());for(const s of catalog.surahs.filter(s=>norm(s.name).includes(q)||String(s.id)===q)){const o=document.createElement('option');o.value=s.id;o.textContent=number.format(s.id)+' — '+s.name;select.append(o);}
+        if([...select.options].some(o=>Number(o.value)===mosqueSelected))select.value=mosqueSelected;
+        play.disabled=!select.options.length;
+      }
+      const play=button(text('mosquePlay'),()=>{if(select.value)mosquePlay(catalog,Number(select.value));});
+      button(text('mosquePause'),()=>audio.pause());
+      button(text('mosqueResume'),()=>mosquePlay(catalog,mosqueSelected));
+      button(text('mosqueStop'),()=>{audio.pause();try{audio.currentTime=0;}catch{}});
+      button(text('mosqueNext'),()=>{if(mosqueSelected<114){mosquePlay(catalog,mosqueSelected+1);search.value='';filter();}});
+      const label=document.createElement('label'),auto=document.createElement('input');auto.type='checkbox';auto.checked=mosqueAuto;auto.onchange=()=>{mosqueAuto=auto.checked;};label.append(auto,document.createTextNode(text('mosqueAuto')));content.append(label);
+      search.oninput=filter;filter();
     });
   }
   function care(kind) {
@@ -519,10 +589,11 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   });
   document.getElementById('city-map').onclick=()=>map(null,Math.abs(position().x)>47||Math.abs(position().z)>43);
   document.getElementById('city-activities').onclick=guide;
-  return {get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;state.money-=value;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
     if(kind.startsWith('district')) {districtAction(kind,item);return;}
     if(kind==='parkCollect'||kind==='parkBin'){parkAction(kind,item);return;}
     if(exercises[kind]) {activity(kind);return;}
+    if(kind==='listen') {mosque();return;}
     if(kind==='lessonCircle') {lessons.show(open);return;}
     if(kind==='takeCart'||kind==='checkoutCart'||kind.startsWith('cart-')) {shopping(kind);return;}
     if(purchases[kind]) buy(kind);

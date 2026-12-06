@@ -1,10 +1,10 @@
 import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=326-city';
+import {createWorld} from './world.mjs?v=327-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=323';
+import {bindLife} from './life.mjs?v=327-city';
 import {stairPoint} from './floors.mjs?v=310';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -55,7 +55,7 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,
     motherNearby:()=>mother.avatar.position.distanceTo(position)<4,
     travel(point) {
       if(mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)||world.vehicleAt(point.x,point.z)) return false;
@@ -135,7 +135,7 @@ function initialize() {
   let mounted = null, animation = null, target = null, hintUntil = 0;
   let roadSpeed=0;
   let time = 0, step = 0, last = 0, lastAction, look = 0;
-  const recitation = 'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/1.mp3';
+
 
   function select(name) {
     if (character) {
@@ -256,12 +256,7 @@ function initialize() {
       animation={item,start:time,duration:kind==='door' ? .8 : 3.35, from:position.clone(), rotation:item.pivot?.rotation.y,closing:kind==='door'&&item.door.open};
       facing=Math.atan2(item.x-position.x,item.z-position.z);
     } else if (kind === 'listen') {
-      if (!audio.paused) {
-        audio.pause();
-      } else {
-        if (!audio.src) audio.src = recitation;
-        audio.play().then(() => completed.add('listen'), () => showHint('soundError'));
-      }
+      keys.clear();stick.set(0,0);life.show('listen');
     } else if (vehicleKinds.has(kind) || seatKinds.has(kind)) {
       if(item.rig?.userData.doors) {
         const local=item.rig.worldToLocal(position.clone());
@@ -546,6 +541,7 @@ function initialize() {
     addEventListener('keyup', event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
     addEventListener('blur', () => { keys.clear(); resetStick(); });
     audio.addEventListener('error', () => showHint('soundError'));
+    audio.addEventListener('playing',()=>completed.add('listen'));
     new ResizeObserver(resize).observe(viewport);
   }
 
@@ -859,7 +855,7 @@ function initialize() {
       world.marker.position.set(point.x,world.floors.levels[floor]+.10,point.z);
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
-      target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind === 'listen' && !audio.paused ? 'stopAudio' : target?.kind ?? 'action';
+      target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
     const labelText = label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
@@ -870,6 +866,7 @@ function initialize() {
     updateMission();
     life.updateMap();
     updateMother(dt);
+    world.classroom?.update(life.schoolSession,time,life.schoolSettings());
     mother.avatar.visible=floor!==0;
     const inSupermarket=position.x>27.6 && position.x<36.4 && position.z>-14.5 && position.z<-7.5;
     if(life.cart) {

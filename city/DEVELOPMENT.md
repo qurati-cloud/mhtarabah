@@ -11,3 +11,8 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Replaced fixed side glazing with four hinged door models per car/taxi. Front doors open automatically during boarding and dismount; player moves and changes posture/scale instead of instantaneous teleport. Rear hinges exist but are not yet independently interactive.
 - Reject unsafe door approaches and map travel onto vehicles. Keep flight state until a safe dismount is found. No progress/balance schema changes.
 - Browser, visual clipping, boarding paths, taxi passenger animation and mobile input remain unverified; do not mark complete.
+
+## 2026-12-06 — classroom and mosque
+- Classroom board and six seated student models, configurable visible count, age grouping, multi-step teaching at the board and persisted phrase rotation/reward in existing life state. Fetches runner road-board document and shared runner text keys; no independent phrase list. School wage/duration/count exposed as existing dynamic text settings. Audio only when an HTTPS audio link already exists on the shared entry.
+- Mosque reads 114 ordered names and Minshawi audio URL from existing Quran listening page; adds search/play/pause/resume/stop/next/autoplay. Existing culture lesson remains unchanged. Only one reciter is present in current Quran page.
+- Pending actual browser, Firebase and mobile integration tests; dedicated numeric editor and shared phrase audio editor, separate classrooms and richer physical teaching still pending.
