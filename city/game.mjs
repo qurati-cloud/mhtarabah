@@ -1,7 +1,7 @@
 import {districtLabels} from './districts.mjs?v=316';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=308';
-import {createWorld} from './world.mjs?v=322';
+import {createWorld} from './world.mjs?v=324';
 
 import {bindLife} from './life.mjs?v=323';
 import {stairPoint} from './floors.mjs?v=310';
@@ -172,7 +172,7 @@ function initialize() {
       if((item.kind==='parkCollect' && !item.litter.visible) || (item.kind==='parkBin' && life.parkComplete)) continue;
       if(item.kind==='districtStop' && (life.adventure?.area!==item.area || life.adventure.index!==item.index)) continue;
       if(item.kind==='mother' && life.careStage===1) continue;
-      if (item.kind === 'door' && item.door.open) continue;
+
       if (item.kind.startsWith('shelf') && !item.prop.visible) continue;
       const d = Math.hypot(position.x - item.x, position.z - item.z);
       if (d > (item.range ?? 2.05) || d >= distance) continue;
@@ -233,7 +233,7 @@ function initialize() {
       flightButton.hidden=true;
       flightClose.hidden=false;
     } else if (kind === 'door' || kind === 'stairsUp' || kind === 'stairsDown') {
-      animation={item,start:time,duration:kind==='door' ? .8 : 3.35, from:position.clone(), rotation:item.pivot?.rotation.y};
+      animation={item,start:time,duration:kind==='door' ? .8 : 3.35, from:position.clone(), rotation:item.pivot?.rotation.y,closing:kind==='door'&&item.door.open};
       facing=Math.atan2(item.x-position.x,item.z-position.z);
     } else if (kind === 'listen') {
       if (!audio.paused) {
@@ -720,8 +720,8 @@ function initialize() {
         }
         character.hand(hand);
         character.reach(hand.lerp(goal,Math.min(1,phase*4,(1-phase)*6)));
-        item.pivot.rotation.y=THREE.MathUtils.lerp(rotation,item.openAngle,THREE.MathUtils.clamp((phase-.25)/.7,0,1));
-        if(phase===1) {item.door.open=true;showHint(item.title);}
+        item.pivot.rotation.y=THREE.MathUtils.lerp(rotation,animation.closing?(item.closedAngle??0):item.openAngle,THREE.MathUtils.clamp((phase-.25)/.7,0,1));
+        if(phase===1) {item.door.open=!animation.closing;showHint(item.title);}
       } else if(item.prop) {
         if(item.kind==='shelfLow') character.crouch(.45*Math.sin(phase*Math.PI));
         if(item.kind==='shelfHigh') avatar.position.y+=.17*Math.sin(phase*Math.PI);
@@ -767,7 +767,7 @@ function initialize() {
       world.marker.position.set(point.x,world.floors.levels[floor]+.10,point.z);
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
-      target?.kind === 'listen' && !audio.paused ? 'stopAudio' : target?.kind ?? 'action';
+      target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind === 'listen' && !audio.paused ? 'stopAudio' : target?.kind ?? 'action';
     const labelText = label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;

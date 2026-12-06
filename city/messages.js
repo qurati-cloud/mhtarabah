@@ -1,4 +1,5 @@
 window.mhPageTextDefaults = {
+  closeDoor: 'أغلق الباب',
   cityDay: 'اليوم',
   ticketPrice: 'ثمن تذكرة الراكب',
   dailyLesson: 'استمع إلى عبارة اليوم وردّدها',

@@ -71,7 +71,7 @@ export function createWorld(scene) {
     round(pivot,new THREE.SphereGeometry(.069,10,8),width-.25,1.04,.123,0xffd16b);
     const bounds = rotation ? block(x,z,.20,width) : block(x,z,width,.20);
     bounds.leaf={pivot,width};
-    mark('door',x,z,{pivot,door:bounds,title,width,openAngle:rotation+Math.PI*.48*swing});
+    mark('door',x,z,{pivot,door:bounds,title,width,closedAngle:rotation,openAngle:rotation+Math.PI*.48*swing});
   }
 
   function room(x, z, color, doorColor, title) {
