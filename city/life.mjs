@@ -88,7 +88,7 @@ function loadState() {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,isDrivingTaxi=()=>false}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,environment,isDrivingTaxi=()=>false}) {
   const state=loadState();
   // New needs data belongs to the selected child profile. Never move or overwrite the legacy wallet.
   const identity=[localStorage.getItem('mh-selected-owner')||'local',localStorage.getItem('mh-selected-profile')||'guest'].map(encodeURIComponent).join(':');
@@ -275,12 +275,21 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       paragraph(text('ledgerTitle'));for(const entry of state.ledger.slice(-12).reverse())paragraph(text(entry.reason)+' · '+(entry.amount>0?'+':'')+number.format(entry.amount));
     });
   }
+  function settings(){
+    open('phoneSettings',()=>{
+      paragraph(text('weather_'+environment.weather.kind));
+      paragraph(text('qualityTitle'));
+      for(const mode of ['auto','low','high'])button(text('quality_'+mode)+(environment.prefs.mode===mode?' ✓':''),()=>{environment.setMode(mode);settings();});
+      button(text(environment.prefs.sound?'ambientOff':'ambientOn'),()=>{environment.setSound(!environment.prefs.sound);settings();});
+      button(text('phoneTitle'),phone);
+    });
+  }
   function phone(){
     open('phoneTitle',()=>{
       const now=cityTime(),d=currentDaily();
       paragraph(text('cityDay')+' '+number.format(now.day)+' · '+String(Math.floor(now.minute/60)).padStart(2,'0')+':'+String(Math.floor(now.minute%60)).padStart(2,'0'));
       const grid=document.createElement('div');grid.className='city-phone-grid';
-      const apps=[['phoneMissions','✓',missionsPanel],['cityMap','◇',()=>map(navGoal,Math.abs(position().x)>47||Math.abs(position().z)>43)],['wallet','▤',wallet],['needsTitle','♡',needsPanel],['familyHome','⌂',()=>familyPanel()],['activityGuide','≡',guide],['wardrobe','◉',wardrobe]];
+      const apps=[['phoneMissions','✓',missionsPanel],['cityMap','◇',()=>map(navGoal,Math.abs(position().x)>47||Math.abs(position().z)>43)],['wallet','▤',wallet],['needsTitle','♡',needsPanel],['familyHome','⌂',()=>familyPanel()],['activityGuide','≡',guide],['wardrobe','◉',wardrobe],['phoneSettings','⚙',settings]];
       for(const [key,symbol,action] of apps){const b=document.createElement('button');b.type='button';const icon=document.createElement('span');icon.className='city-phone-icon';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;const label=document.createElement('span');label.textContent=text(key);b.append(icon,label);b.onclick=action;grid.append(b);}
       content.append(grid);
       if(navGoal){paragraph(text('mapDestination')+' '+text(navGoal.title));button(text('navigationCancel'),()=>{navGoal=null;phone();});}

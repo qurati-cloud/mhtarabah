@@ -740,13 +740,14 @@ export function createWorld(scene) {
     if(Math.abs(body.x)+ex>bounds.x||Math.abs(body.z)+ez>bounds.z)return true;
     for(const b of blockers) {
       let obstacle;
+      if(!b.leaf&&(Math.abs(b.x-body.x)>b.w/2+ex||Math.abs(b.z-body.z)>b.d/2+ez))continue;
       if(b.leaf) {
         const {pivot,width}=b.leaf,a=pivot.rotation.y;
         obstacle=rect(pivot.position.x+Math.cos(a)*width/2,pivot.position.z-Math.sin(a)*width/2,a,width/2,.10);
       } else obstacle=rect(b.x,b.z,0,b.w/2,b.d/2);
       if(overlaps(body,obstacle))return true;
     }
-    return vehicles.some(other=>other!==item&&collidable(other)&&overlaps(body,shape(other)));
+    return vehicles.some(other=>other!==item&&collidable(other)&&Math.abs(other.rig.position.x-body.x)<ex+10&&Math.abs(other.rig.position.z-body.z)<ez+10&&overlaps(body,shape(other)));
   }
   function updateTraffic(dt,player,count,maxSpeed){
     const pedestrian=player&&rect(player.x,player.z,0,.48,.48);
@@ -773,7 +774,28 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  // Local pedestrians on short pavement paths, with collision checks and distance-based visibility.
+  const walkers=[];
+  for(const [i,x,z] of [[0,-18,3],[1,12,4],[2,29,4],[3,-40,-9],[4,62,12],[5,-91,12],[6,65,-48],[7,-45,-45]]){
+    const model=mountCityCharacter(scene,['father','mother','youngMan','youngWoman','mohammad','habiba'][i%6]);
+    model.avatar.scale.setScalar(.88);model.avatar.position.set(x,0,z);model.avatar.visible=false;
+    walkers.push({model,x,z,direction:i%2?1:-1,offset:0});
+  }
+  function updatePedestrians(dt,time,player,quality){
+    const limit=[3,6,8][quality];
+    walkers.forEach((p,i)=>{
+      const a=p.model.avatar;
+      const near=i<limit&&Math.hypot(a.position.x-player.x,a.position.z-player.z)<45;
+      a.visible=near;if(!near)return;
+      const next=p.offset+p.direction*dt*.8,px=p.x+next,pz=p.z;
+      const blocked=Math.abs(next)>3.5||blockers.some(b=>!b.leaf&&Math.abs(px-b.x)<b.w/2+.38&&Math.abs(pz-b.z)<b.d/2+.38)||vehicleAt(px,pz)||Math.hypot(px-player.x,pz-player.z)<.85;
+      if(blocked)p.direction*=-1;else p.offset=next;
+      a.position.x=p.x+p.offset;a.rotation.y=p.direction*Math.PI/2;
+      p.model.feet.forEach((foot,j)=>foot.position.z=Math.sin(time*6+j*Math.PI)*.10);
+      p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
+    });
+  }
+  return {items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;

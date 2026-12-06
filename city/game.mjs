@@ -1,12 +1,13 @@
+import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose} from './aviation.mjs?v=340-city';
 import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=340-city';
+import {createWorld} from './world.mjs?v=342-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=341-city';
+import {bindLife} from './life.mjs?v=342-city';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -34,10 +35,11 @@ function initialize() {
   sun.position.set(-8, 16, 10);
   scene.add(sun);
   const world = createWorld(scene);
+  const environment=bindEnvironment(scene,renderer,text,resize);
   const clock=byId('city-clock');
   let minute=480, day=1, clockTick=-1;
   try {const saved=JSON.parse(localStorage.getItem('mh-city-clock-v1'));if(Number.isFinite(saved?.minute)&&saved.minute>=0&&saved.minute<1440)minute=saved.minute;if(Number.isSafeInteger(saved?.day)&&saved.day>0)day=saved.day;}catch{}
-  const daylight=new THREE.Color(0xc3e6ef),night=new THREE.Color(0x172844),sky=new THREE.Color();
+  const daylight=new THREE.Color(0xc3e6ef),night=new THREE.Color(0x172844),sky=new THREE.Color(),overcast=new THREE.Color(0x879aaa);
   function updateClock(dt,sleeping) {
     const speed=Number(text('clockSpeed'))||2;
     const elapsed=dt*(sleeping?180:Math.max(.5,Math.min(10,speed)));
@@ -47,9 +49,12 @@ function initialize() {
     if(m===clockTick)return elapsed;
     clockTick=m;
     const light=THREE.MathUtils.clamp(Math.min((m-300)/120,(1200-m)/120),0,1);
-    sky.copy(night).lerp(daylight,light);
+    const weather=environment.sample(day,minute);
+    sky.copy(night).lerp(daylight,light).lerp(overcast,weather.cover*light*.65);
     renderer.setClearColor(sky);scene.fog.color.copy(sky);
-    ambient.intensity=.55+1.65*light;sun.intensity=.12+1.88*light;
+    scene.fog.near=29-weather.cover*10;scene.fog.far=68-weather.cover*23;
+    ambient.intensity=.55+1.65*light*(1-weather.cover*.20);sun.intensity=.12+1.88*light*(1-weather.cover*.65);
+    byId('city-weather').textContent=text('weather_'+weather.kind);
     clock.textContent=text('cityDay')+' '+day+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
     if(m%5===0)try{localStorage.setItem('mh-city-clock-v1',JSON.stringify({minute,day}));}catch{}
     world.updateLamps?.(light);
@@ -61,7 +66,7 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
@@ -644,7 +649,8 @@ function initialize() {
   }
 
   function frame(now) {
-    const dt = Math.min((now - (last || now)) / 1000, .033);
+    const wallDt=(now-(last||now))/1000;
+    const dt = Math.min(wallDt, .05);
     last = now;
     time += dt;
     const sleepAdvance=mounted?.kind==='sleep'&&(minute>=1200||minute<420);
@@ -1048,6 +1054,8 @@ function initialize() {
     world.facade.visible=!insideHouse||floor===3;
     world.house.visible=floor!==0 || transition?.next===1;
     const orbitRadius = flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior || apartmentBuilding ? 4.8 : 7.8;
+    environment.update(dt,wallDt,time,position,Boolean(insideHouse||interior||apartmentBuilding||flight),!audio.paused||television.open||life.open);
+    world.updatePedestrians?.(dt,time,position,environment.quality);
     const cameraElevation = (insideHouse && floor<3)||interior ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
@@ -1072,7 +1080,8 @@ function initialize() {
         cameraRay.set(lookTarget,cameraDirection);
         cameraRay.far=distance;
         const visible=mesh=>{for(let p=mesh;p;p=p.parent)if(!p.visible)return false;return true;};
-        const hit=cameraRay.intersectObjects(world.cameraWalls,false).find(h=>h.distance>.06&&visible(h.object));
+        const nearbyWalls=world.cameraWalls.filter(mesh=>{const e=mesh.matrixWorld.elements;return Math.abs(e[12]-lookTarget.x)<distance+12&&Math.abs(e[14]-lookTarget.z)<distance+12&&visible(mesh);});
+        const hit=cameraRay.intersectObjects(nearbyWalls,false).find(h=>h.distance>.06);
         if(hit)desiredCamera.copy(lookTarget).addScaledVector(cameraDirection,Math.max(.24,hit.distance-.20));
         if(hit&&camera.position.distanceTo(lookTarget)>desiredCamera.distanceTo(lookTarget))camera.position.copy(desiredCamera);
         else camera.position.lerp(desiredCamera,1-Math.exp(-dt*7));
