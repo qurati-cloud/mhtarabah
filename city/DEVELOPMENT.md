@@ -42,3 +42,6 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 ## 2026-12-06 — daily needs and home routine
 - Added five gentle needs (satiety, hydration, energy, hygiene, rest), HUD panel, editable clock/decay rates, per-child/per-character local storage for new needs, sleep recovery and night-to-morning wakeup, food/drink/handwashing/fully-clothed hygiene animations, pantry and daily meal choices. Existing home delivery still counts and food is additionally stored in pantry. Basic meals remain available without purchases; no punishment or blocked gameplay at low needs.
 - Added emissive night lamp fixtures in house and accessible rooms; no additional dynamic lights for performance. Nine pure needs checks passed; actual WebGL, mobile, persistence and interactions pending. Existing wallet and legacy city state unchanged in structure; new needs not yet cloud-synced. Family/avatar expansion follows.
+
+## 2026-12-06 — mosque surah list
+- Replaced the closed surah dropdown with a visible scrollable ordered list of all 114 chapters from the existing Quran catalogue. Direct tap plays a chapter; search only filters the same rows, selected state follows next/autoplay, and pause/resume/stop remain. Added editable UI labels and responsive two-column/single-column list. Browser audio/mobile visual testing pending.

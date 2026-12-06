@@ -4,7 +4,7 @@ import {mountCityCharacter} from './character.mjs?v=308';
 import {createWorld} from './world.mjs?v=333-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=333-city';
+import {bindLife} from './life.mjs?v=334-city';
 import {stairPoint} from './floors.mjs?v=332-city';
 import {bindTelevision} from './television.mjs?v=304';
 

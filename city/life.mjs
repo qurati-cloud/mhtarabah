@@ -422,12 +422,13 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   let catalogPromise,mosqueSelected=1,mosqueAuto=false,mosqueView=0;
   const audio=recitationAudio;
+  let updateMosqueSelection=()=>{};
   function mosqueSource(catalog,id){
     const custom=text('mosqueAudioBase');
     return (/^https:\/\/.+\/$/.test(custom)?custom:catalog.base)+id+'.mp3';
   }
   function mosquePlay(catalog,id){
-    mosqueSelected=id;const src=mosqueSource(catalog,id);
+    mosqueSelected=id;updateMosqueSelection();const src=mosqueSource(catalog,id);
     if(audio.src!==src)audio.src=src;
     audio.play().catch(()=>{if(panel.open)paragraph(text('soundError'));});
   }
@@ -435,7 +436,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(!mosqueAuto||mosqueSelected>=114||!catalogPromise)return;
     catalogPromise.then(c=>mosquePlay(c,mosqueSelected+1)).catch(()=>{});
   });
-  panel.addEventListener('close',()=>{mosqueView++;});
+  panel.addEventListener('close',()=>{mosqueView++;updateMosqueSelection=()=>{};});
   async function mosque(){
     const view=++mosqueView;
     open('listen',()=>paragraph(text('mosqueLoading')));
@@ -448,21 +449,37 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       const reciter=document.createElement('option');reciter.textContent=catalog.reader;reciter.value='minshawi';reader.append(reciter);
       paragraph(text('mosqueReader'));content.append(reader);
       const search=document.createElement('input');search.type='search';search.placeholder=text('mosqueSearch');search.setAttribute('aria-label',text('mosqueSearch'));
-      const select=document.createElement('select');select.setAttribute('aria-label',text('mosqueSearch'));
-      search.style.cssText=select.style.cssText='width:100%;padding:10px;font:inherit;margin:4px 0';
-      content.append(search,select);
-      const norm=v=>v.normalize('NFD').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا');
-      function filter(){select.replaceChildren();const q=norm(search.value.trim()).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));for(const s of catalog.surahs.filter(s=>norm(s.name).includes(q)||String(s.id)===q)){const o=document.createElement('option');o.value=s.id;o.textContent=number.format(s.id)+' — '+s.name;select.append(o);}
-        if([...select.options].some(o=>Number(o.value)===mosqueSelected))select.value=mosqueSelected;
-        play.disabled=!select.options.length;
+      const current=document.createElement('p');current.className='mosque-current';current.setAttribute('aria-live','polite');
+      content.append(current,search);
+      const controls=document.createElement('div');controls.className='mosque-controls';
+      function control(key,action){const b=document.createElement('button');b.type='button';b.textContent=text(key);b.onclick=action;controls.append(b);return b;}
+      control('mosquePause',()=>audio.pause());
+      control('mosqueResume',()=>mosquePlay(catalog,mosqueSelected));
+      control('mosqueStop',()=>{audio.pause();try{audio.currentTime=0;}catch{}});
+      control('mosqueNext',()=>{if(mosqueSelected<114){search.value='';filter();mosquePlay(catalog,mosqueSelected+1);}});
+      content.append(controls);
+      const label=document.createElement('label'),auto=document.createElement('input');auto.type='checkbox';auto.checked=mosqueAuto;auto.onchange=()=>{mosqueAuto=auto.checked;};label.className='mosque-auto';label.append(auto,document.createTextNode(text('mosqueAuto')));content.append(label);
+      paragraph(text('mosqueChooseSurah'));
+      const list=document.createElement('ol');list.className='mosque-surahs';list.setAttribute('aria-label',text('mosqueChooseSurah'));content.append(list);
+      const empty=document.createElement('p');empty.textContent=text('mosqueNoMatch');empty.hidden=true;content.append(empty);
+      const norm=v=>v.normalize('NFD').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+      const rows=catalog.surahs.map(s=>{
+        const li=document.createElement('li'),b=document.createElement('button'),index=document.createElement('span'),name=document.createElement('span');
+        li.value=s.id;b.type='button';b.dataset.surah=String(s.id);index.className='mosque-surah-number';index.textContent=number.format(s.id);name.textContent=s.name;
+        b.append(index,name);b.onclick=()=>mosquePlay(catalog,s.id);li.append(b);list.append(li);return {s,li,b};
+      });
+      updateMosqueSelection=()=>{
+        if(!list.isConnected)return;
+        const s=catalog.surahs.find(s=>s.id===mosqueSelected);
+        current.textContent=text('mosqueSelectedSurah')+' '+(s?.name??'');
+        for(const row of rows)row.b.setAttribute('aria-pressed',String(row.s.id===mosqueSelected));
+      };
+      function filter(){
+        const q=norm(search.value.trim());let matches=0;
+        for(const row of rows){const match=!q||norm(row.s.name).includes(q)||String(row.s.id)===q;row.li.hidden=!match;if(match)matches++;}
+        empty.hidden=matches!==0;
       }
-      const play=button(text('mosquePlay'),()=>{if(select.value)mosquePlay(catalog,Number(select.value));});
-      button(text('mosquePause'),()=>audio.pause());
-      button(text('mosqueResume'),()=>mosquePlay(catalog,mosqueSelected));
-      button(text('mosqueStop'),()=>{audio.pause();try{audio.currentTime=0;}catch{}});
-      button(text('mosqueNext'),()=>{if(mosqueSelected<114){mosquePlay(catalog,mosqueSelected+1);search.value='';filter();}});
-      const label=document.createElement('label'),auto=document.createElement('input');auto.type='checkbox';auto.checked=mosqueAuto;auto.onchange=()=>{mosqueAuto=auto.checked;};label.append(auto,document.createTextNode(text('mosqueAuto')));content.append(label);
-      search.oninput=filter;filter();
+      search.oninput=filter;filter();updateMosqueSelection();
     });
   }
   function care(kind) {

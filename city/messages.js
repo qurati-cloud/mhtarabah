@@ -48,6 +48,8 @@ window.mhPageTextDefaults = {
   schoolAudio:'استمع إلى تسجيل العبارة',
   schoolAudioUnavailable:'لا يوجد تسجيل متاح لهذه العبارة.',
   mosqueSearch:'ابحث عن سورة',
+  mosqueChooseSurah:'اختر سورة من القائمة',
+  mosqueSelectedSurah:'السورة المختارة:' ,
   mosqueReader:'القارئ',
   mosquePlay:'شغّل التلاوة',
   mosquePause:'أوقف التلاوة مؤقتًا',
