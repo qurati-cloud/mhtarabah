@@ -290,10 +290,10 @@ export function createWorld(scene) {
       const customers=['father','mother','youngMan'].map((name,i)=>{
         const c=mountCityCharacter(scene,name);c.avatar.scale.setScalar(.83);c.avatar.position.set(x+1.2-i*.45,.05,z+1.3+i*.48);return c;
       });
-      supermarketWork={update(job,time,near){
+      supermarketWork={update(job,time,near,sales=0){
         for(const c of customers)c.avatar.visible=near;
         if(!near)return;
-        customers.forEach((c,i)=>{c.avatar.rotation.y=Math.PI+Math.sin(time*.8+i)*.10;c.head.rotation.y=Math.sin(time+i)*.12;c.arms[1].rotation.x=job?.kind==='cash'&&i===0?-.55:-.12;});
+        customers.forEach((c,i)=>{const slot=(i+sales)%customers.length;const a=c.avatar;const tx=x+1.65-slot*.65,tz=z+.92+slot*.72;a.position.x+=(tx-a.position.x)*.10;a.position.z+=(tz-a.position.z)*.10;a.rotation.y=Math.PI+Math.sin(time*.8+i)*.10;c.head.rotation.y=Math.sin(time+i)*.12;c.arms[1].rotation.x=job?.kind==='cash'&&slot===0?-.55:-.12;});
         for(const r of racks){const remaining=job?.kind==='stock'?job.steps.slice(job.index).filter(s=>s===r.key).length:0;r.row.forEach((m,i)=>m.visible=i<Math.max(4,r.row.length-remaining*3));}
       }};
 
@@ -695,6 +695,12 @@ export function createWorld(scene) {
   const property=buildProperty(scene,{box,block,mark,locations,buildingRoof,cameraWalls});
   for(const spec of [{kind:'bakery',x:-20,z:8.35,keys:['dough','oven','breadPack']},{kind:'library',x:20,z:11.35,keys:['bookReturn','bookSort','bookDesk']},{kind:'post',x:-47,z:-50,keys:['postCollect','postSort','postDeliver']}]){
     mark('jobDesk',spec.x,spec.z+2.65,{life:true,range:1.1,jobKind:spec.kind});
+    if(spec.kind==='bakery')mark('jobPoint',spec.x+2.15,spec.z+.1,{life:true,range:1.05,jobPoint:'breadServe'});
+    if(spec.kind==='post')for(const [i,key] of ['postBlue','postGreen','postOrange'].entries()){
+      const px=spec.x+[-3,1,5][i],pz=spec.z+6.7;
+      box(scene,px,.56,pz,.62,1.12,.55,[0x658cae,0x6c9675,0xc99152][i]);block(px,pz,.62,.55);
+      mark('jobPoint',px,pz+.72,{life:true,range:1.1,jobPoint:key});
+    }
     spec.keys.forEach((key,i)=>{
       const x=spec.x+[-2.7,0,2.7][i],z=spec.z+(spec.kind==='post'?3.4:1.5);
       box(scene,x,.48,z-.5,.78,.96,.50,0xc7a87b);block(x,z-.5,.78,.5);

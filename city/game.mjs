@@ -5,10 +5,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=342-city';
+import {createWorld} from './world.mjs?v=344-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=343-city';
+import {bindLife} from './life.mjs?v=344-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -68,7 +68,7 @@ async function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,animateWork(item,done){if(mounted||animation)return;keys.clear();stick.set(0,0);facing=Math.atan2(item.x-position.x,item.z-position.z);animation={item,start:time,duration:1.25,work:true,done,from:position.clone()};},onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
@@ -157,6 +157,7 @@ async function initialize() {
   const vehicleKinds = new Set(['car','bike','plane','taxi']);
   const seatKinds = new Set(['bench','swing','sleep','carousel','seesaw']);
   const hand=new THREE.Vector3(), goal=new THREE.Vector3(), startProp=new THREE.Vector3();
+  const workCargo=new THREE.Mesh(new THREE.BoxGeometry(.30,.26,.28),new THREE.MeshStandardMaterial({color:0xc89e6b}));scene.add(workCargo);workCargo.visible=false;
   const television=bindTelevision(byId('television'));
   const orderOverlay=byId('flight-orders');
   let orderLabels=[];
@@ -197,7 +198,7 @@ async function initialize() {
     const careHint=['','careClinic','carePharmacy','careReturn',''][life.careStage];
     const route=life.adventure;
     const trip=life.trip;
-    const label=trip ? (mounted?.kind==='taxi' ? text('taxiDriveTo')+' '+text(trip.title) : text('taxiResume')) :
+    const label=life.job&&life.jobPoint()?text('jobNext')+' '+text('jobPoint_'+life.jobPoint())+' · '+(life.job.index+1)+' / '+life.job.steps.length:trip ? (mounted?.kind==='taxi' ? text('taxiDriveTo')+' '+text(trip.title) : text('taxiResume')) :
       route ? text('districtNextStop')+' '+route.area.stops[route.index] : text(careHint || next?.[1] || 'missionDone');
     if(mission.textContent!==label) mission.textContent=label;
   }
@@ -845,7 +846,10 @@ async function initialize() {
     if (animation) {
       const {item,start,duration,from,rotation,origin}=animation;
       const phase=Math.min(1,(time-start)/duration);
-      if(animation.propertyLift){
+      if(animation.work){
+        character.arms[0].rotation.x=-.65*Math.sin(phase*Math.PI);character.arms[1].rotation.x=-1.15*Math.sin(phase*Math.PI);character.elbows[1].rotation.x=-.45*Math.sin(phase*Math.PI);
+        if(phase===1)queueMicrotask(animation.done);
+      } else if(animation.propertyLift){
         const next=animation.next,fromY=world.floors.levels[floor],toY=world.floors.levels[next];
         const t=THREE.MathUtils.clamp((phase-.18)/.65,0,1);
         avatar.position.set(THREE.MathUtils.lerp(from.x,item.x,Math.min(1,phase/.18)),THREE.MathUtils.lerp(fromY,toY,t),THREE.MathUtils.lerp(from.z,item.z,Math.min(1,phase/.18)));
@@ -1030,7 +1034,9 @@ async function initialize() {
     mother.avatar.visible=floor!==0;
     world.updateFamily?.(minute,time,life.selectedNeeds);
     world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
-    world.supermarketWork?.update(life.job,time,Math.hypot(position.x-32,position.z+11)<25);
+    world.supermarketWork?.update(life.job,time,Math.hypot(position.x-32,position.z+11)<25,life.jobSales);
+    const carried=life.carriedJobItem();workCargo.visible=Boolean(carried&&!mounted&&!flight);
+    if(workCargo.visible){workCargo.material.color.setHex({milk:0xe3eaf0,rice:0xe1c999,apples:0xb95346,soap:0x79aeb1,bread:0xc99152,book:0x668ca5,parcel:0xbc946b}[carried]??0xc89e6b);character.hand(hand);workCargo.position.copy(hand);workCargo.position.y+=.13;workCargo.rotation.y=facing;}
     const serviceButton=byId('city-car-service'),carHud=byId('city-car-hud'),car=mounted?.carId&&life.carInfo(mounted.carId),bay=car&&world.serviceAt(position.x,position.z);
     serviceButton.hidden=!bay;carHud.hidden=!car;
     if(car){const value=text('garage_fuel')+' '+Math.round(car.fuel)+'٪ · '+text('garage_condition')+' '+Math.round(car.condition)+'٪';if(carHud.textContent!==value)carHud.textContent=value;}
