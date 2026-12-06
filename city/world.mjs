@@ -444,7 +444,7 @@ export function createWorld(scene) {
     round(scene,new THREE.DodecahedronGeometry(.92),x+.48,2.65,z-.32,0x7ca857);
   }
 
-  function vehicle(kind,x,z,color) {
+  function vehicle(kind,x,z,color,extra={}) {
     const rig = new THREE.Group();
     rig.position.set(x,0,z);
     scene.add(rig);
@@ -603,9 +603,10 @@ export function createWorld(scene) {
       mark(kind,x,z,{rig,cabin,shell,tray,loadTray,passengers,stations,payCoin,payGoods,paymentGoods,range:3.35});
       return;
     }
-    mark(kind,x,z,{rig});
+    mark(kind,x,z,{rig,...extra});
+    return items.at(-1);
   }
-  vehicle('car',-1.5,5.7,0xd7764a);
+  vehicle('car',-1.5,5.7,0xd7764a,{carId:'starter'});
   vehicle('taxi',3.8,-1.6,0xe9ae3d);
   locations.push({title:'taxiJob',x:3.8,z:-1.6});
   vehicle('bike',-5.1,5.7,0x2e9b87);
@@ -613,6 +614,35 @@ export function createWorld(scene) {
   for(let i=-24;i<=4;i+=3) box(scene,19,.012,i,.17,.023,1.55,0xf6e5a4);
   vehicle('plane',19,-14,0xf0d18f);
 
+  // Vehicle showroom and three adjacent service bays, away from the main junction.
+  const serviceLocations=[];
+  const ownedModels=[
+    {id:'compact',x:39,z:18,color:0x5a8da0},
+    {id:'sedan',x:44,z:18,color:0x5c605e},
+    {id:'utility',x:49,z:18,color:0xb78e52}
+  ];
+  box(scene,44,.02,18,17,.07,10,0xd1c4a7);
+  buildingRoof(scene,44,20,3.25,17,6,0x687e78,'commercial');
+  for(const x of [35.8,52.2])for(const z of [17.3,22.7]){box(scene,x,1.6,z,.22,3.2,.22,0x687e78);block(x,z,.23,.23);}
+  for(const m of ownedModels){
+    const car=vehicle('car',m.x,m.z,m.color,{carId:m.id,sale:true});
+    car.rig.rotation.y=Math.PI;car.homePose={x:m.x,z:m.z,angle:Math.PI};
+    box(scene,m.x,.07,m.z,3.2,.13,4.6,0xc0b18f);
+  }
+  mark('carShowroom',44,13.9,{life:true,range:1.6});locations.push({title:'carShowroom',x:44,z:13.9});
+  for(const [kind,x,color] of [['fuel',36,0x7f9a7f],['wash',44,0x5a8caa],['repair',51,0xb78d5c]]){
+    const z=34;
+    box(scene,x,.025,z,6.5,.08,9,0xa4a9a2);
+    buildingRoof(scene,x,z,3.1,6.4,8.2,color,'awning');
+    for(const dx of [-3,3])for(const dz of [-3.9,3.9]){box(scene,x+dx,1.5,z+dz,.18,3,.18,color);block(x+dx,z+dz,.20,.20);}
+    for(const dx of [-2.55,2.55])box(scene,x+dx,.11,z,.10,.04,7.9,0xf2df9e);
+    if(kind==='fuel'){box(scene,x-2.6,.85,z, .60,1.65,.60,0xf2ead6);block(x-2.6,z,.60,.60);box(scene,x-2.6,1.1,z+.32,.35,.35,.045,0x3f545c);}
+    if(kind==='wash')for(const dx of [-2.5,2.5])box(scene,x+dx,1.4,z,.22,2.65,.35,0x5aafbf);
+    if(kind==='repair'){box(scene,x+2.4,.75,z,.50,1.5,1.5,0xa46b50);block(x+2.4,z,.50,1.5);}
+    const point={title:'garage_'+kind,x,z:z-4.8,kind,serviceX:x,serviceZ:z};
+    locations.push(point);serviceLocations.push(point);mark(point.title,point.x,point.z,{life:true,range:1.25,service:kind});
+  }
+  function serviceAt(x,z){return serviceLocations.find(p=>Math.abs(x-p.serviceX)<2.3&&Math.abs(z-p.serviceZ)<3.5);}
   const marker = round(scene,new THREE.TorusGeometry(.51,.075,8,20),0,.09,0,0xffe068);
   marker.rotation.x=-Math.PI/2;
   marker.visible=false;
@@ -690,7 +720,7 @@ export function createWorld(scene) {
       rig.position.set(next.x,0,next.z);rig.rotation.y=next.angle;
     }
   }
-  return {items,marker,cartRig,mother,updateFamily,farm,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {items,marker,cartRig,mother,updateFamily,farm,serviceAt,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
     return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {

@@ -2,10 +2,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=336-city';
+import {createWorld} from './world.mjs?v=337-city';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=336-city';
+import {bindLife} from './life.mjs?v=337-city';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -60,7 +60,7 @@ function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
@@ -80,6 +80,13 @@ function initialize() {
   if(parkedTaxi&&storedTaxi&&Number.isFinite(storedTaxi.angle)&&!world.vehicleBlocked(parkedTaxi,{x:storedTaxi.x,z:storedTaxi.z,angle:storedTaxi.angle})){
     parkedTaxi.x=storedTaxi.x;parkedTaxi.z=storedTaxi.z;
     parkedTaxi.rig.position.set(storedTaxi.x,0,storedTaxi.z);parkedTaxi.rig.rotation.y=storedTaxi.angle;
+  }
+  for(const item of world.items.filter(i=>i.carId)){
+    const car=life.carInfo(item.carId);if(!car)continue;
+    item.sale=false;
+    if(car.park&&!world.vehicleBlocked(item,car.park)&&Math.hypot(car.park.x-position.x,car.park.z-position.z)>2){
+      item.x=car.park.x;item.z=car.park.z;item.rig.position.set(item.x,0,item.z);item.rig.rotation.y=car.park.angle;
+    }
   }
   if(life.parkComplete) for(const item of world.items) if(item.litter) item.litter.visible=false;
 
@@ -276,6 +283,7 @@ function initialize() {
     if (animation || pendingPlane || television.open || life.open || !target) return;
     const item = target;
     const {kind} = item;
+    if(item.sale){life.show('carShowroom',item);return;}
     if(item.life) {
       keys.clear();
       stick.set(0,0);
@@ -629,16 +637,19 @@ function initialize() {
         const reverse=Math.abs(delta)>Math.PI*.75,heading=reverse?desired+Math.PI:desired;
         const turn=Math.atan2(Math.sin(heading-facing),Math.cos(heading-facing));
         const angle=facing+THREE.MathUtils.clamp(turn,-dt*3.2,dt*3.2);
-        roadSpeed=Math.min(fast?8.4:5.6,roadSpeed+dt*8);
+        roadSpeed=Math.min((fast?8.4:5.6)*life.carSpeed(mounted.carId),roadSpeed+dt*8);
         const travel=roadSpeed*dt*direction.length()*(reverse?-1:1);
         const mx=Math.sin(angle)*travel,mz=Math.cos(angle)*travel;
         const blocked=p=>world.vehicleBlocked(mounted,p);
         let next=sweep({x:position.x,z:position.z,angle:facing},mx,mz,angle,blocked);
+        const impact=next.hit&&roadSpeed>2?Math.min(5,roadSpeed*.55):0;
         if(next.hit) {
           if(roadSpeed>6.5)next=sweep(next,-mx*.65,-mz*.65,next.angle,blocked);
           roadSpeed=0;
         }
+        const distance=Math.hypot(next.x-position.x,next.z-position.z);
         position.set(next.x,0,next.z);facing=next.angle;
+        if(mounted.carId)life.updateCar(mounted,distance,impact,dt);
       } else {
         move(position.x + dx*speed*dt, position.z + dz*speed*dt, flying);
         facing = Math.atan2(dx,dz);
@@ -827,6 +838,7 @@ function initialize() {
             item.x=item.rig.position.x;item.z=item.rig.position.z;
             position.set(exitPoint.x,0,exitPoint.z);
             if(item.kind==='taxi'){item.rig.userData.rider.visible=Boolean(life.trip);life.parkTaxi(item);}
+            if(item.carId)life.parkCar(item);
           }
         }
       } else if(item.kind==='slide') {
@@ -932,7 +944,7 @@ function initialize() {
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
-    const labelText = label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
+    const labelText = target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
       lastAction = labelText;
@@ -946,6 +958,10 @@ function initialize() {
     mother.avatar.visible=floor!==0;
     world.updateFamily?.(minute,time,life.selectedNeeds);
     world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
+    const serviceButton=byId('city-car-service'),carHud=byId('city-car-hud'),car=mounted?.carId&&life.carInfo(mounted.carId),bay=car&&world.serviceAt(position.x,position.z);
+    serviceButton.hidden=!bay;carHud.hidden=!car;
+    if(car){const value=text('garage_fuel')+' '+Math.round(car.fuel)+'٪ · '+text('garage_condition')+' '+Math.round(car.condition)+'٪';if(carHud.textContent!==value)carHud.textContent=value;}
+    if(bay){serviceButton.textContent=text(bay.title);serviceButton.onclick=()=>{if(!animation&&mounted?.carId){keys.clear();stick.set(0,0);roadSpeed=0;life.parkCar(mounted);life.garagePanel(bay.kind,mounted.carId);}};}
     const inSupermarket=position.x>27.6 && position.x<36.4 && position.z>-14.5 && position.z<-7.5;
     if(life.cart) {
       world.cartRig.visible=inSupermarket && !mounted;
