@@ -1,3 +1,4 @@
+import {river,lake} from './terrain.mjs?v=348-rahhala';
 import {mapMode,mapExtent,outerRoads,insideCore} from './atlas.mjs?v=347-rahhala';
 import {dailyPlan,cleanDaily,recordDaily,claimDaily,guidance} from './daily.mjs?v=341-city';
 import {airports,cleanAviation,beginAviation,serveAviation,finishAviation} from './aviation.mjs?v=346-rahhala';
@@ -1018,6 +1019,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       mapBounds=mapExtent(mode);
       const atlas=document.createElement('div');atlas.className='city-map-board';
       atlas.dataset.overview=String(mode==='city');atlas.dataset.mode=mode;
+      if(mode==='world'){const water=document.createElement('i');water.className='city-map-river';water.style.left=(50+44*river.x/mapBounds.x)+'%';water.style.width=Math.max(2,88*river.half/mapBounds.x)+'%';atlas.append(water);const pond=document.createElement('i');pond.className='city-map-lake';pond.style.left=(50+44*lake.x/mapBounds.x)+'%';pond.style.top=(50+44*lake.z/mapBounds.z)+'%';pond.style.width=(88*lake.rx/mapBounds.x)+'%';pond.style.height=(88*lake.rz/mapBounds.z)+'%';atlas.append(pond);}
       for(const [direction,values] of Object.entries(mode==='world'?outerRoads:cityRoads)) {
         for(const value of values) {
           const vertical=direction==='vertical';

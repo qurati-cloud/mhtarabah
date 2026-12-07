@@ -1,5 +1,6 @@
+import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=348-rahhala';
 import {coreBounds,worldBounds,regions} from './atlas.mjs?v=347-rahhala';
-import {createOuterWorld} from './outer-world.mjs?v=347-rahhala';
+import {createOuterWorld} from './outer-world.mjs?v=348-rahhala';
 import {airports} from './aviation.mjs?v=346-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=345-rahhala';
@@ -44,7 +45,7 @@ export function createWorld(scene) {
   const bounds=worldBounds;
   const width=coreBounds.x*2, depth=coreBounds.z*2;
   const outerWorld=createOuterWorld(scene);
-  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions];
+  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites];
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
@@ -742,7 +743,7 @@ export function createWorld(scene) {
     const item={kind:'car',rig,traffic:true,active:false,route,distance:route.total*(i<6?.14:.64),speed:0};
     traffic.push(item);vehicles.push(item);
   }
-  const collidable=item=>item.rig.position.y<1&&(!item.traffic||item.active);
+  const collidable=item=>(item.kind!=='plane'||item.rig.position.y<1)&&(!item.traffic||item.active);
   const shape=(item,x=item.rig.position.x,z=item.rig.position.z,a=item.rig.rotation.y)=>rect(x,z,a,...footprints[item.kind]);
   function vehicleAt(x,z) {
     const person=rect(x,z,0,.25,.25);
@@ -751,7 +752,7 @@ export function createWorld(scene) {
   function vehicleBlocked(item,p) {
     const body=shape(item,p.x,p.z,p.angle);
     const ex=Math.abs(body.ux)*body.hx+Math.abs(body.vx)*body.hz,ez=Math.abs(body.uz)*body.hx+Math.abs(body.vz)*body.hz;
-    if(Math.abs(body.x)+ex>bounds.x||Math.abs(body.z)+ez>bounds.z)return true;
+    if(Math.abs(body.x)+ex>bounds.x||Math.abs(body.z)+ez>bounds.z||terrainVehicleBlocked(p.x,p.z,p.angle,body.hx,body.hz))return true;
     for(const b of blockers) {
       let obstacle;
       if(!b.leaf&&(Math.abs(b.x-body.x)>b.w/2+ex||Math.abs(b.z-body.z)>b.d/2+ez))continue;
@@ -809,12 +810,12 @@ export function createWorld(scene) {
       p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
     });
   }
-  return {outerWorld,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {outerWorld,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;
     if(floor!==1) return x < -14.8 || x > -3.2 || z < -15.2 || z > -5.8;
-    return Math.abs(x)>bounds.x || Math.abs(z)>bounds.z || blockers.some(block => {
+    return terrainBlocked(x,z,.26) || blockers.some(block => {
       if(!block.leaf) return Math.abs(x-block.x)<block.w/2+.26 && Math.abs(z-block.z)<block.d/2+.26;
       const {pivot,width}=block.leaf;
       const angle=pivot.rotation.y;

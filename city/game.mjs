@@ -7,10 +7,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=347-rahhala';
+import {createWorld} from './world.mjs?v=348-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=347-rahhala';
+import {bindLife} from './life.mjs?v=348-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -86,7 +86,7 @@ async function initialize() {
       velocity=0;
       position.set(point.x,0,point.z);
       world.outerWorld.update(position,environment.quality);
-      savePosition();camera.position.set(point.x,3.9,point.z+7.25);
+      savePosition();camera.position.set(point.x,world.surfaceHeight(point.x,point.z)+3.9,point.z+7.25);
       return true;
     }});
 
@@ -100,13 +100,13 @@ async function initialize() {
   const parkedTaxi=world.items.find(item=>item.kind==='taxi'),storedTaxi=life.taxiLocation;
   if(parkedTaxi&&storedTaxi&&Number.isFinite(storedTaxi.angle)&&!world.vehicleBlocked(parkedTaxi,{x:storedTaxi.x,z:storedTaxi.z,angle:storedTaxi.angle})){
     parkedTaxi.x=storedTaxi.x;parkedTaxi.z=storedTaxi.z;
-    parkedTaxi.rig.position.set(storedTaxi.x,0,storedTaxi.z);parkedTaxi.rig.rotation.y=storedTaxi.angle;
+    parkedTaxi.rig.position.set(storedTaxi.x,world.surfaceHeight(storedTaxi.x,storedTaxi.z),storedTaxi.z);parkedTaxi.rig.rotation.y=storedTaxi.angle;
   }
   for(const item of world.items.filter(i=>i.carId)){
     const car=life.carInfo(item.carId);if(!car)continue;
     item.sale=false;
     if(car.park&&!world.vehicleBlocked(item,car.park)&&Math.hypot(car.park.x-position.x,car.park.z-position.z)>2){
-      item.x=car.park.x;item.z=car.park.z;item.rig.position.set(item.x,0,item.z);item.rig.rotation.y=car.park.angle;
+      item.x=car.park.x;item.z=car.park.z;item.rig.position.set(item.x,world.surfaceHeight(item.x,item.z),item.z);item.rig.rotation.y=car.park.angle;
     }
   }
   if(life.parkComplete) for(const item of world.items) if(item.litter) item.litter.visible=false;
@@ -309,7 +309,7 @@ async function initialize() {
       roadSpeed=0;
       position.y = 0;
       if (vehicleKinds.has(leaving.kind)) {
-        leaving.rig.position.y = 0;
+        leaving.rig.position.y = world.surfaceHeight(leaving.rig.position.x,leaving.rig.position.z);
         leaving.x = leaving.rig.position.x;
         leaving.z = leaving.rig.position.z;
         position.set(exitPoint.x,0,exitPoint.z);
@@ -667,7 +667,7 @@ async function initialize() {
   }
 
   function move(x, z, flying = false) {
-    const walkingBlocked=(x,z)=>world.obstructed(x,z,floor)||(!mounted&&floor===1&&world.vehicleAt(x,z));
+    const walkingBlocked=(x,z)=>world.obstructed(x,z,floor)||(floor===1&&(world.gradeBlocked(position.x,position.z,x,z)||(!mounted&&world.vehicleAt(x,z))));
     if (flying ? Math.abs(x) <= world.bounds.x : !walkingBlocked(x, position.z)) position.x = x;
     if (flying ? Math.abs(z) <= world.bounds.z : !walkingBlocked(position.x, z)) position.z = z;
   }
@@ -725,7 +725,7 @@ async function initialize() {
         roadSpeed=Math.min((fast?8.4:5.6)*life.carSpeed(mounted.carId),roadSpeed+dt*8);
         const travel=roadSpeed*dt*direction.length()*(reverse?-1:1);
         const mx=Math.sin(angle)*travel,mz=Math.cos(angle)*travel;
-        const blocked=p=>world.vehicleBlocked(mounted,p);
+        const blocked=p=>world.vehicleBlocked(mounted,p)||world.gradeBlocked(position.x,position.z,p.x,p.z,.55);
         let next=sweep({x:position.x,z:position.z,angle:facing},mx,mz,angle,blocked);
         const impact=next.hit&&roadSpeed>2?Math.min(5,roadSpeed*.55):0;
         if(next.hit) {
@@ -752,7 +752,7 @@ async function initialize() {
     avatar.visible=true;
     avatar.rotation.set(0, facing, 0);
     avatar.scale.setScalar(1);
-    avatar.position.set(position.x, world.floors.levels[floor]+jump, position.z);
+    avatar.position.set(position.x, world.floors.levels[floor]+jump+(floor===1?world.surfaceHeight(position.x,position.z):0), position.z);
     for (let i=0;i<2;i++) {
       const swing = moving && !driving ? Math.sin(step + i*Math.PI) : 0;
       character.arms[i].rotation.set(swing * .58,0,i===0?-.16:.16);
@@ -825,6 +825,7 @@ async function initialize() {
         seated=true;
         mounted.rig.position.x = position.x;
         mounted.rig.position.z = position.z;
+        mounted.rig.position.y = world.surfaceHeight(position.x,position.z);
         mounted.rig.rotation.y = facing;
         if(mounted.kind==='bike') {
           avatar.position.y=mounted.rig.position.y+.57;
@@ -1040,7 +1041,7 @@ async function initialize() {
     world.marker.visible=Boolean(markerPoint);
     if (markerPoint) {
       const point=markerPoint;
-      world.marker.position.set(point.x,world.floors.levels[floor]+.10,point.z);
+      world.marker.position.set(point.x,world.floors.levels[floor]+.10+(floor===1?world.surfaceHeight(point.x,point.z):0),point.z);
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
@@ -1126,6 +1127,7 @@ async function initialize() {
     if(insideHouse && transition) camera.position.y=Math.min(camera.position.y,avatar.position.y+1.88);
     if(interior)camera.position.y=Math.min(camera.position.y,2.65);
     if(apartmentBuilding)camera.position.y=Math.min(camera.position.y,avatar.position.y+2.55);
+    if(!flight&&floor===1)camera.position.y=Math.max(camera.position.y,world.surfaceHeight(camera.position.x,camera.position.z)+.55);
     camera.lookAt(lookTarget);
     if((insideHouse || interior) && !flight) {
       scene.updateMatrixWorld();

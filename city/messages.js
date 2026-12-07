@@ -1,4 +1,5 @@
 window.mhPageTextDefaults = {
+  terrainBridge:'جسر النهر',terrainLake:'البحيرة',terrainFalls:'الشلال',terrainTunnelNorth:'النفق الشمالي',terrainTunnelWest:'النفق الغربي',terrainMountain:'جبال الشمال الشرقي',
   mapWorld:'خريطة العالم',
   miniMap:'الخريطة المصغّرة',
   regionCore:'المدينة الرئيسية',
