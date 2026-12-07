@@ -1,7 +1,7 @@
 import {dailyPlan,cleanDaily,recordDaily,claimDaily,guidance} from './daily.mjs?v=341-city';
-import {airports,cleanAviation,beginAviation,serveAviation,finishAviation} from './aviation.mjs?v=340-city';
+import {airports,cleanAviation,beginAviation,serveAviation,finishAviation} from './aviation.mjs?v=346-rahhala';
 import {cleanProperty,buyApartment,buyFurniture,placeFurniture,removeFurniture,moveHome} from './property-state.mjs?v=339-city';
-import {jobRank,cleanJobs,beginJob,advanceJob,completeJob,makeJobPlan,makeSale,validChange,carriedJobItem} from './jobs.mjs?v=344-rahhala';
+import {jobRank,cleanJobs,beginJob,advanceJob,completeJob,makeJobPlan,makeSale,validChange,carriedJobItem,lessonQuestion} from './jobs.mjs?v=346-rahhala';
 import {cleanGarage,buyVehicle,driveVehicle,serviceVehicle,carSpeed} from './garage-state.mjs?v=337-city';
 import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock,farmContractOffer,acceptFarmContract,fulfillFarmContract} from './farm-state.mjs?v=345-rahhala';
 import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=335-city';
@@ -244,7 +244,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     updateDelivery();
     updateTaxiTask();
     updateDistrictTask();
-    try { storage.setItem(storageKey,JSON.stringify(state)); } catch {}
+    try { return storage.setItem(storageKey,JSON.stringify(state))!==false; } catch { return false; }
   }
   let navGoal=null;
   function currentDaily(){if(state.daily.day!==today())state.daily=cleanDaily(null,today());return state.daily;}
@@ -302,7 +302,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(data.arrived){navGoal=null;return {...data,arrived:true};}
     return {...data,title:navGoal.title,x:navGoal.x,z:navGoal.z};
   }
-  function earn(value,reason='ledgerEarn') {if(!Number.isSafeInteger(value)||value<0)return false;state.money+=value;if(value)state.ledger.push({amount:value,reason,at:Date.now()});state.ledger=state.ledger.slice(-100);save();return true;}
+  function earn(value,reason='ledgerEarn') {if(!Number.isSafeInteger(value)||value<0||storage.writable?.()===false)return false;const oldMoney=state.money,oldLedger=state.ledger.slice();state.money+=value;if(value)state.ledger.push({amount:value,reason,at:Date.now()});state.ledger=state.ledger.slice(-100);if(!save()){state.money=oldMoney;state.ledger=oldLedger;bank.textContent=money();return false;}return true;}
   function debit(value,reason='ledgerSpend'){
     if(!Number.isSafeInteger(value)||value<0||state.money<value)return false;
     state.money-=value;if(value)state.ledger.push({amount:-value,reason,at:Date.now()});state.ledger=state.ledger.slice(-100);return true;
@@ -418,7 +418,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(aviation.active){const a=aviation.active;return a.role===role&&a.from===from&&a.to===to?a:null;}
     const fare=role==='passenger'?flightFare():0,wage=role==='passenger'?0:flightWage(role);
     if(state.money<fare)return null;
-    const request={id:globalThis.crypto?.randomUUID?.()??String(Date.now()),role,from,to,fare,wage,tip:flightTip()};
+    const request={id:globalThis.crypto?.randomUUID?.()??String(Date.now()),role,from,to,fare,wage,tip:Math.floor(flightTip()),orderSeed:aviation.counts.attendant+aviation.counts.pilot+aviation.counts.passenger};
     if(!beginAviation(aviation,request))return null;
     if(fare&&!debit(fare,'ledgerFlightTicket')){aviation.active=null;return null;}
     save();return aviation.active;
@@ -426,15 +426,15 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   function flightSaved(id){try{return JSON.parse(storage.getItem(storageKey))?.aviation?.active?.id===id;}catch{return false;}}
   function flightServe(id,index){
     try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.aviation?.active?.id!==id||saved.aviation.active.served?.includes(index))return false;if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return false;}
-    if(!serveAviation(aviation,id,index))return false;
-    earn(aviation.active.tip,'ledgerFlightTip');return true;
+    if(storage.writable?.()===false||!serveAviation(aviation,id,index))return false;
+    if(!earn(aviation.active.tip,'ledgerFlightTip')){aviation.active.served=aviation.active.served.filter(i=>i!==index);return false;}return true;
   }
   function flightFinish(id){
-    if(!flightSaved(id))return false;
+    if(storage.writable?.()===false||!flightSaved(id))return false;
     try{const saved=JSON.parse(storage.getItem(storageKey));if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return false;}
-    const a=finishAviation(aviation,id);if(!a)return false;
+    const previous=aviation.parked,a=finishAviation(aviation,id);if(!a)return false;
     const wage=a.role==='attendant'&&a.served.length<6?0:a.wage;
-    earn(wage,'ledgerFlightWage');dailyEvent('flight');if(a.role!=='passenger'&&(a.role!=='attendant'||a.served.length===6))dailyEvent('work');return true;
+    if(!earn(wage,'ledgerFlightWage')){aviation.active=a;aviation.parked=previous;aviation.counts[a.role]--;return false;}dailyEvent('flight');if(a.role!=='passenger'&&(a.role!=='attendant'||a.served.length===6))dailyEvent('work');return true;
   }
   function flightPark(id){if(airports.some(a=>a.id===id)&&!aviation.active){aviation.parked=id;save();}}
   const farmNow=()=>{const t=cityTime();return (t.day-1)*1440+t.minute;};
@@ -473,25 +473,26 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       }
     });
   }
+  function farmAct(item,kind,action){panel.close();animateWork(item,()=>{if(storage.writable?.()===false)return;action();save();},kind);}
   function farmPanel(kind,item){
     open(kind,()=>{
       const now=farmNow(),farm=state.farm;
       if(kind==='farmPlot'){
         const i=item.plot,p=farm.plots[i],stage=cropStage(p,now,growth());
         paragraph(text('farmPlot')+' '+number.format(i+1));
-        if(stage===0){paragraph(text('farmChooseSeed'));for(const k of ['wheat','tomato','carrot'])button(text(k),()=>{if(plant(farm,i,k,farmNow()))save();farmPanel(kind,item);});}
+        if(stage===0){paragraph(text('farmChooseSeed'));for(const k of ['wheat','tomato','carrot'])button(text(k),()=>farmAct(item,'plant',()=>plant(farm,i,k,farmNow())));}
         else{
           paragraph(text(p.crop)+' · '+text('farmStage'+stage));
-          if(stage===1)button(text('farmWater'),()=>{if(water(farm,i,farmNow()))save();farmPanel(kind,item);});
+          if(stage===1)button(text('farmWater'),()=>farmAct(item,'water',()=>water(farm,i,farmNow())));
           if(stage===2)paragraph(text('farmWait')+' '+number.format(Math.max(0,Math.ceil(growth()-(now-p.watered))))+' '+text('farmMinutes'));
-          if(stage===3)button(text('farmHarvest'),()=>{if(harvest(farm,i,farmNow(),growth(),harvestCount()))dailyEvent('harvest');farmPanel(kind,item);});
+          if(stage===3)button(text('farmHarvest'),()=>farmAct(item,'harvest',()=>{if(harvest(farm,i,farmNow(),growth(),harvestCount()))dailyEvent('harvest');}));
         }
       }else if(kind==='farmAnimal'){
         const k=item.animal,a=farm.animals[k],product={chicken:'eggs',cow:'milkFarm',sheep:'wool'}[k];if(!a)return;
         paragraph(text(k)+' · '+text(product));
-        if(a.fed===null||a.collected===a.fed)button(text('farmFeed'),()=>{if(feed(farm,k,farmNow()))save();farmPanel(kind,item);});
+        if(a.fed===null||a.collected===a.fed)button(text('farmFeed'),()=>farmAct(item,'feed',()=>feed(farm,k,farmNow())));
         else if(now-a.fed<animalDelay())paragraph(text('farmWait')+' '+number.format(Math.ceil(animalDelay()-(now-a.fed)))+' '+text('farmMinutes'));
-        else button(text('farmCollect')+' '+text(product),()=>{if(collect(farm,k,farmNow(),animalDelay()))dailyEvent('animal');farmPanel(kind,item);});
+        else button(text('farmCollect')+' '+text(product),()=>farmAct(item,'collect',()=>{if(collect(farm,k,farmNow(),animalDelay()))dailyEvent('animal');}));
       }else{
         const price=prices();paragraph(text('farmSaleHelp'));button(text('farmContracts'),farmContractPanel);
         let has=false;
@@ -506,7 +507,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   function paragraph(value) { const p=document.createElement('p');p.textContent=value;content.append(p); }
   function button(value,action) {
-    const b=document.createElement('button');b.type='button';b.textContent=value;b.onclick=action;
+    const b=document.createElement('button');b.type='button';b.textContent=value;b.onclick=()=>{if(storage.writable?.()===false){paragraph(text('saveConflict'));return;}action();};
     content.append(b);return b;
   }
   function open(key,build) {
@@ -527,7 +528,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   const jobPoint=()=>jobs.active?.steps[jobs.active.index]??null;
   function jobPlan(kind){return makeJobPlan(kind,jobs.counts[kind],rank(kind));}
   function advanceWork(a,point){
-    if(jobs.active!==a)return;
+    if(jobs.active!==a||storage.writable?.()===false)return;
     try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.jobs?.active?.id!==a.id||saved.jobs.active.index!==a.index)return;}catch{return;}
     if(!advanceJob(jobs,point))return;
     if(a.index===a.steps.length){finishWork();return;}
@@ -540,8 +541,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         const place=locations.find(p=>p.title===title);
         if(place)button(text('navigationStart')+' · '+text(title),()=>map(place));
       }
-      for(const [key,count,title] of [['grower',state.farm.contracts.counts.grower,'farmFields'],['keeper',state.farm.contracts.counts.keeper,'farmAnimals'],['teacher',state.graded,'school'],['taxi',state.taxiTrips,'taxi'],['pilot',aviation.counts.pilot,'airport_central'],['attendant',aviation.counts.attendant,'airport_central']]){
-        paragraph(text('career_'+key));careerLine(count);const place=locations.find(p=>p.title===title);if(place)button(text('navigationStart')+' · '+text(place.title),()=>map(place));
+      for(const [key,count,title] of [['grower',state.farm.contracts.counts.grower,'farmFields'],['keeper',state.farm.contracts.counts.keeper,'farmAnimals'],['teacher',state.graded,'school'],['taxi',state.taxiTrips,'taxiJob'],['pilot',aviation.counts.pilot,'airport_central'],['attendant',aviation.counts.attendant,'airport_central']]){
+        paragraph(text('career_'+key));careerLine(count);const place=key==='taxi'?taxiLocation:locations.find(p=>p.title===title);if(place)button(text('navigationStart')+' · '+text(place.title),()=>map(place));
       }
       button(text('farmContracts'),farmContractPanel);
       if(jobs.active)button(text('jobResume'),()=>jobPanel(jobs.active.kind));
@@ -569,7 +570,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   function finishWork(){
     const a=jobs.active;if(!a||a.index!==a.steps.length)return;
     try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.jobs?.active?.id!==a.id){jobs.active=null;paragraph(text('jobAlreadyPaid'));return;}if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return;}
-    const result=completeJob(jobs,a.id);if(!result)return;earn(result.wage,'ledgerJob');dailyEvent('work');
+    const result=completeJob(jobs,a.id);if(!result)return;if(!earn(result.wage,'ledgerJob')){jobs.counts[a.kind]--;jobs.active=a;a.index=Math.max(0,a.index-1);return;}dailyEvent('work');
     open('job_'+result.kind,()=>{paragraph(text('jobReward')+' '+number.format(result.wage));paragraph(text('jobRank')+' '+text('jobRank_'+rank(result.kind)));button(text('jobResume'),()=>panel.close());});
   }
   function workPoint(item){
@@ -710,7 +711,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     });
   }
   function arriveTaxi() {
-    if(!trip()||!state.taxiRoute)return false;
+    if(!trip()||!state.taxiRoute||storage.writable?.()===false)return false;
     const active=state.taxiRoute;
     try{
       const saved=JSON.parse(storage.getItem(storageKey));
@@ -722,8 +723,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     }catch{return false;}
     state.taxiActive=false;state.taxiRoute=null;
     state.taxiTrips++;
-    state.taxiDay=today();
-    earn(active.fare,'ledgerJob');dailyEvent('work');
+    const previousDay=state.taxiDay;state.taxiDay=today();
+    if(!earn(active.fare,'ledgerJob')){state.taxiActive=true;state.taxiRoute=active;state.taxiTrips--;state.taxiDay=previousDay;return false;}dailyEvent('work');
     open('taxiJob',()=>{paragraph(text('taxiPaid')+' '+number.format(active.fare));careerLine(state.taxiTrips);});
     return true;
   }
@@ -749,10 +750,10 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   let schoolRequest=0;
   let schoolAudio=null;
   panel.addEventListener('close',()=>{schoolRequest++;schoolAudio?.pause();});
-  async function teaching(group) {
+  async function teaching(group,item) {
     if(state.schoolSession){
       if(group&&state.schoolSession.group!==group){open('teach',()=>paragraph(text('schoolOtherRoom')+' · '+text(state.schoolSession.group)));return;}
-      showSchool();return;
+      showSchool(item);return;
     }
     const request=++schoolRequest;
     open('teach',()=>paragraph(text('schoolLoading')));
@@ -763,7 +764,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     open('teach',()=>{
       careerLine(state.graded);paragraph(text('chooseClass'));
       for(const chosenGroup of group?[group]:['young','adult'])button(text(chosenGroup),()=>{
-        if(state.schoolSession)return showSchool();
+        if(state.schoolSession)return showSchool(item);
         const chosen=nextLesson(items,state.schoolSeen);
         if(!chosen.item)return;
         state.schoolSeen=chosen.seen;
@@ -772,15 +773,16 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       });
     });
   }
-  function showSchool(){
+  function showSchool(item){
     const s=state.schoolSession;if(!s)return;
     open('teach',()=>{
       careerLine(state.graded);paragraph(s.phrase);
       paragraph(text(s.group));
       if(s.audio&&/^https:\/\//.test(s.audio))button(text('schoolAudio'),()=>{schoolAudio?.pause();schoolAudio=new Audio(s.audio);schoolAudio.play().catch(()=>paragraph(text('schoolAudioUnavailable')));});
       const key=['schoolExplain','schoolRepeat','schoolFinish','schoolFinish'][s.stage];
-      if(s.stage<2)button(text(key),()=>{if(state.schoolSession!==s)return;s.stage++;save();panel.close();});
+      if(s.stage<2)button(text(key),()=>{if(state.schoolSession!==s)return;panel.close();animateWork(item,()=>{if(state.schoolSession===s&&storage.writable?.()!==false){s.stage++;save();}},'teach');});
       else {
+        const q=lessonQuestion(s.phrase,state.graded);if(q&&!s.questionDone){paragraph(text('schoolQuestion'));paragraph(q.prompt);for(const choice of q.choices)button(choice,()=>{if(state.schoolSession!==s)return;if(choice!==q.answer){paragraph(text('tryAgain'));return;}s.questionDone=true;save();showSchool(item);});return;}
         const remaining=Math.max(0,Math.ceil(s.duration-(Date.now()-s.started)/1000));
         if(remaining>0){paragraph(text('schoolWait')+' · '+text('schoolTime')+' '+number.format(remaining));button(text('schoolContinue'),()=>panel.close());}
         else button(text('schoolFinish'),()=>{
@@ -794,7 +796,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
             if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;
           }catch{return;}
           state.schoolSeen=[...new Set([...state.schoolSeen,s.phrase])];state.schoolSession=null;state.graded++;
-          earn(s.wage,'ledgerJob');dailyEvent('work');open('teach',()=>{paragraph(text('jobReward')+' '+number.format(s.wage));careerLine(state.graded);});
+          if(!earn(s.wage,'ledgerJob')){state.schoolSession=s;state.graded--;return;}dailyEvent('work');open('teach',()=>{paragraph(text('jobReward')+' '+number.format(s.wage));careerLine(state.graded);});
         });
       }
     });
@@ -1100,7 +1102,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(kind==='lessonCircle') {lessons.show(open);return;}
     if(kind==='takeCart'||kind==='checkoutCart'||kind.startsWith('cart-')) {shopping(kind);return;}
     if(purchases[kind]) buy(kind);
-    else if(kind==='teach') teaching(item?.group);
+    else if(kind==='teach') teaching(item?.group,item);
     else care(kind);
   }};
 }

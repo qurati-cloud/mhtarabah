@@ -1,14 +1,15 @@
-import {openCityStorage} from './save.mjs?v=343-city';
+import {openCityStorage} from './save.mjs?v=346-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
-import {airports,routePose} from './aviation.mjs?v=340-city';
+import {airports,routePose,cabinOrders,flightSpeed} from './aviation.mjs?v=346-rahhala';
+import {workPose,taxiDropReady} from './jobs.mjs?v=346-rahhala';
 import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=345-rahhala';
+import {createWorld} from './world.mjs?v=346-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=345-rahhala';
+import {bindLife} from './life.mjs?v=346-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -68,7 +69,7 @@ async function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,animateWork(item,done){if(mounted||animation)return;keys.clear();stick.set(0,0);facing=Math.atan2(item.x-position.x,item.z-position.z);animation={item,start:time,duration:1.25,work:true,done,from:position.clone()};},onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,animateWork(item,done,kind=item?.jobPoint){if(!item||mounted||animation||storage.writable?.()===false)return;keys.clear();stick.set(0,0);facing=Math.atan2(item.x-position.x,item.z-position.z);const duration=Number(text('workDuration'));animation={item,start:time,duration:Number.isFinite(duration)&&duration>=.5&&duration<=5?duration:1.5,work:true,workKind:kind,done,from:position.clone()};},onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
@@ -158,6 +159,13 @@ async function initialize() {
   const seatKinds = new Set(['bench','swing','sleep','carousel','seesaw']);
   const hand=new THREE.Vector3(), goal=new THREE.Vector3(), startProp=new THREE.Vector3();
   const workCargo=new THREE.Mesh(new THREE.BoxGeometry(.30,.26,.28),new THREE.MeshStandardMaterial({color:0xc89e6b}));scene.add(workCargo);workCargo.visible=false;
+  const workTools=new THREE.Group();scene.add(workTools);workTools.visible=false;
+  const toolMat=new THREE.MeshStandardMaterial({color:0x579298}),toolMetal=new THREE.MeshStandardMaterial({color:0xbec7c5});
+  const watering=new THREE.Group(),basket=new THREE.Group(),trowel=new THREE.Group();workTools.add(watering,basket,trowel);
+  function toolPart(parent,geometry,mat,x,y,z){const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
+  toolPart(watering,new THREE.CylinderGeometry(.15,.17,.22,12),toolMat,0,0,0);toolPart(watering,new THREE.CylinderGeometry(.035,.045,.33,8),toolMat,0,.08,.19).rotation.x=1.15;toolPart(watering,new THREE.TorusGeometry(.105,.022,6,12),toolMat,0,.10,-.13);
+  toolPart(basket,new THREE.CylinderGeometry(.22,.16,.19,12),new THREE.MeshStandardMaterial({color:0xb99459}),0,0,0);toolPart(basket,new THREE.TorusGeometry(.15,.023,6,12),toolMat,0,.10,0);
+  toolPart(trowel,new THREE.BoxGeometry(.08,.025,.15),toolMetal,0,0,.10);toolPart(trowel,new THREE.CylinderGeometry(.028,.028,.17,8),toolMat,0,0,-.05).rotation.x=Math.PI/2;
   const television=bindTelevision(byId('television'));
   const orderOverlay=byId('flight-orders');
   let orderLabels=[];
@@ -258,10 +266,11 @@ async function initialize() {
     life.taxiOffer(()=>Boolean(door=rearAccess(item)),()=>passengerAnimation(item,true,door));
   }
   function use() {
+    if(storage.writable?.()===false)return showHint('saveConflict');
     if (life.open||animation) return;
     if (mounted) {
       if(flight?.payment) return;
-      if(atTaxiStop()) {passengerAnimation(mounted,false);return;}
+      if(atTaxiStop()) {if(!taxiDropReady(Math.hypot(position.x-life.trip.x,position.z-life.trip.z),roadSpeed))return showHint('taxiStopFirst');keys.clear();stick.set(0,0);roadSpeed=0;passengerAnimation(mounted,false);return;}
       if(flight&&(!flight.arrived||(flight.role==='attendant'&&flight.served.size<mounted.passengers.length))) return showHint('flightFinishFirst');
       if(flight?.altitude>.15 || flight?.airborne) return showHint('landFirst');
       const leaving = mounted;
@@ -428,6 +437,7 @@ async function initialize() {
       clearTray.hidden=!station||flight.cargo.length===0||Boolean(flight.payment);
     } else {
       message=flight.started?text('flightRoute')+' '+text('airport_'+flight.session.to)+' · '+Math.round(flight.progress*100)+'٪':text('flightReady');
+      if(role==='pilot'&&flight.started&&!flight.awaitLanding)message+=' · '+text('flightPilotSpeed');
       label=text(!flight.started?'takeoff':flight.awaitLanding?'land':'flightEnRoute');
       flightButton.disabled=flight.started&&!flight.awaitLanding;
     }
@@ -475,6 +485,7 @@ async function initialize() {
     mounted.cabin.visible=true;
     mounted.shell.visible=false;
     mounted.tray.visible=false;
+    const orders=cabinOrders(session.orderSeed);mounted.passengers.forEach((p,i)=>p.order=orders[i]);
     flight={role:session.role,session,airborne:false,altitude:0,walk:3.65,cargo:[],served:new Set(session.served),payment:null,started:false,arrived:false,progress:0,awaitLanding:false,landingApproved:false};
     destinationSelect.hidden=true;
     flightDepart.hidden=flight.role!=='attendant';
@@ -673,7 +684,8 @@ async function initialize() {
         const configured=Number(text('flightRouteSpeed')),speed=Number.isFinite(configured)&&configured>=5&&configured<=30?configured:12;
         const distance=Math.max(30,Math.hypot(to.x-from.x,to.z-from.z));
         const limit=flight.role==='pilot'&&!flight.landingApproved?.82:1;
-        flight.progress=Math.min(limit,flight.progress+dt*speed/distance);
+        const cruise=flight.role==='pilot'?flightSpeed(speed,direction.y):speed;
+        flight.progress=Math.min(limit,flight.progress+dt*cruise/distance);
         if(limit===.82&&flight.progress>=limit)flight.awaitLanding=true;
         const pose=routePose(from,to,flight.progress);
         position.set(pose.x,0,pose.z);flight.altitude=pose.y;facing=pose.angle;flight.airborne=flight.progress<1;
@@ -782,10 +794,11 @@ async function initialize() {
             if(progress===1) {
               mounted.payCoin.visible=false;
               const index=mounted.passengers.indexOf(passenger);
-              if(life.flightServe(flight.session.id,index))flight.served.add(index);
-              flight.payment=null;
-              if(flight.arrived&&flight.served.size===mounted.passengers.length)life.flightFinish(flight.session.id);
-              showHint('flightPaid');
+              const paid=life.flightServe(flight.session.id,index);if(paid)flight.served.add(index);
+              else{flight.cargo=[...flight.cargo,...passenger.order];mounted.loadTray(flight.cargo);}
+              flight.payment=null;passenger.rider.arms[1].rotation.set(-.18,0,0);
+              if(paid&&flight.arrived&&flight.served.size===mounted.passengers.length)life.flightFinish(flight.session.id);
+              showHint(paid?'flightPaid':'saveConflict');
             }
           }
         }
@@ -847,7 +860,7 @@ async function initialize() {
       const {item,start,duration,from,rotation,origin}=animation;
       const phase=Math.min(1,(time-start)/duration);
       if(animation.work){
-        character.arms[0].rotation.x=-.65*Math.sin(phase*Math.PI);character.arms[1].rotation.x=-1.15*Math.sin(phase*Math.PI);character.elbows[1].rotation.x=-.45*Math.sin(phase*Math.PI);
+        const pose=workPose(animation.workKind,phase);character.arms[0].rotation.x=pose.left;character.arms[1].rotation.x=pose.right;character.elbows[1].rotation.x=pose.elbow;character.crouch(pose.bend);
         if(phase===1)queueMicrotask(animation.done);
       } else if(animation.propertyLift){
         const next=animation.next,fromY=world.floors.levels[floor],toY=world.floors.levels[next];
@@ -872,7 +885,7 @@ async function initialize() {
         }
         if(phase===1){
           door.pivot.rotation.y=0;
-          if(!boarding){body.visible=false;life.arriveTaxi();}
+          if(!boarding){body.visible=false;life.parkTaxi({x:position.x,z:position.z,rig:item.rig});life.arriveTaxi();}
           else{body.position.set(.36,.78,-.58);body.rotation.y=0;rider.seat(true);}
         }
       } else if(animation.vehicleEnter||animation.vehicleExit) {
@@ -1035,8 +1048,10 @@ async function initialize() {
     world.updateFamily?.(minute,time,life.selectedNeeds);
     world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
     world.supermarketWork?.update(life.job,time,Math.hypot(position.x-32,position.z+11)<25,life.jobSales);
-    const carried=life.carriedJobItem();workCargo.visible=Boolean(carried&&!mounted&&!flight);
-    if(workCargo.visible){workCargo.material.color.setHex({milk:0xe3eaf0,rice:0xe1c999,apples:0xb95346,soap:0x79aeb1,bread:0xc99152,book:0x668ca5,parcel:0xbc946b}[carried]??0xc89e6b);character.hand(hand);workCargo.position.copy(hand);workCargo.position.y+=.13;workCargo.rotation.y=facing;}
+    const workKind=animation?.workKind;workTools.visible=Boolean(animation?.work&&['plant','water','harvest','feed','collect'].includes(workKind));
+    if(workTools.visible){watering.visible=workKind==='water';trowel.visible=workKind==='plant';basket.visible=!watering.visible&&!trowel.visible;character.hand(hand);workTools.position.copy(hand);workTools.rotation.set(workKind==='water'?.6:0,facing,0);}
+    const carried=life.carriedJobItem();workCargo.visible=Boolean(carried&&!mounted&&!flight&&!workTools.visible);
+    if(workCargo.visible){if(!animation){character.arms[1].rotation.x=-.85;character.elbows[1].rotation.x=-.65;}workCargo.material.color.setHex({milk:0xe3eaf0,rice:0xe1c999,apples:0xb95346,soap:0x79aeb1,bread:0xc99152,book:0x668ca5,parcel:0xbc946b}[carried]??0xc89e6b);character.hand(hand);workCargo.position.copy(hand);workCargo.position.y+=.13;workCargo.rotation.y=facing;}
     const serviceButton=byId('city-car-service'),carHud=byId('city-car-hud'),car=mounted?.carId&&life.carInfo(mounted.carId),bay=car&&world.serviceAt(position.x,position.z);
     serviceButton.hidden=!bay;carHud.hidden=!car;
     if(car){const value=text('garage_fuel')+' '+Math.round(car.fuel)+'٪ · '+text('garage_condition')+' '+Math.round(car.condition)+'٪';if(carHud.textContent!==value)carHud.textContent=value;}

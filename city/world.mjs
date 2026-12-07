@@ -1,4 +1,4 @@
-import {airports} from './aviation.mjs?v=340-city';
+import {airports} from './aviation.mjs?v=346-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=345-rahhala';
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
@@ -340,7 +340,10 @@ export function createWorld(scene) {
           s.avatar.visible=i<settings.students;
           s.avatar.scale.setScalar(group==='adult'?1:.73);
           s.head.rotation.y=session?Math.sin(time*1.5+i)*.09:0;
-          s.arms[1].rotation.x=session?.stage===2?-.55-Math.sin(time*3+i)*.2:-.18;
+          s.head.rotation.x=session?.stage===1?Math.sin(time*3+i)*.12:0;
+          const responding=session?.stage===2&&i===Math.floor(time/2)%Math.max(1,settings.students);
+          s.arms[1].rotation.x=responding?-2.3:session?.stage===1?-.55-Math.sin(time*3+i)*.2:-.18;
+          s.elbows[1].rotation.x=responding?-.25:-.08;
         });
       }});
     } else if(kind!=='supermarket') {
@@ -704,7 +707,10 @@ export function createWorld(scene) {
     spec.keys.forEach((key,i)=>{
       const x=spec.x+[-2.7,0,2.7][i],z=spec.z+(spec.kind==='post'?3.4:1.5);
       box(scene,x,.48,z-.5,.78,.96,.50,0xc7a87b);block(x,z-.5,.78,.5);
-      box(scene,x,1.06,z-.5,.38,.15,.28,[0xd8b06b,0x8eaa9a,0x9ca9c2][i]);
+      if(key==='oven'){box(scene,x,1.34,z-.50,.73,.68,.45,0x666e70);box(scene,x,1.32,z-.265,.58,.38,.04,0x343a3c);box(scene,x,1.55,z-.23,.32,.04,.06,0xc8c9bc);}
+      else if(key==='dough'){const bowl=round(scene,new THREE.SphereGeometry(.23,12,8),x,1.07,z-.5,0xe4d6b6);bowl.scale.y=.40;round(scene,new THREE.CylinderGeometry(.055,.055,.43,8),x+.18,1.04,z-.4,0xa87d4e).rotation.z=Math.PI/2;}
+      else if(spec.kind==='library'){for(let n=0;n<4;n++)box(scene,x-.22+n*.13,1.05+n*.025,z-.5,.12,.18,.3,[0x5d87a6,0xa35d54,0x678c65,0xc4a358][n]);}
+      else{for(let n=0;n<3;n++)box(scene,x-.23+n*.23,1.07,z-.5,.18,.16,.25,0xd1ad79);}
       mark('jobPoint',x,z+.18,{life:true,range:.95,jobPoint:key});
     });
   }

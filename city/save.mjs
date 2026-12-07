@@ -15,7 +15,7 @@ export function decideSave(local,remote){
 export async function openCityStorage(text){
   const owner=localStorage.getItem('mh-selected-owner'),profile=localStorage.getItem('mh-selected-profile');
   const status=document.getElementById('city-save-status');
-  if(!owner||!profile){if(status)status.textContent=text('saveGuest');return {getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),householdKey:'mh-city-needs-v1:local:guest'};}
+  if(!owner||!profile){if(status)status.textContent=text('saveGuest');return {getItem:k=>localStorage.getItem(k),setItem:(k,v)=>{try{localStorage.setItem(k,v);return true;}catch{if(status)status.textContent=text('saveLocalError');return false;}},writable:()=>true,householdKey:'mh-city-needs-v1:local:guest'};}
   const identity=[owner,profile].map(encodeURIComponent).join(':');
   const key='mh-city-profile-save-v1:'+identity,claim='mh-city-legacy-claimed-v1',householdKey='mh-city-needs-v1:'+identity;
   let old=read(localStorage,key),envelope=validEnvelope(old);
@@ -27,7 +27,7 @@ export async function openCityStorage(text){
   function persist(){
     if(!valid()||conflict)return false;
     if(localStorage.getItem(key)!==lastRaw){conflict=true;message('saveConflict');return false;}
-    try{lastRaw=JSON.stringify(local);localStorage.setItem(key,lastRaw);return true;}catch{message('saveLocalError');return false;}
+    try{const raw=JSON.stringify(local);localStorage.setItem(key,raw);lastRaw=raw;return true;}catch{message('saveLocalError');return false;}
   }
   try{
     const conn=await Promise.race([connect(),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),3500))]);
@@ -74,16 +74,18 @@ export async function openCityStorage(text){
     if(latest&&localStorage.getItem(key)!==lastRaw){conflict=true;message('saveConflict');return latest.values?.[field]===undefined?null:JSON.stringify(latest.values[field]);}
     return local.values[field]===undefined?null:JSON.stringify(local.values[field]);
   }
+  function writable(){if(!valid()||conflict)return false;if(localStorage.getItem(key)!==lastRaw){conflict=true;message('saveConflict');return false;}return true;}
   function setItem(k,raw){
-    if(!valid()||conflict)return;
+    if(!writable())return false;
     const field=k===householdKey?'household':k;
     if(![LIFE,CLOCK,LESSON,'household'].includes(field))return;
-    const value=JSON.parse(raw);if(JSON.stringify(local.values[field])===raw)return;
-    local.values[field]=value;local.dirty=true;
-    if(persist()){message(api?'savePending':'saveLocal');schedule();}
+    const value=JSON.parse(raw);if(JSON.stringify(local.values[field])===raw)return true;
+    const previous=local.values[field],dirty=local.dirty;local.values[field]=value;local.dirty=true;
+    if(persist()){message(api?'savePending':'saveLocal');schedule();return true;}
+    if(previous===undefined)delete local.values[field];else local.values[field]=previous;local.dirty=dirty;return false;
   }
   window.addEventListener('storage',e=>{if(['mh-selected-owner','mh-selected-profile'].includes(e.key)&&!valid())location.reload();if(e.key===key&&e.newValue!==lastRaw){conflict=true;message('saveConflict');}});
   window.addEventListener('pagehide',()=>{if(timer!==null)clearTimeout(timer);flush();});
   if(!conflict){message(api?(local.dirty?'savePending':'saveSynced'):'saveLocal');schedule();}
-  return {getItem,setItem,householdKey};
+  return {getItem,setItem,writable,householdKey};
 }

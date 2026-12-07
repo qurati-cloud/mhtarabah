@@ -1,4 +1,8 @@
 window.mhPageTextDefaults = {
+  workDuration:'1.5',
+  schoolQuestion:'أي كلمة تكمل العبارة؟',
+  taxiStopFirst:'أوقف السيارة تمامًا قبل إنزال الراكب.',
+  flightPilotSpeed:'لزيادة السرعة اتجه إلى الأمام، ولتخفيفها اتجه إلى الخلف.',
   farmContracts:'طلبات توريد المزرعة',
   farmContractOrder:'الطلب:',
   farmContractAvailable:'المتوفر في المخزن:',

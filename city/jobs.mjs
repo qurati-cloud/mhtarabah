@@ -36,3 +36,25 @@ export function makeSale(index,rank=0){
 export function validChange(order,counts){
   return Array.isArray(counts)&&counts.length===3&&counts.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=order.stock[i])&&counts.reduce((sum,n,i)=>sum+n*[5,10,20][i],0)===order.paid-order.total;
 }
+
+export function lessonQuestion(phrase,seed=0){
+  const words=String(phrase??'').trim().split(/\s+/).filter(Boolean);
+  if(words.length<2)return null;
+  const clean=w=>w.replace(/[\u064B-\u065F\u0670\p{P}]/gu,'');
+  const candidates=words.map((word,index)=>({word,index})).filter(o=>clean(o.word)&&words.some(w=>clean(w)&&clean(w)!==clean(o.word)));
+  if(!candidates.length)return null;
+  const {word,index}=candidates[Math.abs(Math.trunc(seed))%candidates.length];
+  const distinct=[...new Map(words.filter(w=>clean(w)&&clean(w)!==clean(word)).map(w=>[clean(w),w])).values()];
+  const choices=[word,...distinct.slice(0,2)];
+  const shift=Math.abs(Math.trunc(seed))%choices.length;
+  return {prompt:words.map((w,i)=>i===index?'____':w).join(' '),answer:word,choices:[...choices.slice(shift),...choices.slice(0,shift)]};
+}
+export function workPose(kind,phase){
+  const p=Math.max(0,Math.min(1,phase)),pulse=Math.sin(p*Math.PI),wave=Math.sin(p*Math.PI*6)*pulse;
+  if(kind==='water'||kind==='feed')return {left:-.45*pulse,right:-1.15*pulse,elbow:-.55*pulse,bend:.18*pulse};
+  if(kind==='plant'||kind==='harvest'||kind==='collect')return {left:-.6*pulse,right:-1.05*pulse,elbow:-.3*pulse,bend:.65*pulse};
+  if(kind==='dough')return {left:-.9*pulse+.2*wave,right:-.9*pulse-.2*wave,elbow:-.65*pulse,bend:.18*pulse};
+  if(kind==='teach')return {left:-.35*pulse,right:-1.35*pulse+.15*wave,elbow:-.4*pulse,bend:0};
+  return {left:-.65*pulse,right:-1.15*pulse,elbow:-.45*pulse,bend:0};
+}
+export function taxiDropReady(distance,speed,radius=2.1){return Number.isFinite(distance)&&Number.isFinite(speed)&&distance>=0&&distance<=radius&&Math.abs(speed)<=.3;}
