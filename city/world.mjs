@@ -1,10 +1,12 @@
+import {stations,transportPoints} from './transport.mjs?v=351-rahhala';
+import {transportModels} from './transport-world.mjs?v=351-rahhala';
 import {seaSites,seaPoints} from './marine.mjs?v=350-rahhala';
 import {marineModels} from './marine-world.mjs?v=350-rahhala';
 import {natureAreas,naturePoints} from './nature.mjs?v=349-rahhala';
-import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=350-rahhala';
+import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=351-rahhala';
 import {coreBounds,worldBounds,regions} from './atlas.mjs?v=347-rahhala';
-import {createOuterWorld} from './outer-world.mjs?v=350-rahhala';
-import {airports} from './aviation.mjs?v=346-rahhala';
+import {createOuterWorld} from './outer-world.mjs?v=351-rahhala';
+import {airports} from './aviation.mjs?v=351-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=345-rahhala';
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
@@ -47,9 +49,9 @@ export function createWorld(scene) {
   let supermarketWork=null;
   const bounds=worldBounds;
   const width=coreBounds.x*2, depth=coreBounds.z*2;
-  const marine=marineModels(scene),outerWorld=createOuterWorld(scene,marine);
-  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites,...natureAreas,...seaSites];
-  items.push(...naturePoints,...seaPoints);
+  const marine=marineModels(scene),transport=transportModels(scene),outerWorld=createOuterWorld(scene,marine,transport);
+  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites,...natureAreas,...seaSites,...stations];
+  items.push(...naturePoints,...seaPoints,...transportPoints);
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
@@ -653,7 +655,7 @@ export function createWorld(scene) {
   vehicle('plane',19,-14,0xf0d18f);
   for(const airport of airports){
     const {id,x,z}=airport;
-    if(id!=='central'){
+    if(id!=='central'&&!id.startsWith('regional')){
       box(scene,x,-.035,z,12,.08,34,0x626b73);
       for(let dz=-15;dz<=15;dz+=3)box(scene,x,.014,z+dz,.18,.025,1.45,0xf1e2af);
       for(const side of [-1,1])for(let dz=-15;dz<=15;dz+=5)box(scene,x+side*5.7,.11,z+dz,.14,.18,.14,0xeedc9a);
@@ -664,7 +666,7 @@ export function createWorld(scene) {
     }
     const px=id==='central'?9:x+12,pz=id==='central'?-5:z+1.3;
     mark('airportDesk',px,pz,{life:false,airport:id,range:1.75});
-    locations.push({title:'airport_'+id,x:px,z:pz,travel:true});
+    locations.push({title:'airport_'+id,x:px,z:pz,travel:true,outer:id.startsWith('regional')});
   }
 
   // Vehicle showroom and three adjacent service bays, away from the main junction.
@@ -814,7 +816,7 @@ export function createWorld(scene) {
       p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
     });
   }
-  return {outerWorld,marine,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {outerWorld,marine,transport,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;

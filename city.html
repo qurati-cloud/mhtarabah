@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>رَحَّالَة – اكتشف وتعلّم</title>
-<link rel="stylesheet" href="city/style.css?v=350-rahhala">
+<link rel="stylesheet" href="city/style.css?v=351-rahhala">
 </head>
 <body>
 <main>
@@ -56,6 +56,7 @@
       </svg>
     </button>
     <div class="life-tools">
+      <div id="transport-hud" hidden><output id="transport-status"></output><button id="transport-stop" type="button"></button></div>
       <div id="sea-hud" hidden><button id="sea-return" type="button"></button><button id="sea-depth" type="button" hidden></button></div>
       <output id="city-clock" aria-live="off"></output>
       <output id="city-weather" aria-live="off"></output>
@@ -135,8 +136,8 @@
   </details>
   <audio id="recitation" preload="none"></audio>
 </main>
-<script src="city/messages.js?v=350-rahhala"></script>
+<script src="city/messages.js?v=351-rahhala"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=350-rahhala"></script>
+<script type="module" src="city/game.mjs?v=351-rahhala"></script>
 </body>
 </html>

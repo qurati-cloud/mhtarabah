@@ -236,3 +236,5 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .city-map-river{position:absolute;top:0;bottom:0;translate:-50% 0;background:#75b9cf;pointer-events:none}.city-map-lake{position:absolute;translate:-50% -50%;border-radius:50%;background:#75b9cf;pointer-events:none;min-width:7px;min-height:5px}
 
 #sea-hud{display:flex;gap:4px;flex-wrap:wrap}#sea-hud[hidden],#sea-depth[hidden]{display:none}.city-map-sea{position:absolute;right:0;top:0;bottom:0;background:#75b9cf;pointer-events:none}.city-map-island{position:absolute;translate:-50% -50%;background:#e1cb94;border-radius:50%;min-width:5px;min-height:5px;pointer-events:none}
+
+#transport-hud{display:flex;align-items:center;gap:5px;background:#fffdfa;padding:4px;border-radius:8px;font-size:.75rem}#transport-hud[hidden]{display:none}
