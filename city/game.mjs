@@ -1,3 +1,4 @@
+import {ports,modes,marineStep,marineAllowed,canDock,findSpecies,seaWater,coast} from './marine.mjs?v=350-rahhala';
 import {biomeAt} from './nature.mjs?v=349-rahhala';
 import {safePosition,regionAt,outerRoads,coreBounds} from './atlas.mjs?v=347-rahhala';
 import {openCityStorage} from './save.mjs?v=347-rahhala';
@@ -8,10 +9,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=349-rahhala';
+import {createWorld} from './world.mjs?v=350-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=349-rahhala';
+import {bindLife} from './life.mjs?v=350-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -79,8 +80,9 @@ async function initialize() {
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
     motherNearby:()=>mother.avatar.position.distanceTo(position)<4,
+    beginMarine(mode,portId){return beginMarine(mode,portId);},
     travel(point) {
-      if(mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)||world.vehicleAt(point.x,point.z)) return false;
+      if(marineMode||mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)||world.vehicleAt(point.x,point.z)) return false;
       keys.clear();
       stick.set(0,0);
       jump=0;
@@ -180,17 +182,23 @@ async function initialize() {
   const flightButton=byId('flight-command'), flightClose=byId('flight-close');
   const clearTray=byId('flight-clear-tray');
   const jumpControl=byId('jump'), normalJump=jumpControl.textContent;
-  let floor=1, flight=null, pendingPlane=null;
+  let floor=1, flight=null, pendingPlane=null,marineMode=null;
+  const marineHud=byId('sea-hud'),marineReturn=byId('sea-return'),marineDepth=byId('sea-depth');
+  function beginMarine(mode,portId){const p=ports.find(p=>p.id===portId);if(!p||!modes.includes(mode)||marineMode||mounted||animation||floor!==1||Math.hypot(position.x-p.x,position.z-p.z)>4||!marineAllowed(p.wx,p.wz,mode))return false;keys.clear();stick.set(0,0);savePosition();jump=velocity=0;marineMode={mode,portId,depth:mode==='diver'?-3.5:mode==='sub'?-4.5:0};position.set(p.wx,0,p.wz);world.outerWorld.update(position,environment.quality);marineHud.hidden=false;marineDepth.hidden=!['diver','sub'].includes(mode);marineReturn.textContent=text('seaReturn');marineDepth.textContent=text('seaDepth');return true;}
+  function endMarine(port){if(!marineMode)return;world.marine.rigs[marineMode.mode].visible=false;marineMode=null;marineHud.hidden=true;keys.clear();stick.set(0,0);position.set(port.x,0,port.z);world.outerWorld.update(position,environment.quality);life.visitSeaPort(port.id);savePosition();camera.position.set(port.x,4,port.z+7);}
+  marineReturn.onclick=()=>{if(marineMode)endMarine(ports.find(p=>p.id===marineMode.portId)??ports[0]);};
+  marineDepth.onclick=()=>{if(marineMode&&['diver','sub'].includes(marineMode.mode))marineMode.depth=marineMode.depth<-4?-2.3:-5.5;};
+  function marineAction(){if(!marineMode)return;const underwater=['diver','sub'].includes(marineMode.mode);if(underwater){const p=findSpecies(position.x,position.z,marineMode.depth);if(p){life.observeSea(p.id);return;}}const port=canDock(position.x,position.z);if(port)endMarine(port);else showHint(underwater?'seaApproach':'seaDockApproach');}
   let character, facing = savedPosition?.facing??0, viewAngle = 0, elevation = .38;
   let run = false, velocity = 0, jump = 0;
   let mounted = null, animation = null, target = null, hintUntil = 0;
   let roadSpeed=0;
   let time = 0, step = 0, last = 0, lastAction, look = 0;
   let positionSavedAt=0,positionRaw='';
-  function savePosition(){if(floor!==1||mounted||animation||jump>.1||storage.writable?.()===false)return;const p=safePosition({x:position.x,z:position.z,facing},(x,z)=>world.obstructed(x,z,1)||world.vehicleAt(x,z));if(!p)return;const raw=JSON.stringify(p);if(raw!==positionRaw&&storage.setItem('mh-city-position-v1',raw)!==false)positionRaw=raw;}
+  function savePosition(){if(marineMode||floor!==1||mounted||animation||jump>.1||storage.writable?.()===false)return;const p=safePosition({x:position.x,z:position.z,facing},(x,z)=>world.obstructed(x,z,1)||world.vehicleAt(x,z));if(!p)return;const raw=JSON.stringify(p);if(raw!==positionRaw&&storage.setItem('mh-city-position-v1',raw)!==false)positionRaw=raw;}
   addEventListener('pagehide',savePosition);document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition();});
   const mini=byId('city-minimap'),miniCtx=mini.getContext('2d');let miniTick=-1;
-  function updateMiniMap(){if(Math.floor(time*4)===miniTick)return;miniTick=Math.floor(time*4);const size=mini.width,scale=size/140,c=size/2;miniCtx.fillStyle='#dae7c9';miniCtx.fillRect(0,0,size,size);miniCtx.strokeStyle='#78888b';miniCtx.lineWidth=4;const roads=Math.abs(position.x)<coreBounds.x&&Math.abs(position.z)<coreBounds.z?{vertical:[-111,-55,0,55,111],horizontal:[-87,-58,-22,0,62,87]}:outerRoads;for(const v of roads.vertical){const x=c+(v-position.x)*scale;if(x>=0&&x<=size){miniCtx.beginPath();miniCtx.moveTo(x,0);miniCtx.lineTo(x,size);miniCtx.stroke();}}for(const v of roads.horizontal){const y=c+(v-position.z)*scale;if(y>=0&&y<=size){miniCtx.beginPath();miniCtx.moveTo(0,y);miniCtx.lineTo(size,y);miniCtx.stroke();}}for(const p of world.locations){const x=c+(p.x-position.x)*scale,y=c+(p.z-position.z)*scale;if(x<4||x>size-4||y<4||y>size-4)continue;miniCtx.fillStyle='#31584b';miniCtx.fillRect(x-2,y-2,4,4);}miniCtx.save();miniCtx.translate(c,c);miniCtx.rotate(-facing);miniCtx.fillStyle='#bc4d35';miniCtx.beginPath();miniCtx.moveTo(0,8);miniCtx.lineTo(-5,-5);miniCtx.lineTo(5,-5);miniCtx.closePath();miniCtx.fill();miniCtx.restore();const region=biomeAt(position.x,position.z)??regionAt(position.x,position.z),label=text(region?.title??'regionCore');byId('city-region').textContent=label;mini.setAttribute('aria-label',text('miniMap')+' · '+label);}
+  function updateMiniMap(){if(Math.floor(time*4)===miniTick)return;miniTick=Math.floor(time*4);const size=mini.width,scale=size/140,c=size/2;miniCtx.fillStyle='#dae7c9';miniCtx.fillRect(0,0,size,size);miniCtx.strokeStyle='#78888b';miniCtx.lineWidth=4;const roads=Math.abs(position.x)<coreBounds.x&&Math.abs(position.z)<coreBounds.z?{vertical:[-111,-55,0,55,111],horizontal:[-87,-58,-22,0,62,87]}:outerRoads;for(const v of roads.vertical){const x=c+(v-position.x)*scale;if(x>=0&&x<=size){miniCtx.beginPath();miniCtx.moveTo(x,0);miniCtx.lineTo(x,size);miniCtx.stroke();}}for(const v of roads.horizontal){const y=c+(v-position.z)*scale;if(y>=0&&y<=size){miniCtx.beginPath();miniCtx.moveTo(0,y);miniCtx.lineTo(size,y);miniCtx.stroke();}}for(const p of world.locations){const x=c+(p.x-position.x)*scale,y=c+(p.z-position.z)*scale;if(x<4||x>size-4||y<4||y>size-4)continue;miniCtx.fillStyle='#31584b';miniCtx.fillRect(x-2,y-2,4,4);}miniCtx.save();miniCtx.translate(c,c);miniCtx.rotate(-facing);miniCtx.fillStyle='#bc4d35';miniCtx.beginPath();miniCtx.moveTo(0,8);miniCtx.lineTo(-5,-5);miniCtx.lineTo(5,-5);miniCtx.closePath();miniCtx.fill();miniCtx.restore();const region=biomeAt(position.x,position.z)??regionAt(position.x,position.z),label=text(marineMode||seaWater(position.x,position.z)?'seaWorld':region?.title??'regionCore');byId('city-region').textContent=label;mini.setAttribute('aria-label',text('miniMap')+' · '+label);}
 
 
   function select(name) {
@@ -223,7 +231,7 @@ async function initialize() {
   }
 
   function nearest() {
-    if (mounted || jump > .55) return null;
+    if (marineMode||mounted || jump > .55) return null;
     let winner = null;
     let distance = Infinity;
     for (const item of world.items) {
@@ -280,6 +288,7 @@ async function initialize() {
   function use() {
     if(storage.writable?.()===false)return showHint('saveConflict');
     if (life.open||animation) return;
+    if(marineMode){marineAction();return;}
     if (mounted) {
       if(flight?.payment) return;
       if(atTaxiStop()) {if(!taxiDropReady(Math.hypot(position.x-life.trip.x,position.z-life.trip.z),roadSpeed))return showHint('taxiStopFirst');keys.clear();stick.set(0,0);roadSpeed=0;passengerAnimation(mounted,false);return;}
@@ -527,6 +536,7 @@ async function initialize() {
   flightClose.onclick=()=>{pendingPlane=null;flightPanel.hidden=true;destinationSelect.hidden=true;flightDepart.hidden=true;};
   const jumpButton = () => {
     if (flight?.role==='pilot') flightCommand();
+    else if(marineMode){if(!marineDepth.hidden)marineDepth.click();}
     else if (!mounted && !animation && jump === 0) velocity = 5.8;
   };
   function toggleRun() {
@@ -719,7 +729,8 @@ async function initialize() {
       const dx = direction.x * Math.cos(viewAngle) + direction.y * Math.sin(viewAngle);
       const dz = direction.y * Math.cos(viewAngle) - direction.x * Math.sin(viewAngle);
       const speed = driving ? (flying ? 9 : 5.6) : fast ? 5.4 : 3.1;
-      if(driving && mounted.kind!=='plane') {
+      if(marineMode){const cfg=Number(text('seaSpeed_'+marineMode.mode)),base={boat:15,ship:11,diver:5,sub:12}[marineMode.mode],v=Number.isFinite(cfg)&&cfg>=2&&cfg<=25?cfg:base;const p=marineStep(position,dx*v*dt,dz*v*dt,marineMode.mode);position.set(p.x,0,p.z);facing=Math.atan2(dx,dz);}
+      else if(driving && mounted.kind!=='plane') {
         const desired=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(desired-facing),Math.cos(desired-facing));
         const reverse=Math.abs(delta)>Math.PI*.75,heading=reverse?desired+Math.PI:desired;
         const turn=Math.atan2(Math.sin(heading-facing),Math.cos(heading-facing));
@@ -860,6 +871,7 @@ async function initialize() {
         }
       }
     }
+    if(marineMode){const rig=world.marine.rigs[marineMode.mode];rig.visible=true;rig.position.set(position.x,marineMode.depth,position.z);rig.rotation.y=facing;avatar.visible=marineMode.mode!=='sub'&&marineMode.mode!=='diver';avatar.position.set(position.x,marineMode.depth+.65,position.z);if(avatar.visible)seated=true;}
     look *= Math.exp(-dt * 1.4);
     character.head.rotation.y = look;
     character.crouch(posture);
@@ -1040,19 +1052,19 @@ async function initialize() {
     if(nav?.arrived)showHint('navigationArrived');
     if(nav&&!nav.arrived){const label=text(nav.title)+' · '+Math.round(nav.distance)+' '+text('navigationUnit');const name=navHud.querySelector('span:last-child');if(name.textContent!==label)name.textContent=label;navHud.querySelector('span:first-child').style.transform='rotate('+nav.bearing+'rad)';}
     const markerPoint=taxiDestination ?? jobMarker ?? (floor===1?life.natureTarget:null) ?? (nav&&!nav.arrived&&floor===1?nav:null) ?? target ?? (floor===1 && life.trip ? life.taxiLocation : null) ?? (floor===1?checkpoint:null);
-    world.marker.visible=Boolean(markerPoint);
+    world.marker.visible=Boolean(markerPoint&&!marineMode);
     if (markerPoint) {
       const point=markerPoint;
       world.marker.position.set(point.x,world.floors.levels[floor]+.10+(floor===1?world.surfaceHeight(point.x,point.z):0),point.z);
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
-    const labelText = target?.kind==='natureStop'?text('natureStep_'+target.step):target?.kind==='natureStart'?text('nature_'+target.areaId):target?.kind==='jobPoint'?text('jobPoint_'+target.jobPoint):target?.kind==='jobDesk'?text('job_'+target.jobKind):target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
+    const labelText = marineMode?text(['diver','sub'].includes(marineMode.mode)&&findSpecies(position.x,position.z,marineMode.depth)?'seaObserve':'seaDock'):target?.kind==='seaPort'?text('seaHarbor'):target?.kind==='natureStop'?text('natureStep_'+target.step):target?.kind==='natureStart'?text('nature_'+target.areaId):target?.kind==='jobPoint'?text('jobPoint_'+target.jobPoint):target?.kind==='jobDesk'?text('job_'+target.jobKind):target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
       lastAction = labelText;
     }
-    action.disabled = Boolean(animation || pendingPlane) || (!target && !mounted);
+    action.disabled = Boolean(animation || pendingPlane) || (!target && !mounted&&!marineMode);
     if (now > hintUntil) status.textContent = '';
     updateMission();
     life.updateMap();
@@ -1090,13 +1102,14 @@ async function initialize() {
     world.floors.update(floor,insideHouse,transition);
     world.facade.visible=!insideHouse||floor===3;
     world.house.visible=floor!==0 || transition?.next===1;
-    const orbitRadius = flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior || apartmentBuilding ? 4.8 : 7.8;
+    const orbitRadius = marineMode?(marineMode.mode==='ship'?11:6):flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior || apartmentBuilding ? 4.8 : 7.8;
     environment.update(dt,wallDt,time,position,Boolean(insideHouse||interior||apartmentBuilding||flight),!audio.paused||television.open||life.open);
     world.updatePedestrians?.(dt,time,position,environment.quality);
     world.outerWorld.update(position,environment.quality);updateMiniMap();
     const cameraElevation = (insideHouse && floor<3)||interior ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
-    if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
+    if(marineMode)lookTarget.set(position.x,marineMode.depth+.4,position.z);
+    else if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
     else if(flight) lookTarget.copy(avatar.position).y+=.35;
     else lookTarget.set(avatar.position.x,avatar.position.y-jump+1,avatar.position.z);
     desiredCamera.set(lookTarget.x + Math.sin(viewAngle)*orbitDepth,
@@ -1129,7 +1142,8 @@ async function initialize() {
     if(insideHouse && transition) camera.position.y=Math.min(camera.position.y,avatar.position.y+1.88);
     if(interior)camera.position.y=Math.min(camera.position.y,2.65);
     if(apartmentBuilding)camera.position.y=Math.min(camera.position.y,avatar.position.y+2.55);
-    if(!flight&&floor===1)camera.position.y=Math.max(camera.position.y,world.surfaceHeight(camera.position.x,camera.position.z)+.55);
+    if(marineMode&&marineMode.depth<0)camera.position.y=Math.max(-7.5,Math.min(-.55,camera.position.y));
+    else if(!flight&&floor===1)camera.position.y=Math.max(camera.position.y,world.surfaceHeight(camera.position.x,camera.position.z)+.55);
     camera.lookAt(lookTarget);
     if((insideHouse || interior) && !flight) {
       scene.updateMatrixWorld();
@@ -1146,7 +1160,9 @@ async function initialize() {
       }
     }
     for(const mesh of blockedView) mesh.visible=false;
+    const diving=marineMode&&marineMode.depth<0,oldFog=scene.fog.color.clone(),oldNear=scene.fog.near,oldFar=scene.fog.far;if(diving){scene.fog.color.setHex(0x367d94);scene.fog.near=5;scene.fog.far=25;renderer.setClearColor(0x367d94);}
     renderer.render(scene,camera);
+    if(diving){scene.fog.color.copy(oldFog);scene.fog.near=oldNear;scene.fog.far=oldFar;renderer.setClearColor(oldFog);}
     for(const mesh of blockedView) mesh.visible=true;
     blockedView.clear();
     if(flight?.role==='attendant') mounted.passengers.forEach((passenger,index)=>{
