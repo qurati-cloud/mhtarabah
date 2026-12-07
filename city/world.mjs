@@ -1,3 +1,5 @@
+import {coreBounds,worldBounds,regions} from './atlas.mjs?v=347-rahhala';
+import {createOuterWorld} from './outer-world.mjs?v=347-rahhala';
 import {airports} from './aviation.mjs?v=346-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=345-rahhala';
@@ -39,10 +41,10 @@ export function createWorld(scene) {
   const lamps=[];
   const classrooms=[];
   let supermarketWork=null;
-  const scale=Math.sqrt(10);
-  const bounds={x:47*scale,z:43*scale};
-  const width=bounds.x*2, depth=bounds.z*2;
-  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14}];
+  const bounds=worldBounds;
+  const width=coreBounds.x*2, depth=coreBounds.z*2;
+  const outerWorld=createOuterWorld(scene);
+  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions];
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
@@ -51,8 +53,8 @@ export function createWorld(scene) {
     return mesh;
   };
 
-  for(const [x0,x1,z0,z1] of [[-bounds.x-2,-15.25,-bounds.z-2,bounds.z+2],[-2.75,bounds.x+2,-bounds.z-2,bounds.z+2],
-    [-15.25,-2.75,-bounds.z-2,-15.53],[-15.25,-2.75,-5.45,bounds.z+2]]) {
+  for(const [x0,x1,z0,z1] of [[-coreBounds.x,-15.25,-coreBounds.z,coreBounds.z],[-2.75,coreBounds.x,-coreBounds.z,coreBounds.z],
+    [-15.25,-2.75,-coreBounds.z,-15.53],[-15.25,-2.75,-5.45,coreBounds.z]]) {
     box(scene,(x0+x1)/2,-.17,(z0+z1)/2,x1-x0,.24,z1-z0,0x9cba71);
   }
   for(const x of cityRoads.vertical) {
@@ -807,7 +809,7 @@ export function createWorld(scene) {
       p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
     });
   }
-  return {items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {outerWorld,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;

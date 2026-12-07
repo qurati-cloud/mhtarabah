@@ -1,9 +1,9 @@
 import {connect} from '../auth/firebase.js';
-const LIFE='mh-city-life-v1',CLOCK='mh-city-clock-v1',LESSON='mh-city-lesson-progress';
+const LIFE='mh-city-life-v1',CLOCK='mh-city-clock-v1',LESSON='mh-city-lesson-progress',POSITION='mh-city-position-v1';
 const read=(storage,key)=>{try{return JSON.parse(storage.getItem(key));}catch{return null;}};
 export function validEnvelope(value){
   if(!value||typeof value!=='object'||!Number.isSafeInteger(value.revision)||value.revision<0||!value.values||typeof value.values!=='object')return null;
-  const values={};for(const [key,v] of Object.entries(value.values))if([LIFE,CLOCK,LESSON,'household'].includes(key)&&v&&typeof v==='object')values[key]=v;
+  const values={};for(const [key,v] of Object.entries(value.values))if([LIFE,CLOCK,LESSON,POSITION,'household'].includes(key)&&v&&typeof v==='object')values[key]=v;
   return {revision:value.revision,values};
 }
 export function decideSave(local,remote){
@@ -78,7 +78,7 @@ export async function openCityStorage(text){
   function setItem(k,raw){
     if(!writable())return false;
     const field=k===householdKey?'household':k;
-    if(![LIFE,CLOCK,LESSON,'household'].includes(field))return;
+    if(![LIFE,CLOCK,LESSON,POSITION,'household'].includes(field))return;
     const value=JSON.parse(raw);if(JSON.stringify(local.values[field])===raw)return true;
     const previous=local.values[field],dirty=local.dirty;local.values[field]=value;local.dirty=true;
     if(persist()){message(api?'savePending':'saveLocal');schedule();return true;}

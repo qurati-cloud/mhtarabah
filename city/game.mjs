@@ -1,4 +1,5 @@
-import {openCityStorage} from './save.mjs?v=346-rahhala';
+import {safePosition,regionAt,outerRoads,coreBounds} from './atlas.mjs?v=347-rahhala';
+import {openCityStorage} from './save.mjs?v=347-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose,cabinOrders,flightSpeed} from './aviation.mjs?v=346-rahhala';
 import {workPose,taxiDropReady} from './jobs.mjs?v=346-rahhala';
@@ -6,10 +7,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=346-rahhala';
+import {createWorld} from './world.mjs?v=347-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=346-rahhala';
+import {bindLife} from './life.mjs?v=347-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -64,6 +65,9 @@ async function initialize() {
     return elapsed;
   }
   const position = new THREE.Vector3(-9, 0, -2.6);
+  let savedPosition=null;try{savedPosition=safePosition(JSON.parse(storage.getItem('mh-city-position-v1')),(x,z)=>world.obstructed(x,z,1)||world.vehicleAt(x,z));}catch{}
+  if(savedPosition)position.set(savedPosition.x,0,savedPosition.z);
+  world.outerWorld.update(position,1);
   const mother=world.mother;
   const homeMother=mother.avatar.position.clone();
   const trail=[];
@@ -81,7 +85,8 @@ async function initialize() {
       jump=0;
       velocity=0;
       position.set(point.x,0,point.z);
-      camera.position.set(point.x,3.9,point.z+7.25);
+      world.outerWorld.update(position,environment.quality);
+      savePosition();camera.position.set(point.x,3.9,point.z+7.25);
       return true;
     }});
 
@@ -175,11 +180,16 @@ async function initialize() {
   const clearTray=byId('flight-clear-tray');
   const jumpControl=byId('jump'), normalJump=jumpControl.textContent;
   let floor=1, flight=null, pendingPlane=null;
-  let character, facing = 0, viewAngle = 0, elevation = .38;
+  let character, facing = savedPosition?.facing??0, viewAngle = 0, elevation = .38;
   let run = false, velocity = 0, jump = 0;
   let mounted = null, animation = null, target = null, hintUntil = 0;
   let roadSpeed=0;
   let time = 0, step = 0, last = 0, lastAction, look = 0;
+  let positionSavedAt=0,positionRaw='';
+  function savePosition(){if(floor!==1||mounted||animation||jump>.1||storage.writable?.()===false)return;const p=safePosition({x:position.x,z:position.z,facing},(x,z)=>world.obstructed(x,z,1)||world.vehicleAt(x,z));if(!p)return;const raw=JSON.stringify(p);if(raw!==positionRaw&&storage.setItem('mh-city-position-v1',raw)!==false)positionRaw=raw;}
+  addEventListener('pagehide',savePosition);document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition();});
+  const mini=byId('city-minimap'),miniCtx=mini.getContext('2d');let miniTick=-1;
+  function updateMiniMap(){if(Math.floor(time*4)===miniTick)return;miniTick=Math.floor(time*4);const size=mini.width,scale=size/140,c=size/2;miniCtx.fillStyle='#dae7c9';miniCtx.fillRect(0,0,size,size);miniCtx.strokeStyle='#78888b';miniCtx.lineWidth=4;const roads=Math.abs(position.x)<coreBounds.x&&Math.abs(position.z)<coreBounds.z?{vertical:[-111,-55,0,55,111],horizontal:[-87,-58,-22,0,62,87]}:outerRoads;for(const v of roads.vertical){const x=c+(v-position.x)*scale;if(x>=0&&x<=size){miniCtx.beginPath();miniCtx.moveTo(x,0);miniCtx.lineTo(x,size);miniCtx.stroke();}}for(const v of roads.horizontal){const y=c+(v-position.z)*scale;if(y>=0&&y<=size){miniCtx.beginPath();miniCtx.moveTo(0,y);miniCtx.lineTo(size,y);miniCtx.stroke();}}for(const p of world.locations){const x=c+(p.x-position.x)*scale,y=c+(p.z-position.z)*scale;if(x<4||x>size-4||y<4||y>size-4)continue;miniCtx.fillStyle='#31584b';miniCtx.fillRect(x-2,y-2,4,4);}miniCtx.save();miniCtx.translate(c,c);miniCtx.rotate(-facing);miniCtx.fillStyle='#bc4d35';miniCtx.beginPath();miniCtx.moveTo(0,8);miniCtx.lineTo(-5,-5);miniCtx.lineTo(5,-5);miniCtx.closePath();miniCtx.fill();miniCtx.restore();const region=regionAt(position.x,position.z),label=text(region?.title??'regionCore');byId('city-region').textContent=label;mini.setAttribute('aria-label',text('miniMap')+' · '+label);}
 
 
   function select(name) {
@@ -667,6 +677,7 @@ async function initialize() {
     const dt = Math.min(wallDt, .05);
     last = now;
     time += dt;
+    if(time-positionSavedAt>=5){positionSavedAt=time;savePosition();}
     const sleepAdvance=mounted?.kind==='sleep'&&(minute>=1200||minute<420);
     const clockMinutes=updateClock(dt,sleepAdvance);
     if(!document.hidden)life.updateNeeds(clockMinutes??0,mounted?.kind==='sleep'?'sleep':run?'running':'walking');
@@ -1079,6 +1090,7 @@ async function initialize() {
     const orbitRadius = flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior || apartmentBuilding ? 4.8 : 7.8;
     environment.update(dt,wallDt,time,position,Boolean(insideHouse||interior||apartmentBuilding||flight),!audio.paused||television.open||life.open);
     world.updatePedestrians?.(dt,time,position,environment.quality);
+    world.outerWorld.update(position,environment.quality);updateMiniMap();
     const cameraElevation = (insideHouse && floor<3)||interior ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(flying && flight.role==='pilot') lookTarget.set(position.x,flight.altitude+1,position.z);
