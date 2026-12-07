@@ -1,8 +1,9 @@
-import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=348-rahhala';
+import {natureBuilder} from './nature-world.mjs?v=349-rahhala';
+import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=349-rahhala';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {sectorKeys,sectorRects,sectorAt,roadRects,regionAt,regions,outerRoads} from './atlas.mjs?v=347-rahhala';
 export function createOuterWorld(scene){
- const active=new Map(),root=new THREE.Group();scene.add(root);
+ const active=new Map(),root=new THREE.Group();scene.add(root);const buildNature=natureBuilder();
  const cube=new THREE.BoxGeometry(1,1,1),grassGeo=new THREE.ConeGeometry(.22,.4,4),mats=new Map();
  const groundMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),waterMat=new THREE.MeshStandardMaterial({color:0x4d9eb3,roughness:.35}),lakeGeo=new THREE.CircleGeometry(1,64);lakeGeo.rotateX(-Math.PI/2);
  function terrainMesh(group,r,color){const nx=Math.max(1,Math.ceil((r.x1-r.x0)/3)),nz=Math.max(1,Math.ceil((r.z1-r.z0)/3)),pos=[],cols=[],indices=[],col=new THREE.Color();for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=r.x0+(r.x1-r.x0)*i/nx,z=r.z0+(r.z1-r.z0)*j/nz,y=groundHeight(x,z);pos.push(x,y-.045,z);col.setHex(terrainColor(x,z,y)??color);cols.push(col.r,col.g,col.b);if(i<nx&&j<nz){const n=j*(nx+1)+i;indices.push(n,n+nx+1,n+1,n+1,n+nx+1,n+nx+2);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,groundMat);mesh.userData.ownedGeometry=true;group.add(mesh);}
@@ -43,7 +44,7 @@ export function createOuterWorld(scene){
   }
   if(owns(lake.x,268)){solid(group,lake.x,268,12,8,2.4,5.5,0x8d9184);solid(group,lake.x,272.16,4,.35,1.8,6,0x6fc5d5);solid(group,lake.x,274.2,4.6,3.7,-1.1,.14,0xb5e1de);}
   for(const r of rects){for(const x of outerRoads.vertical)if(x>=r.x0&&x<r.x1)for(let z=Math.ceil(r.z0/64)*64;z<r.z1;z+=64){if(isWater(x,z)||terrainBlocked(x+4.4,z))continue;solid(group,x+4.4,z,.14,.14,.85,1.7,0x6d7775);solid(group,x+4.4,z,.64,.2,1.65,.42,0x437b68);}for(const z of outerRoads.horizontal)if(z>=r.z0&&z<r.z1)for(let x=Math.ceil(r.x0/64)*64;x<r.x1;x+=64){if(isWater(x,z)||terrainBlocked(x,z+4.4))continue;solid(group,x,z+4.4,.14,.14,.85,1.7,0x6d7775);solid(group,x,z+4.4,.64,.2,1.65,.42,0x437b68);}}
-  root.add(group);return group;
+  buildNature(group,i,j,rects,rand);root.add(group);return group;
  }
  let signature='';
  function update(position,quality=1){const keys=sectorKeys(position.x,position.z,quality===2?2:1),next=new Set(keys),sig=keys.join('|');if(sig===signature)return;signature=sig;

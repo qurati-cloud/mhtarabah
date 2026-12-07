@@ -1,6 +1,7 @@
-import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=348-rahhala';
+import {natureAreas,naturePoints} from './nature.mjs?v=349-rahhala';
+import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=349-rahhala';
 import {coreBounds,worldBounds,regions} from './atlas.mjs?v=347-rahhala';
-import {createOuterWorld} from './outer-world.mjs?v=348-rahhala';
+import {createOuterWorld} from './outer-world.mjs?v=349-rahhala';
 import {airports} from './aviation.mjs?v=346-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=345-rahhala';
@@ -45,7 +46,8 @@ export function createWorld(scene) {
   const bounds=worldBounds;
   const width=coreBounds.x*2, depth=coreBounds.z*2;
   const outerWorld=createOuterWorld(scene);
-  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites];
+  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites,...natureAreas];
+  items.push(...naturePoints);
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
