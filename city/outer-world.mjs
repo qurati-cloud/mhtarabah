@@ -1,9 +1,9 @@
 import {coast} from './marine.mjs?v=350-rahhala';
 import {natureBuilder} from './nature-world.mjs?v=349-rahhala';
-import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=351-rahhala';
+import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=352-rahhala';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {sectorKeys,sectorRects,sectorAt,roadRects,regionAt,regions,outerRoads} from './atlas.mjs?v=347-rahhala';
-export function createOuterWorld(scene,marine,transport){
+export function createOuterWorld(scene,marine,transport,sports){
  const active=new Map(),root=new THREE.Group();scene.add(root);const buildNature=natureBuilder();
  const cube=new THREE.BoxGeometry(1,1,1),grassGeo=new THREE.ConeGeometry(.22,.4,4),mats=new Map();
  const groundMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),waterMat=new THREE.MeshStandardMaterial({color:0x4d9eb3,roughness:.35}),lakeGeo=new THREE.CircleGeometry(1,64);lakeGeo.rotateX(-Math.PI/2);
@@ -45,7 +45,7 @@ export function createOuterWorld(scene,marine,transport){
   }
   if(owns(lake.x,268)){solid(group,lake.x,268,12,8,2.4,5.5,0x8d9184);solid(group,lake.x,272.16,4,.35,1.8,6,0x6fc5d5);solid(group,lake.x,274.2,4.6,3.7,-1.1,.14,0xb5e1de);}
   for(const r of rects){for(const x of outerRoads.vertical)if(x>=r.x0&&x<r.x1)for(let z=Math.ceil(r.z0/64)*64;z<r.z1;z+=64){if(x>coast-10||isWater(x,z)||terrainBlocked(x+4.4,z))continue;solid(group,x+4.4,z,.14,.14,.85,1.7,0x6d7775);solid(group,x+4.4,z,.64,.2,1.65,.42,0x437b68);}for(const z of outerRoads.horizontal)if(z>=r.z0&&z<r.z1)for(let x=Math.ceil(r.x0/64)*64;x<r.x1;x+=64){if(x>coast-10||isWater(x,z)||terrainBlocked(x,z+4.4))continue;solid(group,x,z+4.4,.14,.14,.85,1.7,0x6d7775);solid(group,x,z+4.4,.64,.2,1.65,.42,0x437b68);}}
-  buildNature(group,i,j,rects,rand);marine.build(group,i,j,rects);transport.build(group,i,j,rects);root.add(group);return group;
+  buildNature(group,i,j,rects,rand);marine.build(group,i,j,rects);transport.build(group,i,j,rects);sports.build(group,i,j,rects);root.add(group);return group;
  }
  let signature='';
  function update(position,quality=1){const keys=sectorKeys(position.x,position.z,quality===2?2:1),next=new Set(keys),sig=keys.join('|');if(sig===signature)return;signature=sig;

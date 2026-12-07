@@ -1,11 +1,13 @@
+import {sportDestinations,sportPoints} from './sport.mjs?v=352-rahhala';
+import {sportModels} from './sport-world.mjs?v=352-rahhala';
 import {stations,transportPoints} from './transport.mjs?v=351-rahhala';
 import {transportModels} from './transport-world.mjs?v=351-rahhala';
 import {seaSites,seaPoints} from './marine.mjs?v=350-rahhala';
 import {marineModels} from './marine-world.mjs?v=350-rahhala';
 import {natureAreas,naturePoints} from './nature.mjs?v=349-rahhala';
-import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=351-rahhala';
+import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=352-rahhala';
 import {coreBounds,worldBounds,regions} from './atlas.mjs?v=347-rahhala';
-import {createOuterWorld} from './outer-world.mjs?v=351-rahhala';
+import {createOuterWorld} from './outer-world.mjs?v=352-rahhala';
 import {airports} from './aviation.mjs?v=351-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=345-rahhala';
@@ -49,9 +51,9 @@ export function createWorld(scene) {
   let supermarketWork=null;
   const bounds=worldBounds;
   const width=coreBounds.x*2, depth=coreBounds.z*2;
-  const marine=marineModels(scene),transport=transportModels(scene),outerWorld=createOuterWorld(scene,marine,transport);
-  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites,...natureAreas,...seaSites,...stations];
-  items.push(...naturePoints,...seaPoints,...transportPoints);
+  const marine=marineModels(scene),transport=transportModels(scene),sports=sportModels(scene),outerWorld=createOuterWorld(scene,marine,transport,sports);
+  const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites,...natureAreas,...seaSites,...stations,...sportDestinations];
+  items.push(...naturePoints,...seaPoints,...transportPoints,...sportPoints);
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
@@ -816,7 +818,7 @@ export function createWorld(scene) {
       p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
     });
   }
-  return {outerWorld,marine,transport,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {outerWorld,marine,transport,sports,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;
