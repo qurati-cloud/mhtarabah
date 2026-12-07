@@ -3,7 +3,7 @@ import {airports,cleanAviation,beginAviation,serveAviation,finishAviation} from 
 import {cleanProperty,buyApartment,buyFurniture,placeFurniture,removeFurniture,moveHome} from './property-state.mjs?v=339-city';
 import {jobRank,cleanJobs,beginJob,advanceJob,completeJob,makeJobPlan,makeSale,validChange,carriedJobItem} from './jobs.mjs?v=344-rahhala';
 import {cleanGarage,buyVehicle,driveVehicle,serviceVehicle,carSpeed} from './garage-state.mjs?v=337-city';
-import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock} from './farm-state.mjs?v=336-city';
+import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock,farmContractOffer,acceptFarmContract,fulfillFarmContract} from './farm-state.mjs?v=345-rahhala';
 import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=335-city';
 import {newNeeds,tickNeeds,restoreNeeds} from './needs.mjs?v=333-city';
 import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
@@ -202,7 +202,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   const taxiTask=document.getElementById('daily-taxi');
   const taxiStand=locations.find(place=>place.title==='taxiJob');
   const trip=()=>state.taxiActive&&state.taxiRoute?taxiRoutes[state.taxiRoute.index]:null;
-  const fareFor=route=>numberSetting(text(route.long?'taxiLongFare':'taxiBaseFare'),route.long?35:20,0,1000);
+  const fareFor=route=>Math.floor(numberSetting(text(route.long?'taxiLongFare':'taxiBaseFare'),route.long?35:20,0,1000))+careerBonus(state.taxiTrips);
   let taxiLocation=state.taxiPark&&Math.abs(state.taxiPark.x)<bounds.x&&Math.abs(state.taxiPark.z)<bounds.z?{title:'taxiJob',...state.taxiPark}:taxiStand;
   function parkTaxi({x,z,rig}) { taxiLocation={title:'taxiJob',x,z,angle:rig?.rotation.y??0};state.taxiPark={x,z,angle:taxiLocation.angle};save(); }
   function updateTaxiTask() {
@@ -248,7 +248,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   let navGoal=null;
   function currentDaily(){if(state.daily.day!==today())state.daily=cleanDaily(null,today());return state.daily;}
-  function dailyEvent(id){if(recordDaily(currentDaily(),id))save();}
+  function dailyEvent(id){recordDaily(currentDaily(),id);save();}
   function missionsPanel(){
     open('phoneMissions',()=>{
       const d=currentDaily(),plan=dailyPlan(d.day);
@@ -412,7 +412,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   const aviation=state.aviation;
   const flightFare=()=>numberSetting(text('flightFare'),20,0,1000);
-  const flightWage=role=>numberSetting(text(role==='pilot'?'flightPilotWage':'flightAttendantWage'),role==='pilot'?40:15,0,1000);
+  const flightWage=role=>Math.floor(numberSetting(text(role==='pilot'?'flightPilotWage':'flightAttendantWage'),role==='pilot'?40:15,0,1000))+careerBonus(aviation.counts[role]);
   const flightTip=()=>numberSetting(text('flightTip'),5,0,100);
   function startFlight(role,from,to){
     if(aviation.active){const a=aviation.active;return a.role===role&&a.from===from&&a.to===to?a:null;}
@@ -434,7 +434,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     try{const saved=JSON.parse(storage.getItem(storageKey));if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return false;}
     const a=finishAviation(aviation,id);if(!a)return false;
     const wage=a.role==='attendant'&&a.served.length<6?0:a.wage;
-    earn(wage,'ledgerFlightWage');dailyEvent('flight');return true;
+    earn(wage,'ledgerFlightWage');dailyEvent('flight');if(a.role!=='passenger'&&(a.role!=='attendant'||a.served.length===6))dailyEvent('work');return true;
   }
   function flightPark(id){if(airports.some(a=>a.id===id)&&!aviation.active){aviation.parked=id;save();}}
   const farmNow=()=>{const t=cityTime();return (t.day-1)*1440+t.minute;};
@@ -443,6 +443,36 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   const harvestCount=()=>numberSetting(text('farmYield'),3,1,20);
   const farmView=()=>state.farm.plots.map(p=>p?{crop:p.crop,stage:cropStage(p,farmNow(),growth())}:{stage:0});
   const prices=()=>Object.fromEntries(['wheat','tomato','carrot','eggs','milkFarm','wool'].map((k,i)=>[k,numberSetting(text('farmPrice_'+k),[4,6,5,4,7,8][i],1,1000)]));
+  function farmContractPanel(){
+    open('farmContracts',()=>{
+      const farm=state.farm,a=farm.contracts.active;
+      if(a){
+        paragraph(text('farmContractOrder')+' '+text(a.product)+' × '+number.format(a.qty));
+        paragraph(text('farmContractAvailable')+' '+number.format(farm.stock[a.product])+' / '+number.format(a.qty));
+        paragraph(text('jobReward')+' '+number.format(a.reward));
+        button(text('farmContractDeliver'),()=>{
+          // Recheck the saved order and balance before applying the delivery.
+          try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.farm?.contracts?.active?.id!==a.id||saved.farm.stock[a.product]<a.qty){open('farmContracts',()=>paragraph(text('jobAlreadyPaid')));return;}if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;}catch{return;}
+          const done=fulfillFarmContract(farm,a.id);if(!done)return;
+          earn(done.reward,'ledgerFarmSale');dailyEvent('sale');dailyEvent('work');
+          open('farmContracts',()=>{paragraph(text('farmContractDelivered')+' '+number.format(done.reward));careerLine(farm.contracts.counts[done.kind]);button(text('jobResume'),farmContractPanel);});
+        }).disabled=farm.stock[a.product]<a.qty;
+        button(text('jobCancel'),()=>{if(farm.contracts.active===a){farm.contracts.active=null;save();}farmContractPanel();});
+        const place=locations.find(p=>p.title===(a.kind==='grower'?'farmFields':'farmAnimals'));
+        if(place)button(text('navigationStart')+' · '+text(place.title),()=>navigate(place));
+        return;
+      }
+      for(const kind of ['grower','keeper']){
+        paragraph(text('career_'+kind));careerLine(farm.contracts.counts[kind]);
+        const product=({grower:['wheat','tomato','carrot'],keeper:['eggs','milkFarm','wool']})[kind][farm.contracts.counts[kind]%3];
+        const qty=Math.floor(numberSetting(text('farmContractQty_'+kind),kind==='grower'?3:2,1,20));
+        const o=farmContractOffer(farm,kind,careerRank(farm.contracts.counts[kind]),qty,Math.floor(prices()[product]),Math.floor(numberSetting(text('farmContractBonus'),8,0,1000))+careerBonus(farm.contracts.counts[kind]),globalThis.crypto?.randomUUID?.()??String(Date.now()));
+        if(!o)continue;
+        paragraph(text('farmContractOrder')+' '+text(o.product)+' × '+number.format(o.qty)+' · '+text('jobReward')+' '+number.format(o.reward));
+        button(text('farmContractAccept')+' · '+text('career_'+kind),()=>{if(acceptFarmContract(farm,o)){save();farmContractPanel();}});
+      }
+    });
+  }
   function farmPanel(kind,item){
     open(kind,()=>{
       const now=farmNow(),farm=state.farm;
@@ -463,7 +493,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         else if(now-a.fed<animalDelay())paragraph(text('farmWait')+' '+number.format(Math.ceil(animalDelay()-(now-a.fed)))+' '+text('farmMinutes'));
         else button(text('farmCollect')+' '+text(product),()=>{if(collect(farm,k,farmNow(),animalDelay()))dailyEvent('animal');farmPanel(kind,item);});
       }else{
-        const price=prices();paragraph(text('farmSaleHelp'));
+        const price=prices();paragraph(text('farmSaleHelp'));button(text('farmContracts'),farmContractPanel);
         let has=false;
         for(const [k,n] of Object.entries(farm.stock))if(n>0){
           has=true;paragraph(text(k)+' × '+number.format(n)+' · '+number.format(price[k])+' '+text('coins'));
@@ -488,13 +518,18 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     panel.querySelector('[data-life-close]').focus();
   }
   const jobs=state.jobs;
-  const jobWage=kind=>numberSetting(text('jobWage_'+kind),{stock:18,cash:20,bakery:20,library:18,post:22}[kind],0,1000);
+  const jobWage=kind=>Math.floor(numberSetting(text('jobWage_'+kind),{stock:18,cash:20,bakery:20,library:18,post:22}[kind],0,1000));
   const rankStep=()=>numberSetting(text('jobRankStep'),4,1,100);
   const rank=kind=>jobRank(jobs.counts[kind],rankStep());
+  function careerRank(count){return jobRank(count,rankStep());}
+  function careerBonus(count){return careerRank(count)*Math.floor(numberSetting(text('jobRankBonus'),3,0,100));}
+  function careerLine(count){paragraph(text('jobRank')+' '+text('jobRank_'+careerRank(count))+' · '+text('jobCompleted')+' '+number.format(count));}
   const jobPoint=()=>jobs.active?.steps[jobs.active.index]??null;
   function jobPlan(kind){return makeJobPlan(kind,jobs.counts[kind],rank(kind));}
   function advanceWork(a,point){
-    if(jobs.active!==a||!advanceJob(jobs,point))return;
+    if(jobs.active!==a)return;
+    try{const saved=JSON.parse(storage.getItem(storageKey));if(saved?.jobs?.active?.id!==a.id||saved.jobs.active.index!==a.index)return;}catch{return;}
+    if(!advanceJob(jobs,point))return;
     if(a.index===a.steps.length){finishWork();return;}
     save();
   }
@@ -505,6 +540,10 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         const place=locations.find(p=>p.title===title);
         if(place)button(text('navigationStart')+' · '+text(title),()=>map(place));
       }
+      for(const [key,count,title] of [['grower',state.farm.contracts.counts.grower,'farmFields'],['keeper',state.farm.contracts.counts.keeper,'farmAnimals'],['teacher',state.graded,'school'],['taxi',state.taxiTrips,'taxi'],['pilot',aviation.counts.pilot,'airport_central'],['attendant',aviation.counts.attendant,'airport_central']]){
+        paragraph(text('career_'+key));careerLine(count);const place=locations.find(p=>p.title===title);if(place)button(text('navigationStart')+' · '+text(place.title),()=>map(place));
+      }
+      button(text('farmContracts'),farmContractPanel);
       if(jobs.active)button(text('jobResume'),()=>jobPanel(jobs.active.kind));
     });
   }
@@ -519,7 +558,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         button(text('jobResume'),()=>panel.close());
         button(text('jobCancel'),()=>{jobs.active=null;save();jobPanel(kind);});return;
       }
-      const wage=jobWage(kind)+rank(kind)*numberSetting(text('jobRankBonus'),3,0,100);
+      const wage=jobWage(kind)+careerBonus(jobs.counts[kind]);
       const plan=jobPlan(kind);
       paragraph(text('jobOrder')+' '+text('jobVariant_'+plan.variant));paragraph(text('jobReward')+' '+number.format(wage));
       button(text('jobStart'),()=>{
@@ -657,7 +696,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(trip())return;
     const index=state.taxiTrips%taxiRoutes.length,next=taxiRoutes[index],fare=fareFor(next);
     open('taxiJob',()=>{
-      paragraph(text(next.long?'taxiTripLong':'taxiTripShort'));
+      careerLine(state.taxiTrips);paragraph(text(next.long?'taxiTripLong':'taxiTripShort'));
       paragraph(text('taxiPassengerWants')+' '+text(next.title));
       paragraph(text('taxiFare')+' '+number.format(fare));
       button(text('taxiBegin'),()=>{
@@ -684,8 +723,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     state.taxiActive=false;state.taxiRoute=null;
     state.taxiTrips++;
     state.taxiDay=today();
-    earn(active.fare);
-    open('taxiJob',()=>paragraph(text('taxiPaid')+' '+number.format(active.fare)));
+    earn(active.fare,'ledgerJob');dailyEvent('work');
+    open('taxiJob',()=>{paragraph(text('taxiPaid')+' '+number.format(active.fare));careerLine(state.taxiTrips);});
     return true;
   }
 
@@ -706,7 +745,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     }
     step();
   }
-  const schoolSettings=()=>({wage:numberSetting(text('schoolWage'),20,0,1000),duration:numberSetting(text('schoolDuration'),30,5,1800),students:numberSetting(text('schoolStudentCount'),4,1,6)});
+  const schoolSettings=()=>({wage:Math.floor(numberSetting(text('schoolWage'),20,0,1000))+careerBonus(state.graded),duration:numberSetting(text('schoolDuration'),30,5,1800),students:numberSetting(text('schoolStudentCount'),4,1,6)});
   let schoolRequest=0;
   let schoolAudio=null;
   panel.addEventListener('close',()=>{schoolRequest++;schoolAudio?.pause();});
@@ -722,7 +761,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     if(request!==schoolRequest||!panel.open)return;
     if(!items?.length){open('teach',()=>paragraph(text('schoolUnavailable')));return;}
     open('teach',()=>{
-      paragraph(text('chooseClass'));
+      careerLine(state.graded);paragraph(text('chooseClass'));
       for(const chosenGroup of group?[group]:['young','adult'])button(text(chosenGroup),()=>{
         if(state.schoolSession)return showSchool();
         const chosen=nextLesson(items,state.schoolSeen);
@@ -736,7 +775,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   function showSchool(){
     const s=state.schoolSession;if(!s)return;
     open('teach',()=>{
-      paragraph(s.phrase);
+      careerLine(state.graded);paragraph(s.phrase);
       paragraph(text(s.group));
       if(s.audio&&/^https:\/\//.test(s.audio))button(text('schoolAudio'),()=>{schoolAudio?.pause();schoolAudio=new Audio(s.audio);schoolAudio.play().catch(()=>paragraph(text('schoolAudioUnavailable')));});
       const key=['schoolExplain','schoolRepeat','schoolFinish','schoolFinish'][s.stage];
@@ -755,7 +794,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
             if(Number.isSafeInteger(saved.money)&&saved.money>=0)state.money=saved.money;
           }catch{return;}
           state.schoolSeen=[...new Set([...state.schoolSeen,s.phrase])];state.schoolSession=null;state.graded++;
-          earn(s.wage);open('teach',()=>paragraph(text('jobReward')+' '+number.format(s.wage)));
+          earn(s.wage,'ledgerJob');dailyEvent('work');open('teach',()=>{paragraph(text('jobReward')+' '+number.format(s.wage));careerLine(state.graded);});
         });
       }
     });

@@ -33,7 +33,7 @@ export function buildFarm(scene,{box,round,block,mark,locations,buildingRoof}){
     buildingRoof(scene,px,pz-1.5,2.25,3.5,2.4,0xa37450,'awning');
     for(const dx of [-1.6,1.6])box(scene,px+dx,1.1,pz-1.5,.16,2.2,.16,wood);
     for(let n=0;n<(kind==='chicken'?3:2);n++){
-      const rig=new THREE.Group();scene.add(rig);const legs=[];
+      const rig=new THREE.Group();rig.position.set(px+Math.sin(n*2.4)*1.75,0,pz+Math.cos(n*2.4)*1.05);scene.add(rig);const legs=[];
       const chicken=kind==='chicken',cow=kind==='cow';
       const body=round(rig,new THREE.SphereGeometry(1,12,8),0,chicken?.35:.67,0,color);
       body.scale.set(chicken?.24:cow?.54:.43,chicken?.26:.43,chicken?.34:cow?.90:.63);
