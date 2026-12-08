@@ -1,5 +1,5 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {sites,blocks,machineKinds,machinePose,shiftOffsets} from './industry.mjs?v=359-rahhala';
+import {sites,blocks,machineKinds,machinePose,shiftOffsets} from './industry.mjs?v=360-rahhala';
 import {sectorAt} from './atlas.mjs?v=347-rahhala';
 export function industryBuilder(){
 const cube=new THREE.BoxGeometry(1,1,1),cyl=new THREE.CylinderGeometry(.5,.5,1,12),mats=new Map();

@@ -1,10 +1,10 @@
-import {sites as industrySites,raw as industryRaw,prices as industryPrices,products as industryProducts,industryPlaces,route as industryRoute,cleanIndustry,load as industryLoad,deliver as industryDeliver,produce as industryProduce,sell as industrySell,rank as industryRank,supplier as industrySupplier,buySupply as industryBuySupply,recordFinance as industryRecordFinance,startShift,advanceShift,cancelShift,nextShift,machineKinds,shiftPoints} from './industry.mjs?v=359-rahhala';
+import {sites as industrySites,raw as industryRaw,prices as industryPrices,products as industryProducts,industryPlaces,route as industryRoute,cleanIndustry,load as industryLoad,deliver as industryDeliver,produce as industryProduce,sell as industrySell,rank as industryRank,supplier as industrySupplier,buySupply as industryBuySupply,recordFinance as industryRecordFinance,startShift,advanceShift,cancelShift,nextShift,machineKinds,shiftPoints,freightDock,freightSession,finishFreight as completeFreight} from './industry.mjs?v=360-rahhala';
 import {animalSpecies,animalServices,animalPlaces,animalProducts,capacity,cleanAnimals,adoptAnimal,renameAnimal,careAnimal,collectAnimal,breedAnimal,sellAnimalProduct} from './animals.mjs?v=353-rahhala';
 import {sportSites,sportDestinations,cleanSports,recordSport} from './sport.mjs?v=352-rahhala';
 import {stations,transportModes,cleanTransport,beginTransport,finishTransport,cargoFor,transportRoute} from './transport.mjs?v=351-rahhala';
 import {ports,modes,species,cleanMarine,discoverSea,visitPort,coast,islands} from './marine.mjs?v=350-rahhala';
 import {natureAreas,naturePoints,cleanNature,startNature,nextNature,natureTarget} from './nature.mjs?v=349-rahhala';
-import {river,lake} from './terrain.mjs?v=359-rahhala';
+import {river,lake} from './terrain.mjs?v=360-rahhala';
 import {mapMode,mapExtent,outerRoads,insideCore} from './atlas.mjs?v=347-rahhala';
 import {dailyPlan,cleanDaily,recordDaily,claimDaily,guidance} from './daily.mjs?v=341-city';
 import {airports,cleanAviation,beginAviation,serveAviation,finishAviation} from './aviation.mjs?v=351-rahhala';
@@ -96,7 +96,7 @@ function loadState(storage) {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,environment,storage,animateWork,teachingSeated=()=>false,toggleTeachingSeat=()=>false,beginMarine,beginTransit,beginSport,isDrivingTaxi=()=>false}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,environment,storage,animateWork,teachingSeated=()=>false,toggleTeachingSeat=()=>false,beginMarine,beginTransit,beginFreight,beginSport,isDrivingTaxi=()=>false}) {
   const state=loadState(storage);
   // New needs data belongs to the selected child profile. Never move or overwrite the legacy wallet.
   const identity=[localStorage.getItem('mh-selected-owner')||'local',localStorage.getItem('mh-selected-profile')||'guest'].map(encodeURIComponent).join(':');
@@ -1017,7 +1017,20 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   const industryQty=(p,n)=>text('industryProduct_'+p)+' × '+number.format(n);
   const industryLimit=()=>Math.floor(numberSetting(text('industryCargoLimit'),5,1,20));
-  function industryCargoInfo(){const c=state.industry.cargo;if(!c){paragraph(text('industryCargoEmpty'));return;}paragraph(text('industryCargo')+' · '+industryQty(c.product,c.qty)+' · '+text('industry_'+c.to));const dest=industryPlaces.find(p=>p.title==='industry_'+c.to);if(dest)button(text('navigationStart')+' · '+text(dest.title),()=>map(dest,'world'));}
+  function industryCargoInfo(){
+    const c=state.industry.cargo;if(!c){paragraph(text('industryCargoEmpty'));return;}
+    paragraph(text('industryCargo')+' · '+industryQty(c.product,c.qty)+' · '+text('industry_'+c.to));
+    if(c.truckId){
+      paragraph(text('industryFreightHelp'));
+      const source=freightDock(c.from),wage=Math.floor(numberSetting(text('industryDeliveryWage'),3,0,1000)),session=freightSession(state.industry,wage);
+      if(source&&Math.hypot(position().x-source.x,position().z-source.z)<3.5&&session){
+        button(text('industryFreightStart')+' · '+number.format(wage)+' '+text('coins'),()=>{panel.close();if(!beginFreight(session))open('industryGuide',()=>paragraph(text('industryFailed')));});
+      }else if(source)button(text('industryFreightReturn')+' · '+text(source.title),()=>map({...source,travel:true,outer:true},'world'));
+    }else{const dest=industryPlaces.find(p=>p.title==='industry_'+c.to);if(dest)button(text('navigationStart')+' · '+text(dest.title),()=>map(dest,'world'));}
+  }
+  function finishIndustryFreight(session){
+    const s=state.industry;if(!industryCommit(v=>completeFreight(v,s.seq,session),session.wage,'ledgerIndustryDelivery'))return false;dailyEvent('work');return true;
+  }
   function industryPickup(from,inventory,back){paragraph(text('industryPickup'));industryCargoInfo();if(state.industry.cargo)return;const seq=state.industry.seq;for(const p of industryRaw){const n=Math.min(inventory[p]||0,industryLimit());if(n)button(text('industryLoad')+' · '+industryQty(p,n),()=>{if(industryCommit(s=>industryLoad(s,seq,from,p,n,inventory)))back();else paragraph(text('industryFailed'));});}}
   function industrySupplierPanel(item){open('industrySupplier',()=>{
     paragraph(text('industrySupplierHelp'));paragraph(text('industryBalance')+' '+money());
@@ -1066,8 +1079,8 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   }
   function industryPanel(item){const site=industrySites.find(s=>s.id===item.siteId);if(!site)return;open('industry_'+site.id,()=>{
     const s=state.industry,seq=s.seq,inv=s.stock[site.id];paragraph(text('industryStock'));for(const p of industryProducts)if(inv[p])paragraph(industryQty(p,inv[p]));
-    if(item.kind==='industryDock'){industryCargoInfo();if(site.id==='depot')button(text('industrySupplier'),()=>industrySupplierPanel(item));if(s.cargo?.to===site.id){const wage=Math.floor(numberSetting(text('industryDeliveryWage'),3,0,1000));button(text('industryUnload')+' · '+number.format(wage)+' '+text('coins'),()=>{if(industryCommit(v=>industryDeliver(v,seq,site.id),wage,'ledgerIndustryDelivery'))industryPanel(item);else paragraph(text('industryFailed'));});}
-      if(!s.cargo)for(const p of industryProducts){if(!inv[p]||!industryRoute(site.id,p))continue;const n=Math.min(inv[p],industryLimit());button(text('industryLoad')+' · '+industryQty(p,n),()=>{if(industryCommit(v=>industryLoad(v,seq,site.id,p,n)))industryPanel(item);else paragraph(text('industryFailed'));});}if(site.id!=='depot')paragraph(text('industryEnter'));
+    if(item.kind==='industryDock'){industryCargoInfo();if(site.id==='depot')button(text('industrySupplier'),()=>industrySupplierPanel(item));if(s.cargo?.to===site.id&&!s.cargo.truckId){const wage=Math.floor(numberSetting(text('industryDeliveryWage'),3,0,1000));button(text('industryUnload')+' · '+number.format(wage)+' '+text('coins'),()=>{if(industryCommit(v=>industryDeliver(v,seq,site.id),wage,'ledgerIndustryDelivery'))industryPanel(item);else paragraph(text('industryFailed'));});}
+      if(!s.cargo)for(const p of industryProducts){if(!inv[p]||!industryRoute(site.id,p))continue;const n=Math.min(inv[p],industryLimit());button(text('industryLoad')+' · '+industryQty(p,n),()=>{if(industryCommit(v=>industryLoad(v,seq,site.id,p,n,null,true)))industryPanel(item);else paragraph(text('industryFailed'));});}if(site.id!=='depot')paragraph(text('industryEnter'));
     }else if(site.input){const rank=industryRank(s.counts[site.id]),cost=Math.floor(numberSetting(text('industryCost_'+site.id),site.cost,1,20)),batches=Math.min(1+rank,3,Math.floor(inv[site.input]/cost),9999-inv[site.output]),wage=Math.floor(numberSetting(text('industryWage_'+site.id),site.wage,0,1000)),duration=numberSetting(text('industryDuration_'+site.id),2,0.5,5);paragraph(text('industryRecipe')+' · '+industryQty(site.input,cost)+' → '+industryQty(site.output,1));paragraph(text('industryExperience')+' '+number.format(s.counts[site.id])+' · '+text('industryRank_'+rank));
       paragraph(text('industryCareer_'+site.id));paragraph(text('industryShiftHelp'));
       if(s.shift){shiftInfo();}else if(batches>0)for(let n=1;n<=batches;n++)button(text('jobStart')+' · '+industryQty(site.output,n)+' · '+number.format(wage*n)+' '+text('coins'),()=>{
@@ -1216,7 +1229,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   document.getElementById('city-map').onclick=()=>map(null,mapMode(null,position()));
   document.getElementById('city-minimap').onclick=()=>map(null,mapMode(null,position()));
   document.getElementById('city-activities').onclick=guide;
-  return {navigation,phone,missionsPanel,animalView:()=>state.animals,industryView:()=>state.industry,nextIndustryWork:()=>nextShift(state.industry),observeSea,visitSeaPort,finishTransit,finishSport,get natureTarget(){return natureTarget(state.nature);},carriedJobItem:()=>carriedJobItem(jobs.active),get jobSales(){return state.sales;},get aviation(){return aviation;},flightFare,startFlight,flightServe,flightFinish,flightPark,get property(){return estate;},get job(){return jobs.active;},jobPoint,farmView,carInfo,carSpeed:id=>carSpeed(carInfo(id)),updateCar,parkCar,garagePanel,get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!debit(value))return false;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
+  return {navigation,phone,missionsPanel,animalView:()=>state.animals,industryView:()=>state.industry,finishIndustryFreight,nextIndustryWork:()=>nextShift(state.industry),observeSea,visitSeaPort,finishTransit,finishSport,get natureTarget(){return natureTarget(state.nature);},carriedJobItem:()=>carriedJobItem(jobs.active),get jobSales(){return state.sales;},get aviation(){return aviation;},flightFare,startFlight,flightServe,flightFinish,flightPark,get property(){return estate;},get job(){return jobs.active;},jobPoint,farmView,carInfo,carSpeed:id=>carSpeed(carInfo(id)),updateCar,parkCar,garagePanel,get selectedNeeds(){return household.selected;},outfitFor,wardrobe,selectNeeds,updateNeeds,completeNeed,needsPanel,get schoolSession(){return state.schoolSession;},schoolSettings,get open(){return panel.open;},get trip(){return trip();},get taxiLocation(){return taxiLocation;},get taxiTrips(){return state.taxiTrips;},parkTaxi,get cart(){return cart;},get careStage(){return state.care;},get parkComplete(){return state.completedActivities.includes('parkCleanup');},earn,spend(value){if(!debit(value))return false;save();return true;},map,updateMap,taxiOffer,arriveTaxi,get adventure(){return adventure;},show(kind,item) {
     if(kind.startsWith('property')||kind==='furnitureShop'){estatePanel(kind,item);return;}
     if(kind==='jobDesk'){jobPanel(item.jobKind);return;}
     if(kind==='jobPoint'){workPoint(item);return;}

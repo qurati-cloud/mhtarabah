@@ -1,4 +1,12 @@
 window.mhPageTextDefaults = {
+  industryFreightHelp:"هذه شحنة صناعية مخصصة للشاحنة. انطلق من رصيف التحميل إلى المصنع أو السوق، ثم فرّغ الشحنة عند الوصول.",
+  industryFreightStart:"انطلق بالشاحنة",
+  industryFreightReturn:"ارجع إلى رصيف الانطلاق",
+  industryFreightExit:"الرجوع إلى نقطة الانطلاق (الشحنة محفوظة)",
+  industryFreightUnload:"فرّغ الشحنة واستلم الأجر",
+  industryFreightDelivered:"سُلّمت الشحنة وأضيف الأجر إلى رصيدك.",
+  industryFreightDriver:"سائق شاحنة نقل البضائع",
+  industryFreightSpeed:"14",
   industryShiftHelp:"جهّز المواد ثم شغّل الآلة وافحص المنتج وعبّئه. تستلم المنتج والأجر بعد إتمام المراحل الأربع.",
   industryStage_prepare:"تجهيز المواد",
   industryStage_process:"تشغيل الآلة",

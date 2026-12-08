@@ -7,15 +7,15 @@ import {openCityStorage} from './save.mjs?v=347-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose,cabinOrders,flightSpeed} from './aviation.mjs?v=351-rahhala';
 import {workPose,taxiDropReady} from './jobs.mjs?v=346-rahhala';
-import {machinePose} from './industry.mjs?v=359-rahhala';
+import {machinePose,freightRoute,freightDock} from './industry.mjs?v=360-rahhala';
 import {avatarIds,playerScale,classroomActive} from './family.mjs?v=358-rahhala';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=359-rahhala';
+import {createWorld} from './world.mjs?v=360-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=359-rahhala';
+import {bindLife} from './life.mjs?v=360-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -87,6 +87,7 @@ async function initialize() {
     toggleTeachingSeat(item){if(!item?.teachingChair||!classroomActive(life.schoolSession,item.group,position,floor)||mounted||animation||jump>.1)return false;if(teachingSeat){teachingSeat=null;return true;}if(Math.hypot(position.x-item.x,position.z-item.z)>item.range)return false;teachingSeat={...item.teachingChair,group:item.group};position.set(item.x,0,item.z);keys.clear();stick.set(0,0);facing=teachingSeat.angle;return true;},
     beginMarine(mode,portId){return beginMarine(mode,portId);},
     beginTransit(session){return beginTransit(session);},
+    beginFreight(session){return beginFreight(session);},
     beginSport(id){return beginSport(id);},
     travel(point) {
       if(sportMode||transitMode||marineMode||mounted||animation||pendingPlane||floor!==1||world.obstructed(point.x,point.z,1)||world.vehicleAt(point.x,point.z)) return false;
@@ -196,7 +197,8 @@ async function initialize() {
   sportExit.onclick=endSport;
   const transitHud=byId('transport-hud'),transitStatus=byId('transport-status'),transitStop=byId('transport-stop');
   function beginTransit(session){const p=stations.find(p=>p.id===session.from),route=transportRoute(session.from,session.to);if(!p||!route||sportMode||transitMode||marineMode||mounted||animation||floor!==1||Math.hypot(position.x-p.x,position.z-p.z)>4)return false;keys.clear();stick.set(0,0);savePosition();jump=velocity=0;transitMode={session,route,distance:0,arrived:false};transitHud.hidden=false;transitStop.textContent=text('transportExit');return true;}
-  function leaveTransit(){if(!transitMode)return;const t=transitMode,p=stations.find(p=>p.id===(t.arrived?t.session.to:t.session.from));if(t.arrived&&!life.finishTransit(t.session.id))return showHint('saveConflict');world.transport.rigs[t.session.mode].visible=false;transitMode=null;transitHud.hidden=true;keys.clear();stick.set(0,0);position.set(p.x,0,p.z);world.outerWorld.update(position,environment.quality);savePosition();camera.position.set(p.x,4,p.z+7);}
+  function beginFreight(session){const p=freightDock(session.from),route=freightRoute(session.from,session.to),cargo=life.industryView().cargo;if(!p||!route||cargo?.truckId!==session.id||sportMode||transitMode||marineMode||mounted||animation||pendingPlane||floor!==1||Math.hypot(position.x-p.x,position.z-p.z)>3.5)return false;keys.clear();stick.set(0,0);savePosition();jump=velocity=0;transitMode={session,route,distance:0,arrived:false};position.set(p.x,0,p.z);world.transport.setFreightCargo(session.qty);transitHud.hidden=false;transitStop.textContent=text('industryFreightExit');return true;}
+  function leaveTransit(){if(!transitMode)return;const t=transitMode,s=t.session,id=t.arrived?s.to:s.from,p=s.freight?freightDock(id):stations.find(p=>p.id===id);if(t.arrived&&!(s.freight?life.finishIndustryFreight(s):life.finishTransit(s.id)))return showHint('saveConflict');world.transport.rigs[s.mode].visible=false;if(s.freight)world.transport.setFreightCargo(null);transitMode=null;transitHud.hidden=true;keys.clear();stick.set(0,0);position.set(p.x,0,p.z);world.outerWorld.update(position,environment.quality);savePosition();camera.position.set(p.x,4,p.z+7);if(s.freight&&t.arrived)showHint('industryFreightDelivered');}
   transitStop.onclick=leaveTransit;
   const marineHud=byId('sea-hud'),marineReturn=byId('sea-return'),marineDepth=byId('sea-depth');
   function beginMarine(mode,portId){const p=ports.find(p=>p.id===portId);if(!p||!modes.includes(mode)||sportMode||transitMode||marineMode||mounted||animation||floor!==1||Math.hypot(position.x-p.x,position.z-p.z)>4||!marineAllowed(p.wx,p.wz,mode))return false;keys.clear();stick.set(0,0);savePosition();jump=velocity=0;marineMode={mode,portId,depth:mode==='diver'?-3.5:mode==='sub'?-4.5:0};position.set(p.wx,0,p.wz);world.outerWorld.update(position,environment.quality);marineHud.hidden=false;marineDepth.hidden=!['diver','sub'].includes(mode);marineReturn.textContent=text('seaReturn');marineDepth.textContent=text('seaDepth');return true;}
@@ -750,7 +752,7 @@ async function initialize() {
       syncFlight();
     }
     const flying = Boolean(flight && flight.altitude>.4);
-    if(transitMode){const t=transitMode,s=t.session;if(!life.open&&!t.arrived){const base=transportSpeed(s.mode,direction.y),cfg=Number(text('transportSpeed_'+s.mode)),ratio=Number.isFinite(cfg)&&cfg>=.5&&cfg<=3?cfg:1;t.distance=Math.min(t.route.total,t.distance+dt*base*ratio);t.arrived=t.distance>=t.route.total;const p=transportPose(t.route,t.distance);position.set(p.x,0,p.z);facing=p.angle;}const statusText=text('transportMode_'+s.mode)+' · '+text(stations.find(p=>p.id===s.to).title)+' · '+Math.round(t.distance/t.route.total*100)+'٪';if(transitStatus.textContent!==statusText)transitStatus.textContent=statusText;transitStop.textContent=text(t.arrived?'transportArrive':'transportExit');}
+    if(transitMode){const t=transitMode,s=t.session;if(!life.open&&!t.arrived){const base=s.freight?Math.max(4,Math.min(30,Number(text('industryFreightSpeed'))||14))*(1-Math.max(-1,Math.min(1,direction.y))*.3):transportSpeed(s.mode,direction.y),cfg=s.freight?1:Number(text('transportSpeed_'+s.mode)),ratio=Number.isFinite(cfg)&&cfg>=.5&&cfg<=3?cfg:1;t.distance=Math.min(t.route.total,t.distance+dt*base*ratio);t.arrived=t.distance>=t.route.total;const p=transportPose(t.route,t.distance);position.set(p.x,0,p.z);facing=p.angle;}const statusText=(s.freight?text('industryFreightDriver')+' · '+text('industryProduct_'+s.product)+' × '+s.qty+' · '+text('industry_'+s.to):text('transportMode_'+s.mode)+' · '+text(stations.find(p=>p.id===s.to).title))+' · '+Math.round(t.distance/t.route.total*100)+'٪';if(transitStatus.textContent!==statusText)transitStatus.textContent=statusText;transitStop.textContent=text(s.freight?(t.arrived?'industryFreightUnload':'industryFreightExit'):(t.arrived?'transportArrive':'transportExit'));}
     if(sportMode&&!life.open){const s=sportMode,a=s.area;if(!s.run.finished&&a.id!=='wheel'&&moving){const dx=direction.x*Math.cos(viewAngle)+direction.y*Math.sin(viewAngle),dz=direction.y*Math.cos(viewAngle)-direction.x*Math.sin(viewAngle);const p=sportStep(a,position,dx*a.speed*dt,dz*a.speed*dt);position.set(p.x,0,p.z);facing=Math.atan2(dx,dz);step+=dt*10;}tickSport(s.run,position,dt,s.duration);const label=text(a.title)+' · '+(a.id==='wheel'?Math.min(100,Math.round(s.run.elapsed/s.duration*100))+'٪':s.run.index+' / '+a.points.length)+' · '+s.run.elapsed.toFixed(1)+' '+text('sportSeconds');if(sportStatus.textContent!==label)sportStatus.textContent=label;sportExit.textContent=text(s.run.finished?'sportFinish':'sportExit');}
     if (moving && !flight&&!transitMode&&!sportMode) {
       const dx = direction.x * Math.cos(viewAngle) + direction.y * Math.sin(viewAngle);

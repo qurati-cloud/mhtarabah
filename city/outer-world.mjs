@@ -1,7 +1,8 @@
-import {industryBuilder} from './industry-world.mjs?v=359-rahhala';
+import {freightRoadRects} from './industry.mjs?v=360-rahhala';
+import {industryBuilder} from './industry-world.mjs?v=360-rahhala';
 import {coast} from './marine.mjs?v=350-rahhala';
 import {natureBuilder} from './nature-world.mjs?v=349-rahhala';
-import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=359-rahhala';
+import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=360-rahhala';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {sectorKeys,sectorRects,sectorAt,roadRects,regionAt,regions,outerRoads} from './atlas.mjs?v=347-rahhala';
 export function createOuterWorld(scene,marine,transport,sports,animals){
@@ -21,9 +22,10 @@ export function createOuterWorld(scene,marine,transport,sports,animals){
    terrainMesh(group,r,region?.color??0x9cba71);
    const lo=Math.max(r.x0,river.x-river.half),hi=Math.min(r.x1,river.x+river.half);if(hi>lo)surface(group,{x0:lo,x1:hi,z0:r.z0,z1:r.z1},-1.15,.06,0x4d9eb3);
    if(r.x0<coast-10)for(const road of roadRects({...r,x1:Math.min(r.x1,coast-10)}))surface(group,road,road.kind==='road'?-.035:.012,road.kind==='road'?.07:.025,road.kind==='road'?0x56626b:0xffe4a4);
+   for(const road of freightRoadRects(r))surface(group,road,.018,.036,0x676d70);
    for(let k=0;k<24;k++){const x=r.x0+rand()*(r.x1-r.x0),z=r.z0+rand()*(r.z1-r.z0);
     if(outerRoads.vertical.some(v=>Math.abs(x-v)<5)||outerRoads.horizontal.some(v=>Math.abs(z-v)<5)||regions.some(p=>Math.hypot(x-p.x,z-p.z)<9))continue;
-    if(terrainBlocked(x,z)||isWater(x,z))continue;decorations.push({x,z,y:surfaceHeight(x,z),s:.6+rand()*.7});
+    if(terrainBlocked(x,z)||isWater(x,z)||freightRoadRects({x0:x-.1,x1:x+.1,z0:z-.1,z1:z+.1}).length)continue;decorations.push({x,z,y:surfaceHeight(x,z),s:.6+rand()*.7});
    }
   }
   if(decorations.length){const mesh=new THREE.InstancedMesh(grassGeo,mat(0x638e4c),decorations.length),obj=new THREE.Object3D();decorations.forEach((p,n)=>{obj.position.set(p.x,p.y+.12,p.z);obj.scale.setScalar(p.s);obj.updateMatrix();mesh.setMatrixAt(n,obj.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);}

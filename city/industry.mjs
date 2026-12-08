@@ -5,10 +5,10 @@ export const supplier={"fruit":3,"cocoa":4,"timber":5,"pulp":2,"plasticScrap":1,
 export const products=["wheat","milkFarm","wool","tomato","flour","bread","cheese","fabric","garment","sauce","fruit","juiceBottle","cocoa","chocolateBar","timber","furnitureSet","pulp","notebook","plasticScrap","recycledPellets","toy","aggregate","buildingBlock","carParts","assembledCar","silica","glassware","waterRaw","waterBottle"];
 export function route(from,p){if(!products.includes(p))return null;if(from==="farm"||from==="animals")return raw.includes(p)?"depot":null;if(from==="depot")return (raw.includes(p)||Object.hasOwn(supplier,p))?sites.find(s=>s.input===p)?.id??null:null;if(!sites.some(s=>s.id===from&&s.output===p))return null;return sites.find(s=>s.input===p)?.id??(Object.hasOwn(prices,p)?"market":null);}
 function bounded(v,max=9999){return Number.isSafeInteger(v)&&v>=0?Math.min(v,max):0;}
-export function cleanIndustry(o){const stock={},counts={};for(const s of sites){stock[s.id]={};for(const p of products)stock[s.id][p]=bounded(o?.stock?.[s.id]?.[p]);counts[s.id]=bounded(o?.counts?.[s.id],1000000);}const c=o?.cargo,cargo=c&&c.to&&route(c.from,c.product)===c.to&&Number.isSafeInteger(c.qty)&&c.qty>0&&c.qty<=20?{from:c.from,to:c.to,product:c.product,qty:c.qty}:null;const seq=bounded(o?.seq,Number.MAX_SAFE_INTEGER-1);const receipts=(Array.isArray(o?.receipts)?o.receipts:[]).filter(r=>r&&Object.hasOwn(prices,r.product)&&Number.isSafeInteger(r.id)&&r.id>0&&r.id<=seq&&Number.isSafeInteger(r.qty)&&r.qty>0&&r.qty<=20&&Number.isSafeInteger(r.amount)&&r.amount>=0&&r.amount<=200000).slice(-40).map(r=>({id:r.id,product:r.product,qty:r.qty,amount:r.amount}));return {stock,counts,cargo,seq,receipts,deliveries:bounded(o?.deliveries,1000000),finance:{income:bounded(o?.finance?.income,Number.MAX_SAFE_INTEGER),expense:bounded(o?.finance?.expense,Number.MAX_SAFE_INTEGER)},shift:cleanShift(o?.shift)?.id<=seq?cleanShift(o.shift):null};}
+export function cleanIndustry(o){const stock={},counts={};for(const s of sites){stock[s.id]={};for(const p of products)stock[s.id][p]=bounded(o?.stock?.[s.id]?.[p]);counts[s.id]=bounded(o?.counts?.[s.id],1000000);}const c=o?.cargo,cargo=c&&c.to&&route(c.from,c.product)===c.to&&Number.isSafeInteger(c.qty)&&c.qty>0&&c.qty<=20?{from:c.from,to:c.to,product:c.product,qty:c.qty,...(Number.isSafeInteger(c.truckId)&&c.truckId>0&&c.truckId<=o.seq&&freightRoute(c.from,c.to)?{truckId:c.truckId}:{})}:null;const seq=bounded(o?.seq,Number.MAX_SAFE_INTEGER-1);const receipts=(Array.isArray(o?.receipts)?o.receipts:[]).filter(r=>r&&Object.hasOwn(prices,r.product)&&Number.isSafeInteger(r.id)&&r.id>0&&r.id<=seq&&Number.isSafeInteger(r.qty)&&r.qty>0&&r.qty<=20&&Number.isSafeInteger(r.amount)&&r.amount>=0&&r.amount<=200000).slice(-40).map(r=>({id:r.id,product:r.product,qty:r.qty,amount:r.amount}));return {stock,counts,cargo,seq,receipts,deliveries:bounded(o?.deliveries,1000000),finance:{income:bounded(o?.finance?.income,Number.MAX_SAFE_INTEGER),expense:bounded(o?.finance?.expense,Number.MAX_SAFE_INTEGER)},shift:cleanShift(o?.shift)?.id<=seq?cleanShift(o.shift):null};}
 function valid(s,seq){return Number.isSafeInteger(seq)&&s.seq===seq&&seq<Number.MAX_SAFE_INTEGER-2;}
-export function load(s,seq,from,p,qty,source){const to=route(from,p),inv=from==="farm"||from==="animals"?source:s.stock[from];if(!valid(s,seq)||s.cargo||!to||!inv||!Object.hasOwn(inv,p)||!Number.isSafeInteger(qty)||qty<1||qty>20||!Number.isSafeInteger(inv[p])||inv[p]<qty)return false;inv[p]-=qty;s.cargo={from,to,product:p,qty};s.seq++;return true;}
-export function deliver(s,seq,to){const c=s.cargo;if(!valid(s,seq)||!c||c.to!==to||route(c.from,c.product)!==to||s.stock[to][c.product]+c.qty>9999)return false;s.stock[to][c.product]+=c.qty;s.cargo=null;s.seq++;s.deliveries=Math.min(1000000,s.deliveries+1);return true;}
+export function load(s,seq,from,p,qty,source,truck=false){const to=route(from,p),inv=from==="farm"||from==="animals"?source:s.stock[from];if(!valid(s,seq)||s.cargo||!to||!inv||!Object.hasOwn(inv,p)||!Number.isSafeInteger(qty)||qty<1||qty>20||!Number.isSafeInteger(inv[p])||inv[p]<qty)return false;if(truck&&!freightRoute(from,to))return false;inv[p]-=qty;s.seq++;s.cargo={from,to,product:p,qty,...(truck?{truckId:s.seq}:{})};return true;}
+export function deliver(s,seq,to,truckId=null){const c=s.cargo;if(!valid(s,seq)||!c||(c.truckId&&truckId!==c.truckId)||c.to!==to||route(c.from,c.product)!==to||s.stock[to][c.product]+c.qty>9999)return false;s.stock[to][c.product]+=c.qty;s.cargo=null;s.seq++;s.deliveries=Math.min(1000000,s.deliveries+1);return true;}
 export function produce(s,seq,id,n=1,unitCost=null){const r=sites.find(x=>x.id===id&&x.input);const cost=unitCost??r?.cost;if(!valid(s,seq)||!r||!Number.isSafeInteger(cost)||cost<1||cost>20||!Number.isInteger(n)||n<1||n>3||s.stock[id][r.input]<cost*n||s.stock[id][r.output]+n>9999)return false;s.stock[id][r.input]-=cost*n;s.stock[id][r.output]+=n;s.seq++;s.counts[id]=Math.min(1000000,s.counts[id]+n);return true;}
 export function sell(s,seq,p,n,price){if(!valid(s,seq)||!Object.hasOwn(prices,p)||!Number.isSafeInteger(n)||n<1||n>20||s.stock.market[p]<n||!Number.isSafeInteger(price)||price<0||price>10000)return null;s.stock.market[p]-=n;s.seq++;const r={id:s.seq,product:p,qty:n,amount:n*price};s.receipts.push(r);s.receipts=s.receipts.slice(-40);return r;}
 export function rank(n){return n>=30?3:n>=12?2:n>=4?1:0;}
@@ -53,3 +53,30 @@ export function machinePose(kind,phase){
  const p=Math.max(0,Math.min(1,phase)),pulse=Math.sin(p*Math.PI),wave=Math.sin(p*Math.PI*6)*pulse;
  return {left:-.72*pulse,right:-1.1*pulse+.22*wave,elbow:-.65*pulse,bend:kind==='prepare'?.25*pulse:0,spin:p*8*Math.PI,lift:.38*pulse,travel:p};
 }
+
+export function freightDock(id){const s=sites.find(s=>s.id===id);return s?{x:s.x,z:s.z+8,title:'industry_'+id}:null;}
+const freightRows={180:202,228:248};
+export function freightRoute(from,to){
+ const a=sites.find(s=>s.id===from),b=sites.find(s=>s.id===to);if(!a||!b||a===b)return null;
+ const az=freightRows[a.z],bz=freightRows[b.z],pts=[freightDock(from),{x:a.x,z:az}];
+ if(az!==bz){const edge=Math.abs(a.x+560)+Math.abs(b.x+560)<=Math.abs(a.x+160)+Math.abs(b.x+160)?-560:-160;pts.push({x:edge,z:az},{x:edge,z:bz});}
+ pts.push({x:b.x,z:bz},freightDock(to));const clean=pts.filter((p,i)=>!i||p.x!==pts[i-1].x||p.z!==pts[i-1].z);
+ let total=0;const segments=[];for(let i=1;i<clean.length;i++){const u=clean[i-1],v=clean[i],length=Math.hypot(v.x-u.x,v.z-u.z);segments.push({u,v,length,start:total});total+=length;}
+ return {from,to,pts:clean,segments,total};
+}
+const freightRoads=[{x0:-564,x1:-156,z0:198,z1:206},{x0:-564,x1:-156,z0:244,z1:252},...[-560,-160].map(x=>({x0:x-4,x1:x+4,z0:198,z1:252})),...sites.map(s=>({x0:s.x-3.4,x1:s.x+3.4,z0:s.z+5,z1:freightRows[s.z]+4}))];
+export function freightRoadRects(rect){
+ return freightRoads.map(r=>({x0:Math.max(r.x0,rect.x0),x1:Math.min(r.x1,rect.x1),z0:Math.max(r.z0,rect.z0),z1:Math.min(r.z1,rect.z1)})).filter(r=>r.x1>r.x0&&r.z1>r.z0);
+}
+export function freightFlat(x,z){
+ let d=Infinity;for(const r of freightRoads)d=Math.min(d,Math.hypot(Math.max(0,r.x0-x,x-r.x1),Math.max(0,r.z0-z,z-r.z1)));const t=Math.min(1,d/7);return t*t*(3-2*t);
+}
+export function freightSession(state,wage){
+ const c=state?.cargo;if(!c?.truckId||!freightRoute(c.from,c.to)||!Number.isSafeInteger(wage)||wage<0||wage>1000)return null;
+ return {id:c.truckId,mode:'truck',freight:true,from:c.from,to:c.to,product:c.product,qty:c.qty,wage};
+}
+export function finishFreight(s,seq,a){
+ const c=s.cargo;if(!a?.freight||!c||c.truckId!==a.id||c.from!==a.from||c.to!==a.to||c.product!==a.product||c.qty!==a.qty)return false;
+ return deliver(s,seq,a.to,a.id);
+}
+export function freightCrates(qty){return Number.isInteger(qty)&&qty>0?Math.min(8,Math.ceil(qty*8/20)):0;}

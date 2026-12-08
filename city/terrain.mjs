@@ -1,4 +1,4 @@
-import {industryFlat,industryBlocked} from './industry.mjs?v=359-rahhala';
+import {industryFlat,industryBlocked,freightFlat} from './industry.mjs?v=360-rahhala';
 import {animalFlat,animalBlocked} from './animals.mjs?v=353-rahhala';
 import {sportFlat,sportBlocked} from './sport.mjs?v=352-rahhala';
 import {transportFlat,stationBlocked} from './transport.mjs?v=351-rahhala';
@@ -21,7 +21,7 @@ export function groundHeight(x,z){
  let height=1.3+1.2*Math.sin(x*.017)*Math.cos(z*.014)+.55*Math.sin((x+z)*.035);
  for(const [px,pz,rad,amp] of peaks){const d=Math.hypot(x-px,z-pz)/rad;if(d<1)height+=amp*(1-d*d)**2;}
  let arrival=Infinity;for(const p of pads)arrival=Math.min(arrival,Math.hypot(x-p.x,z-p.z));
- height=Math.max(0,height)*natureFlat(x,z)*transportFlat(x,z)*sportFlat(x,z)*animalFlat(x,z)*industryFlat(x,z)*smooth((roadDistance(x,z)-4)/15)*smooth(Math.max(Math.abs(x)-coreBounds.x,Math.abs(z)-coreBounds.z)/24)*smooth((arrival-8)/18);
+ height=Math.max(0,height)*natureFlat(x,z)*transportFlat(x,z)*sportFlat(x,z)*animalFlat(x,z)*industryFlat(x,z)*freightFlat(x,z)*smooth((roadDistance(x,z)-4)/15)*smooth(Math.max(Math.abs(x)-coreBounds.x,Math.abs(z)-coreBounds.z)/24)*smooth((arrival-8)/18);
  const rd=Math.abs(x-river.x),lr=lakeRatio(x,z);
  if(rd<river.half+7){const t=smooth((rd-river.half)/7);height=height*t-2.4*(1-t);}
  if(lr<1.2){const t=smooth((lr-1)/.2);height=height*t-2.6*(1-t);}
