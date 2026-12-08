@@ -240,3 +240,36 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 #transport-hud{display:flex;align-items:center;gap:5px;background:#fffdfa;padding:4px;border-radius:8px;font-size:.75rem}#transport-hud[hidden]{display:none}
 
 #sport-hud{display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#fffdfa;padding:4px;border-radius:8px;font-size:.75rem}#sport-hud[hidden]{display:none}
+
+/* V362: non-overlapping navigation strip, contextual controls and modal menus. */
+.city-dock{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) 46px;align-items:stretch;gap:5px;padding:6px;background:#e8ebdb;border-bottom:1px solid #789477;position:relative;z-index:4}
+.city-dock button{min-width:0;min-height:44px;padding:5px 4px;font-size:clamp(.73rem,2.8vw,.92rem);line-height:1.15;overflow-wrap:anywhere}
+.city-dock-map{display:flex;align-items:center;justify-content:center;gap:5px}
+.city-dock-map canvas{display:block;width:32px;height:32px;flex:none;border:1px solid #8fa482;border-radius:7px;pointer-events:none}
+.city-dock #fullscreen{position:static;inset:auto;width:100%;height:auto;min-height:44px}
+.city-stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+.game .city-stage #viewport{height:clamp(340px,72dvh,780px)}
+.game:fullscreen,.game.is-expanded{display:flex;flex-direction:column;height:100dvh}
+.game:fullscreen .city-dock,.game.is-expanded .city-dock{flex:none;padding-top:max(6px,env(safe-area-inset-top));padding-right:max(6px,env(safe-area-inset-right));padding-left:max(6px,env(safe-area-inset-left))}
+.game:fullscreen .city-stage,.game.is-expanded .city-stage{flex:1 1 0}
+.game:fullscreen .city-stage #viewport,.game.is-expanded .city-stage #viewport{height:100%}
+.city-stage .life-tools{top:6px;left:6px;right:6px;max-width:none;justify-content:flex-start;pointer-events:none}
+.city-stage .life-tools button{pointer-events:auto}
+.city-stage .life-tools:has(> :not([hidden])){min-height:0}
+.game:has(#flight-panel:not([hidden])) .flight-panel{top:48px}
+.city-menu-dialog{max-height:calc(100dvh - 24px);width:min(520px,calc(100% - 20px));padding:12px;overscroll-behavior:contain}
+.city-menu-dialog .tv-heading{position:sticky;top:-12px;background:#fff8e9;z-index:2;padding:5px 0 9px;border-bottom:1px solid #d9d8bd}
+.city-menu-dialog .mission{margin-top:10px;padding:8px;max-width:none}
+.city-menu-dialog .mission button{min-height:44px}
+.city-menu-dialog .city-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.city-menu-dialog .city-menu-grid button{min-height:44px;overflow-wrap:anywhere}
+.city-menu-dialog #city-bank{order:0}
+.city-menu-info{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:12px}
+.city-menu-info output{background:#fffdfa;border-radius:8px;padding:5px 7px;font-size:.83rem}
+.city-menu-dialog .toolbar{margin:10px 0}
+.city-menu-dialog .toolbar fieldset{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.city-menu-dialog #city-wardrobe{grid-column:1/-1}
+.city-menu-dialog .toolbar [data-character][aria-pressed=true]{color:#213829;background:#c8e2cb}
+.city-menu-dialog .city-notice{position:static;inset:auto;font-size:.8rem;padding:8px;background:#f0ead9}
+@media(max-width:380px){.city-dock{gap:4px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) 44px}.city-dock-map canvas{width:26px;height:26px}}
+@media(max-height:450px) and (orientation:landscape){.city-dock{padding-block:3px}.city-dock button{min-height:42px}.city-stage .controls{padding-block:4px}.city-stage .joystick{width:76px}}

@@ -4,38 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>رَحَّالَة – اكتشف وتعلّم</title>
-<link rel="stylesheet" href="city/style.css?v=352-rahhala">
+<link rel="stylesheet" href="city/style.css?v=362-rahhala">
 </head>
 <body>
 <main>
   <h1 data-text-key="city.html:title">رَحَّالَة – اكتشف وتعلّم</h1>
-  <div class="toolbar">
-    <fieldset>
-      <legend data-text-key="city.html:character">الشخصية</legend>
-      <button type="button" data-character="mohammad" aria-pressed="true" data-text-key="city.html:mohammad">محمد</button>
-      <button type="button" data-character="habiba" aria-pressed="false" data-text-key="city.html:habiba">حبيبة</button>
-      <button type="button" data-character="youngMan" aria-pressed="false" data-text-key="city.html:youngMan">شاب</button>
-      <button type="button" data-character="youngWoman" aria-pressed="false" data-text-key="city.html:youngWoman">شابة</button>
-      <button type="button" data-character="father" aria-pressed="false" data-text-key="city.html:father">أب</button>
-      <button type="button" data-character="mother" aria-pressed="false" data-text-key="city.html:motherCharacter">أم</button>
-      <button id="city-wardrobe" type="button" data-text-key="city.html:wardrobe">تخصيص اللباس</button>
-    </fieldset>
-    <div class="mission">
-      <strong data-text-key="city.html:mission">المهمّة الحالية</strong>
-      <p id="mission"></p>
-      <strong class="today-title" data-text-key="city.html:today-title">مهمّات اليوم</strong>
-      <button id="daily-lesson" type="button" aria-live="polite">أستمع إلى عبارة اليوم وأردّدها</button>
-      <button id="daily-delivery" type="button">أشتري أغراضًا للبيت</button>
-      <button id="daily-taxi" type="button" aria-live="polite">أُوصل راكبًا اليوم</button>
-      <button id="daily-district" type="button" aria-live="polite">أُنجز مغامرة الحي اليوم</button>
-      <button id="daily-extra" type="button" data-text-key="city.html:daily-extra">مهمات اليوم الإضافية</button>
-    </div>
-  </div>
   <section class="game" id="game" aria-label="التجوّل في المدينة">
-    <div id="viewport"></div>
-    <div class="city-mini"><canvas id="city-minimap" width="120" height="120" role="img" aria-label="الخريطة المصغّرة"></canvas><output id="city-region"></output></div>
-    <p class="city-notice" data-text-key="city.html:notice">الكتابات والأعمال والصور في هذه اللعبة من باب الفرض والتقدير</p>
-    <div id="flight-orders" aria-hidden="true"></div>
+    <nav class="city-dock">
+      <button id="city-map" type="button" class="city-dock-map"><canvas id="city-minimap" width="120" height="120" aria-hidden="true"></canvas><span data-text-key="city.html:life-map">الخريطة</span></button>
+      <button id="city-missions" type="button" aria-haspopup="dialog" aria-controls="city-missions-panel" data-text-key="city.html:missions-button">المهمات</button>
+      <button id="city-more" type="button" aria-haspopup="dialog" aria-controls="city-more-panel" data-text-key="city.html:more-button">المزيد</button>
+    <button id="fullscreen" type="button" aria-label="ملء الشاشة" title="ملء الشاشة" aria-pressed="false">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+        <path class="collapse" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/>
+      </svg>
+    </button>
+    </nav>
+    <div class="city-stage">
+    <div id="viewport"></div>    <div id="flight-orders" aria-hidden="true"></div>
     <section id="flight-panel" class="flight-panel" hidden>
       <p id="flight-task" aria-live="polite"></p>
       <select id="flight-destination" aria-label="اختر وجهة الرحلة" hidden></select>
@@ -49,25 +36,10 @@
       <button id="flight-depart" type="button" hidden data-text-key="city.html:flight-depart">ابدأ الرحلة</button>
       <button id="flight-close" type="button" data-text-key="city.html:closeRoles">إلغاء</button>
     </section>
-    <button id="fullscreen" type="button" aria-label="ملء الشاشة" title="ملء الشاشة" aria-pressed="false">
-      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
-        <path class="collapse" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/>
-      </svg>
-    </button>
     <div class="life-tools">
       <div id="sport-hud" hidden><output id="sport-status"></output><button id="sport-exit" type="button"></button></div>
       <div id="transport-hud" hidden><output id="transport-status"></output><button id="transport-stop" type="button"></button></div>
       <div id="sea-hud" hidden><button id="sea-return" type="button"></button><button id="sea-depth" type="button" hidden></button></div>
-      <output id="city-clock" aria-live="off"></output>
-      <output id="city-weather" aria-live="off"></output>
-      <output id="city-save-status" role="status"></output>
-      <button id="city-phone" type="button" data-text-key="city.html:phone">الهاتف</button>
-      <button id="city-activities" type="button" data-text-key="city.html:activity-guide">الأنشطة</button>
-      <button id="city-map" type="button" data-text-key="city.html:life-map">الخريطة</button>
-      <button id="city-bank" type="button">الرصيد ٠</button>
-      <button id="city-needs" type="button">احتياجاتي</button>
-      <button id="city-family" type="button" data-text-key="city.html:family">العائلة</button>
       <output id="city-navigation" hidden><span aria-hidden="true">↑</span><span></span></output>
       <output id="city-car-hud" hidden></output>
       <button id="city-car-service" type="button" hidden></button>
@@ -126,6 +98,48 @@
         <button id="look-left" type="button" aria-label="انظر يسارًا">↺</button>
       </div>
     </div>
+    </div>
+    <dialog id="city-missions-panel" class="city-television city-menu-dialog" aria-labelledby="city-missions-title">
+      <div class="tv-heading"><strong id="city-missions-title" data-text-key="city.html:missions-title">المهمات</strong><button type="button" data-city-menu-close data-text-key="city.html:missions-close">إغلاق</button></div>
+    <div class="mission">
+      <strong data-text-key="city.html:mission">المهمّة الحالية</strong>
+      <p id="mission"></p>
+      <strong class="today-title" data-text-key="city.html:today-title">مهمّات اليوم</strong>
+      <button id="daily-lesson" type="button" aria-live="polite">أستمع إلى عبارة اليوم وأردّدها</button>
+      <button id="daily-delivery" type="button">أشتري أغراضًا للبيت</button>
+      <button id="daily-taxi" type="button" aria-live="polite">أُوصل راكبًا اليوم</button>
+      <button id="daily-district" type="button" aria-live="polite">أُنجز مغامرة الحي اليوم</button>
+      <button id="daily-extra" type="button" data-text-key="city.html:daily-extra">مهمات اليوم الإضافية</button>
+    </div>
+    </dialog>
+    <dialog id="city-more-panel" class="city-television city-menu-dialog" aria-labelledby="city-more-title">
+      <div class="tv-heading"><strong id="city-more-title" data-text-key="city.html:more-title">أدوات اللعبة</strong><button type="button" data-city-menu-close data-text-key="city.html:more-close">إغلاق</button></div>
+      <div class="city-menu-grid">
+      <button id="city-phone" type="button" data-text-key="city.html:phone">الهاتف</button>
+      <button id="city-activities" type="button" data-text-key="city.html:activity-guide">الأنشطة</button>
+      <button id="city-bank" type="button">الرصيد ٠</button>
+      <button id="city-needs" type="button">احتياجاتي</button>
+      <button id="city-family" type="button" data-text-key="city.html:family">العائلة</button>
+      </div>
+      <div class="city-menu-info"><output id="city-region"></output>
+      <output id="city-clock" aria-live="off"></output>
+      <output id="city-weather" aria-live="off"></output>
+      <output id="city-save-status" role="status"></output>
+      </div>
+      <div class="toolbar">
+    <fieldset>
+      <legend data-text-key="city.html:character">الشخصية</legend>
+      <button type="button" data-character="mohammad" aria-pressed="true" data-text-key="city.html:mohammad">محمد</button>
+      <button type="button" data-character="habiba" aria-pressed="false" data-text-key="city.html:habiba">حبيبة</button>
+      <button type="button" data-character="youngMan" aria-pressed="false" data-text-key="city.html:youngMan">شاب</button>
+      <button type="button" data-character="youngWoman" aria-pressed="false" data-text-key="city.html:youngWoman">شابة</button>
+      <button type="button" data-character="father" aria-pressed="false" data-text-key="city.html:father">أب</button>
+      <button type="button" data-character="mother" aria-pressed="false" data-text-key="city.html:motherCharacter">أم</button>
+      <button id="city-wardrobe" type="button" data-text-key="city.html:wardrobe">تخصيص اللباس</button>
+    </fieldset>
+      </div>
+    <p class="city-notice" data-text-key="city.html:notice">الكتابات والأعمال والصور في هذه اللعبة من باب الفرض والتقدير</p>
+    </dialog>
   </section>
   <p class="help" data-text-key="city.html:help">اسحب مشهد المدينة لتغيير زاوية الكاميرا. حرّك الشخصية بعصا التحكّم الدائرية أو بمفاتيح الأسهم على الكمبيوتر. اضغط زر الاستعمال عند الاقتراب من شيء، أو حرف E على الكمبيوتر.</p>
   <p><a href="city-characters.html" data-text-key="city.html:designs">صور الشخصيات والحركات</a></p>
@@ -139,6 +153,6 @@
 </main>
 <script src="city/messages.js?v=361-rahhala"></script>
 <script type="module" src="auth/navigation.js?v=20261204quran"></script>
-<script type="module" src="city/game.mjs?v=360-rahhala"></script>
+<script type="module" src="city/game.mjs?v=362-rahhala"></script>
 </body>
 </html>

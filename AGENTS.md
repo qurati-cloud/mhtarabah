@@ -5,3 +5,6 @@ Every new or modified user-facing feature must register all static and dynamic U
 
 ## Rahhala daily mission wording
 All Arabic daily mission descriptions and related current-task prompts must be written as first-person singular statements from the player's perspective (e.g. أشتري، أستمع، أُنجز، أعتني), not second-person imperatives or nominal task descriptions. Completed mission statements use first-person singular past tense. Apply to future daily missions, localized defaults, editable text keys and initial HTML fallback labels. Preserve task logic, rewards, progress, and existing keys.
+
+## Rahhala compact interface
+Keep navigation in a non-overlapping in-game strip. Daily/current missions belong in the missions menu; secondary tools, character selection, and status belong in the More menu, not above or across the gameplay scene. Preserve accessible controls and test portrait, landscape, and fullscreen when possible.

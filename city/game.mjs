@@ -15,7 +15,7 @@ import {mountCityCharacter} from './character.mjs?v=335-city';
 import {createWorld} from './world.mjs?v=360-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=360-rahhala';
+import {bindLife} from './life.mjs?v=362-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -574,7 +574,7 @@ async function initialize() {
     if (!mounted && !animation) look = Math.sign(amount) * .7;
   }
   function onKeyDown(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey ||
+    if (cityMenuOpen()||event.altKey || event.ctrlKey || event.metaKey ||
         event.target.closest?.('input,select,textarea,button,[contenteditable],dialog')) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (directions[key] || [' ', 'e', 'q', 'r', 'Shift'].includes(key)) event.preventDefault();
@@ -672,13 +672,27 @@ async function initialize() {
     };
     document.addEventListener('fullscreenchange', update);
     addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !isExpanded()) return;
+      if (event.key !== 'Escape' || !isExpanded() || cityMenuOpen() || life.open || television.open) return;
       game.classList.remove('is-expanded');
       update();
     });
     update();
   }
 
+  function cityMenuOpen(){return byId('city-missions-panel').open||byId('city-more-panel').open;}
+  function bindCityMenus(resetStick){
+    for(const [trigger,id] of [['city-missions','city-missions-panel'],['city-more','city-more-panel']]){
+      const button=byId(trigger),dialog=byId(id);
+      button.onclick=()=>{if(dialog.open||life.open||television.open)return;keys.clear();resetStick();dialog.showModal();button.setAttribute('aria-expanded','true');};
+      dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');keys.clear();resetStick();});
+      dialog.addEventListener('click',event=>{
+        const target=event.target.closest('button');
+        if(target?.matches('[data-city-menu-close]')){dialog.close();return;}
+        if(target?.matches('#daily-lesson,#daily-delivery,#daily-taxi,#daily-district,#daily-extra,#city-phone,#city-activities,#city-bank,#city-needs,#city-family,#city-wardrobe'))dialog.close();
+        else if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}
+      },true);
+    }
+  }
   function bindControls() {
     bindCameraDrag();
     byId('game').addEventListener('contextmenu', event => event.preventDefault());
@@ -690,6 +704,7 @@ async function initialize() {
       };
     }
     const resetStick = bindJoystick();
+    bindCityMenus(resetStick);
     bindFullscreen();
     action.onclick = () => { use(); action.blur(); };
     byId('jump').onclick = event => { jumpButton(); event.currentTarget.blur(); };
@@ -727,7 +742,7 @@ async function initialize() {
     if(teachingSeat&&(!classroomActive(life.schoolSession,teachingSeat.group,position,floor)||mounted||(!life.open&&!animation&&direction.lengthSq()>.01)||jump>.1))teachingSeat=null;
     const fast = run || keys.has('Shift');
     const driving = mounted && vehicleKinds.has(mounted.kind) && (!flight || flight.role==='pilot');
-    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane && !television.open && !life.open;
+    const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane && !television.open && !life.open && !cityMenuOpen();
     if(flight) {
       if(flight.started&&!flight.arrived&&!flight.awaitLanding){
         const from=airports.find(a=>a.id===flight.session.from),to=airports.find(a=>a.id===flight.session.to);
@@ -752,8 +767,8 @@ async function initialize() {
       syncFlight();
     }
     const flying = Boolean(flight && flight.altitude>.4);
-    if(transitMode){const t=transitMode,s=t.session;if(!life.open&&!t.arrived){const base=s.freight?Math.max(4,Math.min(30,Number(text('industryFreightSpeed'))||14))*(1-Math.max(-1,Math.min(1,direction.y))*.3):transportSpeed(s.mode,direction.y),cfg=s.freight?1:Number(text('transportSpeed_'+s.mode)),ratio=Number.isFinite(cfg)&&cfg>=.5&&cfg<=3?cfg:1;t.distance=Math.min(t.route.total,t.distance+dt*base*ratio);t.arrived=t.distance>=t.route.total;const p=transportPose(t.route,t.distance);position.set(p.x,0,p.z);facing=p.angle;}const statusText=(s.freight?text('industryFreightDriver')+' · '+text('industryProduct_'+s.product)+' × '+s.qty+' · '+text('industry_'+s.to):text('transportMode_'+s.mode)+' · '+text(stations.find(p=>p.id===s.to).title))+' · '+Math.round(t.distance/t.route.total*100)+'٪';if(transitStatus.textContent!==statusText)transitStatus.textContent=statusText;transitStop.textContent=text(s.freight?(t.arrived?'industryFreightUnload':'industryFreightExit'):(t.arrived?'transportArrive':'transportExit'));}
-    if(sportMode&&!life.open){const s=sportMode,a=s.area;if(!s.run.finished&&a.id!=='wheel'&&moving){const dx=direction.x*Math.cos(viewAngle)+direction.y*Math.sin(viewAngle),dz=direction.y*Math.cos(viewAngle)-direction.x*Math.sin(viewAngle);const p=sportStep(a,position,dx*a.speed*dt,dz*a.speed*dt);position.set(p.x,0,p.z);facing=Math.atan2(dx,dz);step+=dt*10;}tickSport(s.run,position,dt,s.duration);const label=text(a.title)+' · '+(a.id==='wheel'?Math.min(100,Math.round(s.run.elapsed/s.duration*100))+'٪':s.run.index+' / '+a.points.length)+' · '+s.run.elapsed.toFixed(1)+' '+text('sportSeconds');if(sportStatus.textContent!==label)sportStatus.textContent=label;sportExit.textContent=text(s.run.finished?'sportFinish':'sportExit');}
+    if(transitMode){const t=transitMode,s=t.session;if(!life.open&&!cityMenuOpen()&&!t.arrived){const base=s.freight?Math.max(4,Math.min(30,Number(text('industryFreightSpeed'))||14))*(1-Math.max(-1,Math.min(1,direction.y))*.3):transportSpeed(s.mode,direction.y),cfg=s.freight?1:Number(text('transportSpeed_'+s.mode)),ratio=Number.isFinite(cfg)&&cfg>=.5&&cfg<=3?cfg:1;t.distance=Math.min(t.route.total,t.distance+dt*base*ratio);t.arrived=t.distance>=t.route.total;const p=transportPose(t.route,t.distance);position.set(p.x,0,p.z);facing=p.angle;}const statusText=(s.freight?text('industryFreightDriver')+' · '+text('industryProduct_'+s.product)+' × '+s.qty+' · '+text('industry_'+s.to):text('transportMode_'+s.mode)+' · '+text(stations.find(p=>p.id===s.to).title))+' · '+Math.round(t.distance/t.route.total*100)+'٪';if(transitStatus.textContent!==statusText)transitStatus.textContent=statusText;transitStop.textContent=text(s.freight?(t.arrived?'industryFreightUnload':'industryFreightExit'):(t.arrived?'transportArrive':'transportExit'));}
+    if(sportMode&&!life.open&&!cityMenuOpen()){const s=sportMode,a=s.area;if(!s.run.finished&&a.id!=='wheel'&&moving){const dx=direction.x*Math.cos(viewAngle)+direction.y*Math.sin(viewAngle),dz=direction.y*Math.cos(viewAngle)-direction.x*Math.sin(viewAngle);const p=sportStep(a,position,dx*a.speed*dt,dz*a.speed*dt);position.set(p.x,0,p.z);facing=Math.atan2(dx,dz);step+=dt*10;}tickSport(s.run,position,dt,s.duration);const label=text(a.title)+' · '+(a.id==='wheel'?Math.min(100,Math.round(s.run.elapsed/s.duration*100))+'٪':s.run.index+' / '+a.points.length)+' · '+s.run.elapsed.toFixed(1)+' '+text('sportSeconds');if(sportStatus.textContent!==label)sportStatus.textContent=label;sportExit.textContent=text(s.run.finished?'sportFinish':'sportExit');}
     if (moving && !flight&&!transitMode&&!sportMode) {
       const dx = direction.x * Math.cos(viewAngle) + direction.y * Math.sin(viewAngle);
       const dz = direction.y * Math.cos(viewAngle) - direction.x * Math.sin(viewAngle);

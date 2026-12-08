@@ -140,3 +140,6 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 
 ## 2026-12-08 — Rahhala 361: first-person mission wording
 - Converted 50 existing Arabic daily/current mission and work-step defaults to the player's first-person singular perspective, including completion states; synchronized four initial HTML labels and documented the permanent convention in AGENTS.md. Existing keys, mission logic, counters and rewards unchanged. Existing administrator custom overrides are preserved and may need manual review. No browser/live deployment check.
+
+## 2026-12-08 — Rahhala 362: compact in-game navigation
+- Removed the external missions/character toolbar; moved original mission buttons and current prompt into a modal and all secondary tools/status/character selection into More. Map canvas integrated in its own dock button; fullscreen button in same grid. Existing IDs and callbacks preserved, menu closes before opening existing life dialog. Context-specific HUD only in scene; movement and transport/sport progression pause while new menus open. New static labels registered using explicit text keys; notice retained in More. Cache updated. No mission, wallet or saved-state changes. Static markup and JS checks performed; browser/fullscreen and mobile visual tests pending.
