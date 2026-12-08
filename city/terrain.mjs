@@ -1,4 +1,4 @@
-import {industryFlat,industryBlocked} from './industry.mjs?v=355-rahhala';
+import {industryFlat,industryBlocked} from './industry.mjs?v=359-rahhala';
 import {animalFlat,animalBlocked} from './animals.mjs?v=353-rahhala';
 import {sportFlat,sportBlocked} from './sport.mjs?v=352-rahhala';
 import {transportFlat,stationBlocked} from './transport.mjs?v=351-rahhala';

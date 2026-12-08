@@ -1,4 +1,4 @@
-import {sites,raw,prices,products,route,cleanIndustry,load,deliver,produce,sell,rank,blocks,industryBlocked,industryFlat,supplier,buySupply,recordFinance} from './industry.mjs';
+import {sites,raw,prices,products,route,cleanIndustry,load,deliver,produce,sell,rank,blocks,industryBlocked,industryFlat,supplier,buySupply,recordFinance,startShift,advanceShift,cancelShift,nextShift,shiftPoints,machinePose,shiftStages} from './industry.mjs';
 function test(){let c=0;const ok=(v,m)=>{if(!v)throw Error(m);c++};for(let j=0;j<30;j++){const s=cleanIndustry(null),farm={wheat:4,milkFarm:4,wool:4,tomato:4};for(const p of raw){ok(!load(s,s.seq,"farm",p,5,farm),"overdraw");let seq=s.seq;ok(load(s,seq,"farm",p,4,farm),"load");ok(farm[p]===0,"deduction");ok(!load(s,seq,"farm",p,1,farm),"stale");ok(!deliver(s,s.seq,"market"),"wrong destination");seq=s.seq;ok(deliver(s,seq,"depot"),"depot");ok(!deliver(s,seq,"depot"),"duplicate");let id=route("depot",p);ok(load(s,s.seq,"depot",p,4),"dispatch");ok(deliver(s,s.seq,id),"factory");seq=s.seq;ok(produce(s,seq,id,2),"produce");ok(!produce(s,seq,id),"stale production");let out=sites.find(x=>x.id===id).output;ok(s.stock[id][out]===2,"output");while(route(id,out)!=="market"){const next=route(id,out);ok(load(s,s.seq,id,out,2),"intermediate");ok(deliver(s,s.seq,next),"intermediate delivery");ok(produce(s,s.seq,next,2),"intermediate production");id=next;out=sites.find(x=>x.id===id).output;}ok(load(s,s.seq,id,out,2),"final cargo");ok(deliver(s,s.seq,"market"),"market");seq=s.seq;ok(sell(s,seq,out,2,prices[out])?.amount===2*prices[out],"invoice");ok(!sell(s,seq,out,2,1),"duplicate sale");ok(s.stock.market[out]===0,"sale deduction");}ok(s.receipts.length===4,"four invoices");ok(JSON.stringify(cleanIndustry(s))===JSON.stringify(s),"roundtrip");ok(!produce(s,s.seq,"depot"),"invalid production");}const s=cleanIndustry(null);s.stock.depot.wheat=9999;ok(load(s,0,"farm","wheat",1,{wheat:1}),"pickup");ok(!deliver(s,s.seq,"depot")&&s.cargo.qty===1,"full storage");for(const a of sites){ok(!industryBlocked(a.x,a.z+8,.4),"dock");ok(!industryBlocked(a.x,a.z+5,.4),"entry");ok(!industryBlocked(a.x,a.z-1,.4),"machine approach");ok(industryBlocked(a.x-8,a.z,.4),"wall");ok(industryBlocked(a.x,a.z-3.8,.4),"equipment");ok(industryFlat(a.x,a.z+8)===0,"flat");}return c;}
 console.log(test()+' checks passed');
 
@@ -44,3 +44,17 @@ function extensionTest(){let c=0;const ok=(v,m)=>{if(!v)throw Error(m);c++};
 }
 
 console.log(extensionTest()+' expansion checks passed');
+
+function shiftTest(){let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++};
+ for(let j=0;j<20;j++)for(const site of sites.filter(s=>s.input)){
+ const s=cleanIndustry(null);ok(!startShift(s,0,site.id,1,site.cost,5),'needs raw');s.stock[site.id][site.input]=site.cost*3;
+ ok(!startShift(s,0,site.id,2,site.cost,5),'rank cap');ok(startShift(s,0,site.id,1,site.cost,5),'start');const id=s.shift.id;
+ ok(!startShift(s,s.seq,site.id,1,site.cost,5),'one shift');ok(!advanceShift(s,s.seq,id,site.id,'pack'),'no skipping');
+ for(const stage of shiftStages){let seq=s.seq;ok(nextShift(s)?.stage===stage,'next');ok(!advanceShift(s,seq,id+1,site.id,stage),'wrong id');ok(advanceShift(s,seq,id,site.id,stage),'step');ok(!advanceShift(s,seq,id,site.id,stage),'stale');ok(JSON.stringify(cleanIndustry(s))===JSON.stringify(s),'saved state');if(stage!=='pack')ok(s.stock[site.id][site.output]===0&&s.stock[site.id][site.input]===site.cost*3,'no early output');}
+ ok(s.shift===null&&s.stock[site.id][site.output]===1&&s.stock[site.id][site.input]===site.cost*2&&s.counts[site.id]===1,'final stock and count');ok(!advanceShift(s,s.seq,id,site.id,'pack'),'no duplicate completion');
+ ok(startShift(s,s.seq,site.id,1,site.cost,5),'restart');ok(cancelShift(s,s.seq,s.shift.id),'cancel');ok(s.stock[site.id][site.output]===1,'no cancel payout');
+ }
+ for(const p of shiftPoints){ok(!industryBlocked(p.x,p.z,.4),'station clear');for(let i=0;i<=10;i++){const a=machinePose(p.stage,i/10);ok(Object.values(a).every(Number.isFinite),'finite animation');}}
+ return n;}
+
+console.log(shiftTest()+' staged shift checks passed');

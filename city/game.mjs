@@ -7,14 +7,15 @@ import {openCityStorage} from './save.mjs?v=347-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose,cabinOrders,flightSpeed} from './aviation.mjs?v=351-rahhala';
 import {workPose,taxiDropReady} from './jobs.mjs?v=346-rahhala';
+import {machinePose} from './industry.mjs?v=359-rahhala';
 import {avatarIds,playerScale,classroomActive} from './family.mjs?v=358-rahhala';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=358-rahhala';
+import {createWorld} from './world.mjs?v=359-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=358-rahhala';
+import {bindLife} from './life.mjs?v=359-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -255,6 +256,8 @@ async function initialize() {
       if(item.requiredFurniture&&!life.property.owned[item.apartment]?.[item.requiredFurniture])continue;
       if(item.kind==='propertyTV'&&!life.property.owned[item.apartment]?.tv)continue;
       if(item.kind==='jobPoint'&&item.jobPoint!==life.jobPoint())continue;
+      if(item.kind==='industryWork'){const next=life.nextIndustryWork();if(next?.site!==item.siteId||next.stage!==item.stage)continue;}
+      if(item.kind==='industryMachine'&&life.nextIndustryWork()?.site===item.siteId&&life.nextIndustryWork()?.stage==='process')continue;
       if(item.kind==='natureStop'&&(life.natureTarget?.areaId!==item.areaId||life.natureTarget?.index!==item.index))continue;
       if(item.kind.startsWith('cart-')&&life.jobPoint()===item.kind.slice(5))continue;
       if(item.kind==='checkoutCart'&&life.jobPoint()==='cashDesk')continue;
@@ -914,7 +917,7 @@ async function initialize() {
       const {item,start,duration,from,rotation,origin}=animation;
       const phase=Math.min(1,(time-start)/duration);
       if(animation.work){
-        const pose=workPose(animation.workKind,phase);character.arms[0].rotation.x=pose.left;character.arms[1].rotation.x=pose.right;character.elbows[1].rotation.x=pose.elbow;if(!teachingSeat)character.crouch(pose.bend);
+        const pose=animation.workKind?.startsWith('industry_')?machinePose(animation.workKind.slice(9),phase):workPose(animation.workKind,phase);character.arms[0].rotation.x=pose.left;character.arms[1].rotation.x=pose.right;character.elbows[1].rotation.x=pose.elbow;if(!teachingSeat)character.crouch(pose.bend);
         if(phase===1)queueMicrotask(animation.done);
       } else if(animation.propertyLift){
         const next=animation.next,fromY=world.floors.levels[floor],toY=world.floors.levels[next];
@@ -1087,7 +1090,7 @@ async function initialize() {
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
-    const labelText = sportMode?text(sportMode.run.finished?'sportFinish':'sportNext'):target?.familyMember&&target.activity?text('familyMember_'+target.familyMember)+' · '+text('familyActivity_'+target.activity):target?.kind==='industryDock'||target?.kind==='industryMachine'?text(target.kind)+' · '+text('industry_'+target.siteId):target?.kind==='animalPen'?text('animal_'+target.speciesId):target?.kind==='animalService'?text(target.serviceId==='vet'?'animalVet':'animalMarket'):target?.kind==='sportStart'?text('sport_'+target.sportId):transitMode?text(transitMode.arrived?'transportArrive':'transportOnRoute'):target?.kind==='transportStation'?text('transportStation'):marineMode?text(['diver','sub'].includes(marineMode.mode)&&findSpecies(position.x,position.z,marineMode.depth)?'seaObserve':'seaDock'):target?.kind==='seaPort'?text('seaHarbor'):target?.kind==='natureStop'?text('natureStep_'+target.step):target?.kind==='natureStart'?text('nature_'+target.areaId):target?.kind==='jobPoint'?text('jobPoint_'+target.jobPoint):target?.kind==='jobDesk'?text('job_'+target.jobKind):target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
+    const labelText = sportMode?text(sportMode.run.finished?'sportFinish':'sportNext'):target?.familyMember&&target.activity?text('familyMember_'+target.familyMember)+' · '+text('familyActivity_'+target.activity):target?.kind==='industryWork'?text('industryStage_'+target.stage)+' · '+text('industryCareer_'+target.siteId):target?.kind==='industryDock'||target?.kind==='industryMachine'?text(target.kind)+' · '+text('industry_'+target.siteId):target?.kind==='animalPen'?text('animal_'+target.speciesId):target?.kind==='animalService'?text(target.serviceId==='vet'?'animalVet':'animalMarket'):target?.kind==='sportStart'?text('sport_'+target.sportId):transitMode?text(transitMode.arrived?'transportArrive':'transportOnRoute'):target?.kind==='transportStation'?text('transportStation'):marineMode?text(['diver','sub'].includes(marineMode.mode)&&findSpecies(position.x,position.z,marineMode.depth)?'seaObserve':'seaDock'):target?.kind==='seaPort'?text('seaHarbor'):target?.kind==='natureStop'?text('natureStep_'+target.step):target?.kind==='natureStart'?text('nature_'+target.areaId):target?.kind==='jobPoint'?text('jobPoint_'+target.jobPoint):target?.kind==='jobDesk'?text('job_'+target.jobKind):target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
       lastAction = labelText;
@@ -1132,7 +1135,7 @@ async function initialize() {
     const orbitRadius = sportMode?(sportMode.area.id==='wheel'?11:8):transitMode?12:marineMode?(marineMode.mode==='ship'?11:6):flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior || apartmentBuilding ? 4.8 : 7.8;
     environment.update(dt,wallDt,time,position,Boolean(insideHouse||interior||apartmentBuilding||flight),!audio.paused||television.open||life.open);
     world.updatePedestrians?.(dt,time,position,environment.quality);
-    world.outerWorld.update(position,environment.quality);world.animals.update(life.animalView(),time);updateMiniMap();
+    world.outerWorld.update(position,environment.quality);world.outerWorld.updateIndustry?.(position,time,life.industryView(),animation?.work&&animation.item.kind==='industryWork'?{site:animation.item.siteId,stage:animation.item.stage,phase:Math.min(1,(time-animation.start)/animation.duration)}:null);world.animals.update(life.animalView(),time);updateMiniMap();
     const cameraElevation = (insideHouse && floor<3)||interior ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
     if(transitMode)lookTarget.set(position.x,world.surfaceHeight(position.x,position.z)+1.3,position.z);
