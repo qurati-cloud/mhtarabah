@@ -1,4 +1,4 @@
-import {familyScale,playerScale,homePath,homeStep,classroomActive} from './family.mjs';
+import {familyScale,playerScale,homePath,homeStep,classroomActive,stairLanding,familyStairPose,leafHits,doorSweepClear} from './family.mjs';
 
 function test(){let n=0;const ok=(v,msg)=>{if(!v)throw Error(msg);n++};
  ok(familyScale.father>familyScale.mohammad*1.3,'adult family scale');ok(playerScale('father')>playerScale('mohammad'),'adult player scale');
@@ -10,3 +10,13 @@ function test(){let n=0;const ok=(v,msg)=>{if(!v)throw Error(msg);n++};
 }
 
 console.log(test()+' checks passed');
+
+function extended(){let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++};
+ for(let floor=0;floor<3;floor++){const f={x:floor===1?-8.48:-9.52,start:floor===1?-11.2:-14.4,end:floor===1?-14.4:-11.2,base:floor*2.8-2.8,rise:2.8,count:16};
+ for(const descending of [false,true]){const from=descending?f.end:f.start,item={flight:f,descending,z:from+(from===-11.2?.46:-.46),next:descending?floor:floor+1};let prev=null;
+ for(let i=0;i<=100;i++){const p=familyStairPose(item,i/100);ok(Number.isFinite(p.y)&&p.x===f.x,'finite stairs');if(prev)ok(descending?p.y<=prev.y+1e-9:p.y>=prev.y-1e-9,'monotonic height');prev=p;}
+ ok(Math.abs(prev.z-stairLanding(item).z)<1e-9,'landing');}}
+ const d={pivot:{position:{x:0,z:0}},width:1.48};ok(leafHits(d,.8,0,0),'leaf');ok(!doorSweepClear(d,0,Math.PI/2,[{x:.5,z:-.5}]),'sweep blocked');ok(doorSweepClear(d,0,Math.PI/2,[{x:4,z:4}]),'sweep clear');
+ return n;}
+
+console.log(extended()+' stairs and door checks passed');

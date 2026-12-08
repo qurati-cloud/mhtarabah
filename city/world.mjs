@@ -22,7 +22,7 @@ import {sweep} from './vehicle-physics.mjs?v=325-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=335-city';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {familyScale,homeStops,homePath,homeStep,classroomActive} from './family.mjs?v=356-rahhala';
+import {familyScale,homeStops,homeStep,classroomActive,upperHomeStops,stairLanding,familyStairPose,leafHits,doorSweepClear,floorRoute} from './family.mjs?v=357-rahhala';
 import {buildHouse} from './house.mjs?v=335-city';
 
 const materials = new Map();
@@ -389,11 +389,14 @@ export function createWorld(scene) {
     }
   }
   mark('homeLife',-9,-7.3,{life:true,range:.95});
-  const householdBlocked=(x,z)=>x<-14.6||x>-3.4||z<-15||z>-6.05||floors.blocked(x,z,1)||blockers.some(b=>{
+  const homeDoors=items.filter(i=>i.kind==='door'&&['bedroom','bathroom'].includes(i.title)&&Math.abs(i.x+9)<2&&Math.abs(i.z+11.41)<.3);
+  const homeStairs=items.filter(i=>i.flight&&['stairsUp','stairsDown'].includes(i.kind)&&Math.abs(i.x+9)<2);
+  const autoDoors=new Map();
+  const householdBlocked=(x,z,floor=1,planning=false)=>x<-14.6||x>-3.4||z<-15||z>-6.05||floors.blocked(x,z,floor)||(floor===1&&blockers.some(b=>{
     if(!b.leaf)return Math.abs(x-b.x)<b.w/2+.27&&Math.abs(z-b.z)<b.d/2+.27;
-    const {pivot,width}=b.leaf,angle=pivot.rotation.y,dx=x-pivot.position.x,dz=z-pivot.position.z;
-    return dx*Math.cos(angle)-dz*Math.sin(angle)>-.27&&dx*Math.cos(angle)-dz*Math.sin(angle)<width+.27&&Math.abs(dx*Math.sin(angle)+dz*Math.cos(angle))<.34;
-  });
+    const d=homeDoors.find(i=>i.door===b);
+    return leafHits(b.leaf,x,z,planning&&d?d.openAngle:b.leaf.pivot.rotation.y,.32);
+  }));
   const family=[
     {id:'father',x:-12,z:-7.25,kind:'familyHelp'},
     {id:'mohammad',x:-6.4,z:-6.7,kind:'familyTable'},
@@ -403,35 +406,74 @@ export function createWorld(scene) {
     {id:'mother',x:-9,z:-7.5,kind:'mother'}
   ].map((spec,i)=>{
     const model=mountCityCharacter(scene,spec.id);model.avatar.position.set(spec.x,.095,spec.z);model.avatar.scale.setScalar(familyScale[spec.id]);
-    const point={...spec,model,path:[],stop:null,wait:i*1.1,step:0,stuck:0,index:i,escorting:false};
+    const point={...spec,model,path:[],stop:null,goal:null,stair:null,climb:null,floor:1,wait:i*1.1,step:0,stuck:0,index:i,escorting:false};
     mark(spec.kind,spec.x,spec.z,{life:true,range:1.25,familyMember:spec.id});point.action=items.at(-1);return point;
   });
   const mother=family.find(p=>p.id==='mother').model;
-  function updateFamily(minute,time,selected,dt,player,floor,careStage,mounted,settings){
+  const height=f=>floors.levels[f]+(f===1?.095:0);
+  function walkPose(p,moving,dt){
+    const model=p.model;if(moving)p.step+=dt*8;model.crouch(0);model.seat(false);
+    for(let i=0;i<2;i++){const s=moving?Math.sin(p.step+i*Math.PI):0;model.feet[i].position.set(i===0?-.12:.12,.12+Math.max(0,s)*.08,s*.15);model.arms[i].rotation.x=s*.35;}
+  }
+  function manualHomeDoor(item){autoDoors.delete(item);item.familyManualUntil=Infinity;}
+  function releaseHomeDoor(item,time){item.familyManualUntil=time+8;}
+  function updateFamily(minute,time,selected,dt,player,floor,careStage,mounted,settings,playerAnimation){
+    const near=Math.hypot(player.x+9,player.z+10)<40;
+    const people=family.filter(p=>p.floor===1&&!p.climb&&p.id!==selected).map(p=>p.model.avatar.position);if(floor===1)people.push(player);
+    if(near)for(const d of homeDoors){
+      if(playerAnimation?.item===d||time<(d.familyManualUntil??0))continue;
+      const angle=d.pivot.rotation.y,record=autoDoors.get(d);
+      const approach=family.some(p=>p.id!==selected&&p.floor===1&&p.path.length&&Math.hypot(p.model.avatar.position.x-d.x,p.model.avatar.position.z-d.z)<1.7&&p.path.slice(0,10).some(q=>Math.hypot(q.x-d.x,q.z-d.z)<.65));
+      if(approach&&!record&&!d.door.open&&doorSweepClear(d,angle,d.openAngle,people))autoDoors.set(d,{last:time,open:true});
+      const a=autoDoors.get(d);if(!a)continue;
+      if(approach){a.last=time;a.open=true;}
+      const nearby=people.some(p=>Math.hypot(p.x-d.x,p.z-d.z)<1.8);
+      if(!nearby&&time-a.last>settings.doorWait)a.open=false;
+      const target=a.open?d.openAngle:d.closedAngle;
+      const next=angle+Math.sign(target-angle)*Math.min(Math.abs(target-angle),dt*2.5);
+      if(doorSweepClear(d,angle,next,people))d.pivot.rotation.y=next;
+      if(Math.abs(d.pivot.rotation.y-target)<.001){d.door.open=a.open;if(!a.open)autoDoors.delete(d);}
+    }
     for(const p of family){
-      const model=p.model,a=model.avatar,escort=p.id==='mother'&&careStage===1;
-      const active=p.id!==selected||escort;
-      a.visible=active&&floor!==0&&(escort||floor===1);
-      p.action.hidden=!a.visible||escort;
-      if(escort){if(!p.escorting&&p.stop?.seat&&!p.path.length)a.position.set(p.stop.x,.095,p.stop.z);p.escorting=true;p.path=[];p.stop=null;model.crouch(0);model.seat(false);a.position.y=.095;for(const foot of model.feet)foot.position.y=.12;continue;}
-      if(p.escorting){p.escorting=false;a.position.set(p.x,.095,p.z);p.wait=1;}
-      if(!active||floor!==1||Math.hypot(player.x+9,player.z+10)>40)continue;
-      const others=family.filter(q=>q!==p&&q.model.avatar.visible&&!q.escorting).map(q=>q.model.avatar.position);others.push(player);
-      if(p.stop?.seat&&mounted?.kind==='bench'&&Math.hypot(mounted.seatX-p.stop.seat.x,mounted.seatZ-p.stop.seat.z)<.7){if(!p.path.length)a.position.set(p.stop.x,.095,p.stop.z);p.stop=null;p.path=[];p.wait=0;}
+      const model=p.model,a=model.avatar,escort=p.id==='mother'&&careStage===1,active=p.id!==selected||escort;
+      a.visible=active&&(escort?floor!==0:p.climb?(floor===p.floor||floor===p.climb.item.next):floor===p.floor);
+      p.action.hidden=!a.visible||escort||Boolean(p.climb);p.action.floor=p.floor;
+      if(escort){if(!p.escorting&&p.stop?.seat&&!p.path.length)a.position.set(p.stop.x,.095,p.stop.z);p.escorting=true;p.path=[];p.stop=p.goal=p.stair=p.climb=null;model.crouch(0);model.seat(false);a.position.y=.095;for(const foot of model.feet)foot.position.y=.12;continue;}
+      if(p.escorting){p.escorting=false;p.floor=1;a.position.set(p.x,.095,p.z);p.wait=1;}
+      if(!near)continue;
+      // Finish a started stair traversal even if the player switches to that family member.
+      if(p.climb){
+        const q=p.climb;q.t=Math.min(1,q.t+dt/settings.stairSeconds);const pose=familyStairPose(q.item,q.t);
+        a.position.set(pose.x,pose.y,pose.z);a.rotation.y=stairLanding(q.item).z>q.item.z?0:Math.PI;walkPose(p,true,dt);
+        if(q.t===1){p.floor=q.item.next;const end=stairLanding(q.item);a.position.set(end.x,height(p.floor),end.z);p.climb=null;p.stair=null;p.wait=0;}
+        continue;
+      }
+      if(!active)continue;
+      const others=family.filter(q=>q!==p&&q.id!==selected&&!q.escorting&&!q.climb&&q.floor===p.floor).map(q=>q.model.avatar.position);if(floor===p.floor)others.push(player);
+      if(p.stop?.seat&&mounted?.kind==='bench'&&floor===p.floor&&Math.hypot(mounted.seatX-p.stop.seat.x,mounted.seatZ-p.stop.seat.z)<.7){if(!p.path.length)a.position.set(p.stop.x,height(p.floor),p.stop.z);p.stop=p.goal=p.stair=null;p.path=[];p.wait=0;}
       if(p.path.length){
-        const next=homeStep(a.position,p.path[0],dt,settings.speed,householdBlocked,others);
-        if(next.moved){a.position.x=next.x;a.position.z=next.z;a.rotation.y=next.angle;p.step+=dt*8;p.stuck=0;}else if(!next.arrived)p.stuck+=dt;
-        model.crouch(0);model.seat(false);a.position.y=.095;
-        for(let i=0;i<2;i++){const s=next.moved?Math.sin(p.step+i*Math.PI):0;model.feet[i].position.set(i===0?-.12:.12,.12+Math.max(0,s)*.06,s*.15);model.arms[i].rotation.x=s*.35;}
+        const next=homeStep(a.position,p.path[0],dt,settings.speed,(x,z)=>householdBlocked(x,z,p.floor),others);
+        if(next.moved){a.position.x=next.x;a.position.z=next.z;a.rotation.y=next.angle;p.stuck=0;}else if(!next.arrived)p.stuck+=dt;
+        walkPose(p,next.moved,dt);a.position.y=height(p.floor);
         if(next.arrived)p.path.shift();
-        if(p.stuck>1.6){p.path=[];p.stop=null;p.wait=1;p.stuck=0;}else if(!p.path.length)p.wait=settings.wait*(.75+(p.index%3)*.17);
+        if(p.stuck>4){p.path=[];p.stop=p.goal=p.stair=null;p.wait=1;p.stuck=0;}
+        else if(!p.path.length&&!p.stair){p.stop=p.goal;p.goal=null;p.wait=settings.wait*(.75+(p.index%3)*.17);}
+      }else if(p.stair){
+        const item=p.stair,landing=stairLanding(item);
+        const busy=family.some(q=>q!==p&&q.climb&&q.climb.item.flight===item.flight)||playerAnimation?.item?.flight===item.flight||others.some(q=>Math.hypot(q.x-item.x,q.z-item.z)<.65)||family.some(q=>q!==p&&q.floor===item.next&&Math.hypot(q.model.avatar.position.x-landing.x,q.model.avatar.position.z-landing.z)<.65)||(floor===item.next&&Math.hypot(player.x-landing.x,player.z-landing.z)<.65);
+        if(!busy){p.climb={item,t:0};p.stuck=0;}
+        else if((p.stuck+=dt)>5){p.goal=p.stair=null;p.wait=2;p.stuck=0;}
       }else{
         p.wait-=dt;const seat=p.stop?.seat;
         if(seat&&p.wait>0){a.position.set(seat.x,seat.y,seat.z);a.rotation.y=0;model.crouch(0);model.seat(true);}
-        else{if(seat)a.position.set(p.stop.x,.095,p.stop.z);p.stop=null;model.crouch(0);model.seat(false);for(const foot of model.feet){foot.position.y=.12;foot.position.z=0;}model.arms[0].rotation.x=Math.sin(time*.9+p.index)*.12;}
+        else{if(seat)a.position.set(p.stop.x,height(p.floor),p.stop.z);p.stop=null;walkPose(p,false,dt);model.arms[0].rotation.x=Math.sin(time*.9+p.index)*.12;}
         if(p.wait<=0){
-          const choices=homeStops.filter(s=>Math.hypot(s.x-a.position.x,s.z-a.position.z)>.9&&!others.some(o=>Math.hypot(o.x-s.x,o.z-s.z)<.85)&&!family.some(q=>q!==p&&q.stop===s)&&(!s.seat||mounted?.kind!=='bench'));
-          let chosen=false;for(let k=0;k<choices.length;k++){const s=choices[(p.index+Math.floor(minute/5)+Math.floor(time/3)+k)%choices.length];const path=homePath(a.position,s,householdBlocked);if(path?.length){p.path=path;p.stop=s;chosen=true;break;}}if(!chosen)p.wait=2;
+          const candidates=p.id==='mother'?homeStops:[...homeStops,...upperHomeStops];
+          const choices=candidates.filter(s=>((s.floor??1)!==p.floor||Math.hypot(s.x-a.position.x,s.z-a.position.z)>.9)&&!family.some(q=>q!==p&&(q.stop===s||q.goal===s))&&(!s.seat||!(mounted?.kind==='bench'&&floor===(s.floor??1))));
+          const attempt=s=>floorRoute(a.position,p.floor,s,homeStairs,(x,z,f)=>householdBlocked(x,z,f,true));
+          let route=p.goal?attempt(p.goal):null;if(!route)p.goal=null;
+          if(!route)for(let k=0;k<choices.length;k++){const s=choices[(p.index+Math.floor(minute/5)+Math.floor(time/3)+k)%choices.length];route=attempt(s);if(route){p.goal=s;break;}}
+          if(route){p.path=route.path;p.stair=route.stair;p.stuck=0;}else p.wait=2;
         }
       }
       model.head.rotation.y=Math.sin(time*.65+p.index)*.12;
@@ -860,7 +902,7 @@ export function createWorld(scene) {
       p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
     });
   }
-  return {outerWorld,marine,transport,sports,animals,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings,player,floor){classrooms.forEach(c=>c.update(session,time,settings,player,floor));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {outerWorld,marine,transport,sports,animals,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,manualHomeDoor,releaseHomeDoor,familyStairBusy(item){return family.some(p=>p.climb?.item.flight===item.flight);},farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings,player,floor){classrooms.forEach(c=>c.update(session,time,settings,player,floor));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;

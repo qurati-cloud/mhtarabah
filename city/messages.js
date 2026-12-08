@@ -1,4 +1,7 @@
 window.mhPageTextDefaults = {
+  familyDoorWait:"5",
+  familyStairSeconds:"5",
+  familyStairBusy:"انتظر قليلًا حتى ينتهي أحد أفراد العائلة من استعمال الدرج.",
   schoolSit:"اجلس أثناء الشرح",
   schoolStand:"قُم وتابع الشرح",
   schoolSeatUnavailable:"اقترب من كرسي المعلّم أولًا.",

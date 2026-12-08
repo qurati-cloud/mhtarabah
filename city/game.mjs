@@ -7,11 +7,11 @@ import {openCityStorage} from './save.mjs?v=347-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose,cabinOrders,flightSpeed} from './aviation.mjs?v=351-rahhala';
 import {workPose,taxiDropReady} from './jobs.mjs?v=346-rahhala';
-import {avatarIds,playerScale,classroomActive} from './family.mjs?v=356-rahhala';
+import {avatarIds,playerScale,classroomActive} from './family.mjs?v=357-rahhala';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=356-rahhala';
+import {createWorld} from './world.mjs?v=357-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
 import {bindLife} from './life.mjs?v=356-rahhala';
@@ -368,6 +368,8 @@ async function initialize() {
       const origin=kind==='airportDesk'?item.airport:airports.reduce((best,a)=>Math.hypot(a.x-item.x,a.z-item.z)<Math.hypot(best.x-item.x,best.z-item.z)?a:best).id;
       openFlight(origin);
     } else if (kind === 'door' || kind === 'stairsUp' || kind === 'stairsDown') {
+      if(item.flight&&world.familyStairBusy?.(item))return showHint('familyStairBusy');
+      if(kind==='door')world.manualHomeDoor?.(item);
       animation={item,start:time,duration:kind==='door' ? .8 : 3.35, from:position.clone(), rotation:item.pivot?.rotation.y,closing:kind==='door'&&item.door.open};
       facing=Math.atan2(item.x-position.x,item.z-position.z);
     } else if (kind === 'listen') {
@@ -1023,7 +1025,7 @@ async function initialize() {
         character.hand(hand);
         character.reach(hand.lerp(goal,Math.min(1,phase*4,(1-phase)*6)));
         item.pivot.rotation.y=THREE.MathUtils.lerp(rotation,animation.closing?(item.closedAngle??0):item.openAngle,THREE.MathUtils.clamp((phase-.25)/.7,0,1));
-        if(phase===1) {item.door.open=!animation.closing;showHint(item.title);}
+        if(phase===1) {item.door.open=!animation.closing;world.releaseHomeDoor?.(item,time);showHint(item.title);}
       } else if(item.kind==='washHands'||item.kind==='shower') {
         // Fully clothed, brief hygiene animation; no exposed body or bathing scene.
         character.arms.forEach((arm,i)=>arm.rotation.x=-.55+Math.sin(phase*12+i)*.18);
@@ -1096,7 +1098,7 @@ async function initialize() {
     life.updateMap();
     updateMother(dt);
     world.classroom?.update(life.schoolSession,time,life.schoolSettings(),position,floor);
-    world.updateFamily?.(minute,time,life.selectedNeeds,dt,position,floor,life.careStage,mounted,{speed:Math.max(.3,Math.min(1.5,Number(text('familyWalkSpeed'))||.8)),wait:Math.max(2,Math.min(25,Number(text('familyWaitSeconds'))||7))});
+    world.updateFamily?.(minute,time,life.selectedNeeds,dt,position,floor,life.careStage,mounted,{speed:Math.max(.3,Math.min(1.5,Number(text('familyWalkSpeed'))||.8)),wait:Math.max(2,Math.min(25,Number(text('familyWaitSeconds'))||7)),doorWait:Math.max(2,Math.min(20,Number(text('familyDoorWait'))||5)),stairSeconds:Math.max(3,Math.min(10,Number(text('familyStairSeconds'))||5))},animation);
     world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
     world.supermarketWork?.update(life.job,time,Math.hypot(position.x-32,position.z+11)<25,life.jobSales);
     const workKind=animation?.workKind;workTools.visible=Boolean(animation?.work&&['plant','water','harvest','feed','collect'].includes(workKind));

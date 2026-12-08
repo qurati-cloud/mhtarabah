@@ -30,3 +30,39 @@ export function homeStep(a,b,dt,speed,blocked,people=[]){
  if(blocked(x,z)||people.some(p=>Math.hypot(x-p.x,z-p.z)<.56&&Math.hypot(x-p.x,z-p.z)<Math.hypot(a.x-p.x,a.z-p.z)))return {x:a.x,z:a.z,arrived:false,moved:false};
  return {x,z,arrived:k===1,moved:true,angle:Math.atan2(dx,dz)};
 }
+
+export const upperHomeStops=[
+ {floor:0,x:-8,z:-10.5},{floor:0,x:-5.7,z:-12},{floor:0,x:-11.2,z:-8},
+ {floor:2,x:-8.5,z:-9},{floor:2,x:-11,z:-8.5},{floor:2,x:-7,z:-11},{floor:2,x:-5,z:-10.5},
+ {floor:3,x:-11,z:-8},{floor:3,x:-6.5,z:-11},{floor:3,x:-5.25,z:-8.55,seat:{x:-5.25,z:-9.18,y:6.31}}
+];
+export function stairLanding(item){
+ const f=item.flight,from=item.descending?f.end:f.start,to=item.descending?f.start:f.end;
+ return {x:f.x,z:to+Math.sign(to-from)*.46,floor:item.next};
+}
+export function familyStairPose(item,t){
+ const f=item.flight,from=item.descending?f.end:f.start,to=item.descending?f.start:f.end;
+ const startY=f.base+(item.descending?f.rise:0),endY=f.base+(item.descending?0:f.rise),landing=stairLanding(item);
+ const q=Math.max(0,Math.min(1,t));
+ if(q<.12)return {x:f.x,z:item.z+(from-item.z)*q/.12,y:startY};
+ if(q>.88)return {x:f.x,z:to+(landing.z-to)*(q-.88)/.12,y:endY};
+ const p=(q-.12)/.76,steps=f.count,st=Math.min(steps-1,Math.floor(p*steps)),sub=p*steps-st;
+ return {x:f.x,z:from+(to-from)*p,y:startY+(endY-startY)*(st+Math.min(1,sub*2.4))/steps};
+}
+export function leafHits(door,x,z,angle,margin=.32){
+ const dx=x-door.pivot.position.x,dz=z-door.pivot.position.z;
+ const along=dx*Math.cos(angle)-dz*Math.sin(angle),across=dx*Math.sin(angle)+dz*Math.cos(angle);
+ return along>-margin&&along<door.width+margin&&Math.abs(across)<margin;
+}
+export function doorSweepClear(door,from,to,people){
+ for(let i=0;i<=12;i++){const a=from+(to-from)*i/12;if(people.some(p=>leafHits(door,p.x,p.z,a,.40)))return false;}return true;
+}
+export function floorRoute(start,from,stop,stairs,blocked){
+ const dest=stop.floor??1;if(from===dest){const path=homePath(start,stop,(x,z)=>blocked(x,z,from));return path?{path,stair:null}:null;}
+ const next=from+Math.sign(dest-from),stair=stairs.find(a=>a.floor===from&&a.next===next);
+ if(!stair)return null;
+ const landing=stairLanding(stair);
+ if(blocked(landing.x,landing.z,next))return null;
+ const path=homePath(start,stair,(x,z)=>blocked(x,z,from));
+ return path?{path,stair}:null;
+}
