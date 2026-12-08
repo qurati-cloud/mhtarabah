@@ -12,7 +12,7 @@ import {cleanProperty,buyApartment,buyFurniture,placeFurniture,removeFurniture,m
 import {jobRank,cleanJobs,beginJob,advanceJob,completeJob,makeJobPlan,makeSale,validChange,carriedJobItem,lessonQuestion} from './jobs.mjs?v=346-rahhala';
 import {cleanGarage,buyVehicle,driveVehicle,serviceVehicle,carSpeed} from './garage-state.mjs?v=337-city';
 import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock,farmContractOffer,acceptFarmContract,fulfillFarmContract} from './farm-state.mjs?v=345-rahhala';
-import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=335-city';
+import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=356-rahhala';
 import {newNeeds,tickNeeds,restoreNeeds} from './needs.mjs?v=333-city';
 import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
 import {districts,cityRoads} from './districts.mjs?v=331-city';
@@ -96,7 +96,7 @@ function loadState(storage) {
   return initial;
 }
 
-export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,environment,storage,animateWork,beginMarine,beginTransit,beginSport,isDrivingTaxi=()=>false}) {
+export function bindLife(panel,{text,locations,bounds,position,motherNearby,travel,recitationAudio,cityTime,homeAction,applyOutfit,onCarPurchase,serviceCar,propertyLift,propertyTV,environment,storage,animateWork,teachingSeated=()=>false,toggleTeachingSeat=()=>false,beginMarine,beginTransit,beginSport,isDrivingTaxi=()=>false}) {
   const state=loadState(storage);
   // New needs data belongs to the selected child profile. Never move or overwrite the legacy wallet.
   const identity=[localStorage.getItem('mh-selected-owner')||'local',localStorage.getItem('mh-selected-profile')||'guest'].map(encodeURIComponent).join(':');
@@ -786,6 +786,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
     open('teach',()=>{
       careerLine(state.graded);paragraph(s.phrase);
       paragraph(text(s.group));
+      if(item?.teachingChair)button(text(teachingSeated()?'schoolStand':'schoolSit'),()=>{if(toggleTeachingSeat(item))showSchool(item);else paragraph(text('schoolSeatUnavailable'));});
       if(s.audio&&/^https:\/\//.test(s.audio))button(text('schoolAudio'),()=>{schoolAudio?.pause();schoolAudio=new Audio(s.audio);schoolAudio.play().catch(()=>paragraph(text('schoolAudioUnavailable')));});
       const key=['schoolExplain','schoolRepeat','schoolFinish','schoolFinish'][s.stage];
       if(s.stage<2)button(text(key),()=>{if(state.schoolSession!==s)return;panel.close();animateWork(item,()=>{if(state.schoolSession===s&&storage.writable?.()!==false){s.stage++;save();}},'teach');});

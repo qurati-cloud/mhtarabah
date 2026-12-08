@@ -22,6 +22,7 @@ import {sweep} from './vehicle-physics.mjs?v=325-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=335-city';
 import {mountCityCharacter} from './character.mjs?v=335-city';
+import {familyScale,homeStops,homePath,homeStep,classroomActive} from './family.mjs?v=356-rahhala';
 import {buildHouse} from './house.mjs?v=335-city';
 
 const materials = new Map();
@@ -333,12 +334,23 @@ export function createWorld(scene) {
         student.seat(true);student.avatar.scale.setScalar(.75);
         students.push(student);
       }
+      const playerChair={x:x-.7,z:z-2.40,y:.47,angle:0};
+      for(const [cx,cz,angle] of [[playerChair.x,playerChair.z,0],[x+2,z-1.45,-Math.PI/2]]){
+        const chair=new THREE.Group();chair.position.set(cx,0,cz);chair.rotation.y=angle;scene.add(chair);
+        box(chair,0,.41,0,.65,.12,.58,0x85674b);box(chair,0,.73,-.26,.65,.55,.10,0x85674b);
+        for(const dx of [-.24,.24])for(const dz of [-.20,.20])box(chair,dx,.19,dz,.075,.38,.075,0x63766c);
+      }
+      block(playerChair.x,playerChair.z,.65,.58);
       // The teacher activity is reached from the clear space in front of the board.
       const teacherMark=items.find(i=>i.kind==='teach'&&i.group===group);
-      teacherMark.x=x-.7;teacherMark.z=z-2.1;teacherMark.range=1.55;
+      teacherMark.x=x-.7;teacherMark.z=z-1.73;teacherMark.range=1.35;teacherMark.teachingChair=playerChair;
       let last=null;
-      classrooms.push({group,update(session,time,settings){
-        if(session?.group!==group)session=null;
+      classrooms.push({group,update(session,time,settings,player,floor){
+        if(!classroomActive(session,group,player,floor))session=null;
+        clerk.crouch(0);clerk.seat(Boolean(session));clerk.avatar.position.y=session ? .48 : .055;
+        clerk.avatar.rotation.y=session?-Math.PI/2:0;
+        clerk.head.rotation.y=session?Math.sin(time*.8)*.07:0;
+        for(let i=0;i<2;i++){clerk.arms[i].rotation.x=session?-.27:-.08;clerk.elbows[i].rotation.x=session?-.45:-.08;if(!session){clerk.feet[i].position.y=.12;clerk.feet[i].position.z=0;}}
         const phrase=session?.phrase??'';
         if(phrase!==last){
           ctx.fillStyle='#244d42';ctx.fillRect(0,0,1024,320);
@@ -377,26 +389,53 @@ export function createWorld(scene) {
     }
   }
   mark('homeLife',-9,-7.3,{life:true,range:.95});
-  const mother=mountCityCharacter(scene,'librarian');
-  mother.avatar.position.set(-9.55,.095,-8.45);
-  mother.avatar.scale.setScalar(1.13);
-  mark('mother',-9.30,-8.18,{life:true,range:1.08});
-  const family=[
-    {id:'father',x:-12.4,z:-7.1,kind:'familyHelp'},
-    {id:'mohammad',x:-6.7,z:-7.1,kind:'familyTable'},
-    {id:'habiba',x:-13.2,z:-8.7,kind:'familyReading'},
-    {id:'youngMan',x:-5.5,z:-10.1,kind:'familyTidy'},
-    {id:'youngWoman',x:-11.8,z:-8.0,kind:'familyHome'}
-  ].map(spec=>{
-    const model=mountCityCharacter(house,spec.id);model.avatar.position.set(spec.x,.095,spec.z);model.avatar.scale.setScalar(.85);
-    const point={...spec,model};mark(spec.kind,spec.x,spec.z+.6,{life:true,range:1.05,familyMember:spec.id});return point;
+  const householdBlocked=(x,z)=>x<-14.6||x>-3.4||z<-15||z>-6.05||floors.blocked(x,z,1)||blockers.some(b=>{
+    if(!b.leaf)return Math.abs(x-b.x)<b.w/2+.27&&Math.abs(z-b.z)<b.d/2+.27;
+    const {pivot,width}=b.leaf,angle=pivot.rotation.y,dx=x-pivot.position.x,dz=z-pivot.position.z;
+    return dx*Math.cos(angle)-dz*Math.sin(angle)>-.27&&dx*Math.cos(angle)-dz*Math.sin(angle)<width+.27&&Math.abs(dx*Math.sin(angle)+dz*Math.cos(angle))<.34;
   });
-  function updateFamily(minute,time,selected){
-    for(const person of family){
-      const a=person.model.avatar;a.visible=person.id!==selected;
-      a.rotation.y=Math.sin(time*.55+person.x)*.20;
-      person.model.head.rotation.y=Math.sin(time*.8+person.z)*.10;
-      person.model.arms[0].rotation.x=Math.sin(time*1.1+person.x)*.09;
+  const family=[
+    {id:'father',x:-12,z:-7.25,kind:'familyHelp'},
+    {id:'mohammad',x:-6.4,z:-6.7,kind:'familyTable'},
+    {id:'habiba',x:-11.5,z:-8.5,kind:'familyReading'},
+    {id:'youngMan',x:-7.35,z:-9.7,kind:'familyTidy'},
+    {id:'youngWoman',x:-9,z:-9.7,kind:'familyHome'},
+    {id:'mother',x:-9,z:-7.5,kind:'mother'}
+  ].map((spec,i)=>{
+    const model=mountCityCharacter(scene,spec.id);model.avatar.position.set(spec.x,.095,spec.z);model.avatar.scale.setScalar(familyScale[spec.id]);
+    const point={...spec,model,path:[],stop:null,wait:i*1.1,step:0,stuck:0,index:i,escorting:false};
+    mark(spec.kind,spec.x,spec.z,{life:true,range:1.25,familyMember:spec.id});point.action=items.at(-1);return point;
+  });
+  const mother=family.find(p=>p.id==='mother').model;
+  function updateFamily(minute,time,selected,dt,player,floor,careStage,mounted,settings){
+    for(const p of family){
+      const model=p.model,a=model.avatar,escort=p.id==='mother'&&careStage===1;
+      const active=p.id!==selected||escort;
+      a.visible=active&&floor!==0&&(escort||floor===1);
+      p.action.hidden=!a.visible||escort;
+      if(escort){if(!p.escorting&&p.stop?.seat&&!p.path.length)a.position.set(p.stop.x,.095,p.stop.z);p.escorting=true;p.path=[];p.stop=null;model.crouch(0);model.seat(false);a.position.y=.095;for(const foot of model.feet)foot.position.y=.12;continue;}
+      if(p.escorting){p.escorting=false;a.position.set(p.x,.095,p.z);p.wait=1;}
+      if(!active||floor!==1||Math.hypot(player.x+9,player.z+10)>40)continue;
+      const others=family.filter(q=>q!==p&&q.model.avatar.visible&&!q.escorting).map(q=>q.model.avatar.position);others.push(player);
+      if(p.stop?.seat&&mounted?.kind==='bench'&&Math.hypot(mounted.seatX-p.stop.seat.x,mounted.seatZ-p.stop.seat.z)<.7){if(!p.path.length)a.position.set(p.stop.x,.095,p.stop.z);p.stop=null;p.path=[];p.wait=0;}
+      if(p.path.length){
+        const next=homeStep(a.position,p.path[0],dt,settings.speed,householdBlocked,others);
+        if(next.moved){a.position.x=next.x;a.position.z=next.z;a.rotation.y=next.angle;p.step+=dt*8;p.stuck=0;}else if(!next.arrived)p.stuck+=dt;
+        model.crouch(0);model.seat(false);a.position.y=.095;
+        for(let i=0;i<2;i++){const s=next.moved?Math.sin(p.step+i*Math.PI):0;model.feet[i].position.set(i===0?-.12:.12,.12+Math.max(0,s)*.06,s*.15);model.arms[i].rotation.x=s*.35;}
+        if(next.arrived)p.path.shift();
+        if(p.stuck>1.6){p.path=[];p.stop=null;p.wait=1;p.stuck=0;}else if(!p.path.length)p.wait=settings.wait*(.75+(p.index%3)*.17);
+      }else{
+        p.wait-=dt;const seat=p.stop?.seat;
+        if(seat&&p.wait>0){a.position.set(seat.x,seat.y,seat.z);a.rotation.y=0;model.crouch(0);model.seat(true);}
+        else{if(seat)a.position.set(p.stop.x,.095,p.stop.z);p.stop=null;model.crouch(0);model.seat(false);for(const foot of model.feet){foot.position.y=.12;foot.position.z=0;}model.arms[0].rotation.x=Math.sin(time*.9+p.index)*.12;}
+        if(p.wait<=0){
+          const choices=homeStops.filter(s=>Math.hypot(s.x-a.position.x,s.z-a.position.z)>.9&&!others.some(o=>Math.hypot(o.x-s.x,o.z-s.z)<.85)&&!family.some(q=>q!==p&&q.stop===s)&&(!s.seat||mounted?.kind!=='bench'));
+          let chosen=false;for(let k=0;k<choices.length;k++){const s=choices[(p.index+Math.floor(minute/5)+Math.floor(time/3)+k)%choices.length];const path=homePath(a.position,s,householdBlocked);if(path?.length){p.path=path;p.stop=s;chosen=true;break;}}if(!chosen)p.wait=2;
+        }
+      }
+      model.head.rotation.y=Math.sin(time*.65+p.index)*.12;
+      p.action.x=p.stop?.seat&&!p.path.length?p.stop.x:a.position.x;p.action.z=p.stop?.seat&&!p.path.length?p.stop.z:a.position.z;
     }
   }
   mark('studySchool',-24.8,-15.1,{life:true,range:1.0});
@@ -821,7 +860,7 @@ export function createWorld(scene) {
       p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
     });
   }
-  return {outerWorld,marine,transport,sports,animals,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings){classrooms.forEach(c=>c.update(session,time,settings));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {outerWorld,marine,transport,sports,animals,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings,player,floor){classrooms.forEach(c=>c.update(session,time,settings,player,floor));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;

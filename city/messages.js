@@ -1,4 +1,9 @@
 window.mhPageTextDefaults = {
+  schoolSit:"اجلس أثناء الشرح",
+  schoolStand:"قُم وتابع الشرح",
+  schoolSeatUnavailable:"اقترب من كرسي المعلّم أولًا.",
+  familyWalkSpeed:"0.8",
+  familyWaitSeconds:"7",
   industrySupplier:"شراء المواد الأولية",
   industrySupplierHelp:"اشتر المواد التي لا تنتجها المزرعة من المورد. تدخل المواد في مخزون المستودع، ثم تنقلها إلى المصانع. الأسعار والكمية ظاهرة قبل الشراء.",
   industryBalance:"رصيدك:",

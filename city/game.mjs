@@ -7,14 +7,14 @@ import {openCityStorage} from './save.mjs?v=347-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose,cabinOrders,flightSpeed} from './aviation.mjs?v=351-rahhala';
 import {workPose,taxiDropReady} from './jobs.mjs?v=346-rahhala';
-import {avatarIds} from './family.mjs?v=335-city';
+import {avatarIds,playerScale,classroomActive} from './family.mjs?v=356-rahhala';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=355-rahhala';
+import {createWorld} from './world.mjs?v=356-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=355-rahhala';
+import {bindLife} from './life.mjs?v=356-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -75,13 +75,15 @@ async function initialize() {
   const mother=world.mother;
   const homeMother=mother.avatar.position.clone();
   const trail=[];
-  let motherStage=0,motherStep=0,motherFollowing=false;
+  let motherStage=0,motherStep=0,motherFollowing=false,teachingSeat=null;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
     isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,animateWork(item,done,kind=item?.jobPoint,seconds=null){if(!item||mounted||animation||storage.writable?.()===false)return;keys.clear();stick.set(0,0);facing=Math.atan2(item.x-position.x,item.z-position.z);const duration=Number(seconds??text('workDuration'));animation={item,start:time,duration:Number.isFinite(duration)&&duration>=.5&&duration<=5?duration:1.5,work:true,workKind:kind,done,from:position.clone()};},onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },
     motherNearby:()=>mother.avatar.position.distanceTo(position)<4,
+    teachingSeated:()=>Boolean(teachingSeat),
+    toggleTeachingSeat(item){if(!item?.teachingChair||!classroomActive(life.schoolSession,item.group,position,floor)||mounted||animation||jump>.1)return false;if(teachingSeat){teachingSeat=null;return true;}if(Math.hypot(position.x-item.x,position.z-item.z)>item.range)return false;teachingSeat={...item.teachingChair,group:item.group};position.set(item.x,0,item.z);keys.clear();stick.set(0,0);facing=teachingSeat.angle;return true;},
     beginMarine(mode,portId){return beginMarine(mode,portId);},
     beginTransit(session){return beginTransit(session);},
     beginSport(id){return beginSport(id);},
@@ -214,6 +216,7 @@ async function initialize() {
 
 
   function select(name) {
+    teachingSeat=null;
     if (character) {
       scene.remove(character.avatar);
       character.dispose();
@@ -247,7 +250,7 @@ async function initialize() {
     let winner = null;
     let distance = Infinity;
     for (const item of world.items) {
-      if ((item.floor ?? 1)!==floor) continue;
+      if (item.hidden||(item.floor ?? 1)!==floor) continue;
       if(item.building&&world.property.at(position.x,position.z)?.id!==item.building)continue;
       if(item.requiredFurniture&&!life.property.owned[item.apartment]?.[item.requiredFurniture])continue;
       if(item.kind==='propertyTV'&&!life.property.owned[item.apartment]?.tv)continue;
@@ -714,6 +717,7 @@ async function initialize() {
     direction.set(stick.x + Number(pressed.has('right')) - Number(pressed.has('left')),
       stick.y + Number(pressed.has('down')) - Number(pressed.has('up')));
     if (direction.lengthSq() > 1) direction.normalize();
+    if(teachingSeat&&(!classroomActive(life.schoolSession,teachingSeat.group,position,floor)||mounted||(!life.open&&!animation&&direction.lengthSq()>.01)||jump>.1))teachingSeat=null;
     const fast = run || keys.has('Shift');
     const driving = mounted && vehicleKinds.has(mounted.kind) && (!flight || flight.role==='pilot');
     const moving = direction.lengthSq() > 0 && (!mounted || driving) && !animation && !pendingPlane && !television.open && !life.open;
@@ -783,7 +787,7 @@ async function initialize() {
     const avatar = character.avatar;
     avatar.visible=true;
     avatar.rotation.set(0, facing, 0);
-    avatar.scale.setScalar(1);
+    avatar.scale.setScalar(playerScale(life.selectedNeeds));
     avatar.position.set(position.x, world.floors.levels[floor]+jump+(floor===1?world.surfaceHeight(position.x,position.z):0), position.z);
     for (let i=0;i<2;i++) {
       const swing = moving && !driving ? Math.sin(step + i*Math.PI) : 0;
@@ -890,6 +894,7 @@ async function initialize() {
         }
       }
     }
+    if(teachingSeat&&!mounted){seated=true;avatar.position.set(teachingSeat.x,teachingSeat.y,teachingSeat.z);avatar.rotation.y=teachingSeat.angle;}
     if(sportMode){const s=sportMode,a=s.area,rig=world.sports.rigs[a.id],y=sportHeight(a,position);avatar.position.y=y;if(a.id==='wheel'){const t=s.run.elapsed/s.duration*Math.PI*2;avatar.position.set(a.x+6*Math.cos(t),8+6*Math.sin(t),a.z);seated=true;if(rig){rig.visible=true;rig.position.copy(avatar.position);}}else if(rig){rig.visible=true;rig.position.set(position.x,y,position.z);rig.rotation.y=facing;if(a.id==='carRace'||a.id==='horseRace'){seated=true;avatar.position.y+=a.id==='horseRace'?1.45:.72;avatar.scale.setScalar(.65);}if(a.id==='swim')avatar.position.y+=.15;}}
     if(transitMode){const rig=world.transport.rigs[transitMode.session.mode];rig.visible=true;rig.position.set(position.x,world.surfaceHeight(position.x,position.z),position.z);rig.rotation.y=facing;avatar.visible=false;}
     if(marineMode){const rig=world.marine.rigs[marineMode.mode];rig.visible=true;rig.position.set(position.x,marineMode.depth,position.z);rig.rotation.y=facing;avatar.visible=marineMode.mode!=='sub'&&marineMode.mode!=='diver';avatar.position.set(position.x,marineMode.depth+.65,position.z);if(avatar.visible)seated=true;}
@@ -907,7 +912,7 @@ async function initialize() {
       const {item,start,duration,from,rotation,origin}=animation;
       const phase=Math.min(1,(time-start)/duration);
       if(animation.work){
-        const pose=workPose(animation.workKind,phase);character.arms[0].rotation.x=pose.left;character.arms[1].rotation.x=pose.right;character.elbows[1].rotation.x=pose.elbow;character.crouch(pose.bend);
+        const pose=workPose(animation.workKind,phase);character.arms[0].rotation.x=pose.left;character.arms[1].rotation.x=pose.right;character.elbows[1].rotation.x=pose.elbow;if(!teachingSeat)character.crouch(pose.bend);
         if(phase===1)queueMicrotask(animation.done);
       } else if(animation.propertyLift){
         const next=animation.next,fromY=world.floors.levels[floor],toY=world.floors.levels[next];
@@ -1090,9 +1095,8 @@ async function initialize() {
     updateMission();
     life.updateMap();
     updateMother(dt);
-    world.classroom?.update(life.schoolSession,time,life.schoolSettings());
-    mother.avatar.visible=floor!==0;
-    world.updateFamily?.(minute,time,life.selectedNeeds);
+    world.classroom?.update(life.schoolSession,time,life.schoolSettings(),position,floor);
+    world.updateFamily?.(minute,time,life.selectedNeeds,dt,position,floor,life.careStage,mounted,{speed:Math.max(.3,Math.min(1.5,Number(text('familyWalkSpeed'))||.8)),wait:Math.max(2,Math.min(25,Number(text('familyWaitSeconds'))||7))});
     world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
     world.supermarketWork?.update(life.job,time,Math.hypot(position.x-32,position.z+11)<25,life.jobSales);
     const workKind=animation?.workKind;workTools.visible=Boolean(animation?.work&&['plant','water','harvest','feed','collect'].includes(workKind));
