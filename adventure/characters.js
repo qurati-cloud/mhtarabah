@@ -71,7 +71,7 @@ function createRig(scene) {
   root.add(torso);
   const arms = [-1, 1].map(side => {
     const arm = new THREE.Bone();
-    arm.position.set(side * .19, .64, 0);
+    arm.position.set(side * .32, .54, .045);
     torso.add(arm);
     return arm;
   });
@@ -127,17 +127,17 @@ export function mountCharacters(scene, selected, onError) {
     oval(head,skin,0,-.026,front+.008,.034,.044,.045);
     oval(head,mat(0x995c50),0,-.105,front-.005,.048,.012,.012);
     for(const [i,arm] of rig.arms.entries()){
-      const s=i?1:-1;arm.rotation.z=-s*.13;
-      oval(arm,cloth,0,-.015,0,.115,.13,.115);
+      const s=i?1:-1;arm.rotation.z=s*.24;
+      oval(arm,cloth,-s*.055,-.015,0,.15,.14,.13);
       oval(arm,cloth,0,-.19,0,.105,.255,.105);
       oval(arm,trim,0,-.36,0,.087,.045,.087);
-      oval(arm,skin,0,-.445,.025,.083,.105,.075);
+      oval(arm,skin,0,-.445,.075,.09,.105,.085);
       oval(arm,skin,-s*.065,-.42,.055,.034,.055,.035);
     }
     for(const foot of rig.feet){oval(foot,cloth,0,.17,0,.115,.30,.115);oval(foot,shoe,0,-.035,.06,.11,.09,.17);}
   }
   return {avatar:local.group,arms:local.arms,feet:local.feet,peerAvatar:peer.group,
-    crouch(amount){local.torso.position.y=.80-.73*amount;local.torso.rotation.x=.60*amount;},
+    crouch(amount){local.torso.position.y=.80-.36*amount;local.torso.rotation.x=.20*amount;for(const [i,a] of local.arms.entries()){a.rotation.z=(i?1:-1)*(.24+.18*amount);a.position.z=.045+.10*amount;}},
     dispose(){for(const rig of [local,peer])scene.remove(rig.group);for(const r of resources)r.dispose();}
   };
 }
