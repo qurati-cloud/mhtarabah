@@ -98,8 +98,8 @@ export function mountCharacters(scene, selected, onError) {
   for(const rig of [local,peer]){
     rig.group.add(rig.root);
     const t=rig.torso;
-    robe(t,cloth,.08,.23,girl?.34:.29,.99);
-    oval(t,cloth,0,.49,0,.25,.23,.17);
+    robe(t,cloth,-.015,.25,girl?.34:.29,1.28);
+    oval(t,cloth,0,.49,0,girl?.25:.29,.26,.19);
     oval(t,trim,0,.61,.015,.15,.055,.13);
     oval(t,skin,0,.68,0,.085,.11,.085);
     const head=new THREE.Group();head.position.set(0,.91,0);t.add(head);
@@ -110,12 +110,12 @@ export function mountCharacters(scene, selected, onError) {
       oval(head,skin,0,.005,.16,.195,.218,.14);
     }else{
       oval(head,dark,0,.065,-.065,.268,.29,.245);
-      oval(head,skin,0,0,.045,.23,.25,.205);
+      oval(head,skin,0,-.015,.045,.225,.245,.205);
       for(const s of [-1,1]){
         oval(head,skin,s*.226,-.035,.035,.045,.075,.047);
-        oval(head,dark,s*.207,-.035,-.075,.065,.225,.14);
+        oval(head,dark,s*.207,.045,-.095,.065,.145,.14);
       }
-      for(let i=0;i<5;i++){const lock=oval(head,dark,(i-2)*.079,.195,.12,.105,.10,.14);lock.rotation.z=-.35;}
+      for(let i=0;i<5;i++){const lock=oval(head,dark,(i-2)*.079,.205,.085,.105,.085,.15);lock.rotation.z=-.18;}
     }
     const front=girl?.278:.231;
     for(const s of [-1,1]){
@@ -128,11 +128,13 @@ export function mountCharacters(scene, selected, onError) {
     oval(head,mat(0x995c50),0,-.105,front-.005,.048,.012,.012);
     for(const [i,arm] of rig.arms.entries()){
       const s=i?1:-1;arm.rotation.z=-s*.13;
-      oval(arm,cloth,0,-.17,0,.095,.24,.10);
+      oval(arm,cloth,0,-.015,0,.115,.13,.115);
+      oval(arm,cloth,0,-.19,0,.105,.255,.105);
       oval(arm,trim,0,-.36,0,.087,.045,.087);
-      oval(arm,skin,0,-.43,.015,.07,.085,.065);
+      oval(arm,skin,0,-.445,.025,.083,.105,.075);
+      oval(arm,skin,-s*.065,-.42,.055,.034,.055,.035);
     }
-    for(const foot of rig.feet)oval(foot,shoe,0,-.045,.06,.105,.075,.17);
+    for(const foot of rig.feet){oval(foot,cloth,0,.17,0,.115,.30,.115);oval(foot,shoe,0,-.035,.06,.11,.09,.17);}
   }
   return {avatar:local.group,arms:local.arms,feet:local.feet,peerAvatar:peer.group,
     crouch(amount){local.torso.position.y=.80-.73*amount;local.torso.rotation.x=.60*amount;},
