@@ -1,7 +1,7 @@
-import {industryBuilder} from './industry-world.mjs?v=354-rahhala';
+import {industryBuilder} from './industry-world.mjs?v=355-rahhala';
 import {coast} from './marine.mjs?v=350-rahhala';
 import {natureBuilder} from './nature-world.mjs?v=349-rahhala';
-import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=354-rahhala';
+import {groundHeight,surfaceHeight,terrainColor,terrainBlocked,river,lake,tunnels,terrainSites,isWater} from './terrain.mjs?v=355-rahhala';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {sectorKeys,sectorRects,sectorAt,roadRects,regionAt,regions,outerRoads} from './atlas.mjs?v=347-rahhala';
 export function createOuterWorld(scene,marine,transport,sports,animals){

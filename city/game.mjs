@@ -11,10 +11,10 @@ import {avatarIds} from './family.mjs?v=335-city';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=354-rahhala';
+import {createWorld} from './world.mjs?v=355-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=354-rahhala';
+import {bindLife} from './life.mjs?v=355-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -77,7 +77,7 @@ async function initialize() {
   const trail=[];
   let motherStage=0,motherStep=0,motherFollowing=false;
   const life=bindLife(byId('city-life'),{text,locations:world.locations,bounds:world.bounds,position:()=>position,
-    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,animateWork(item,done,kind=item?.jobPoint){if(!item||mounted||animation||storage.writable?.()===false)return;keys.clear();stick.set(0,0);facing=Math.atan2(item.x-position.x,item.z-position.z);const duration=Number(text('workDuration'));animation={item,start:time,duration:Number.isFinite(duration)&&duration>=.5&&duration<=5?duration:1.5,work:true,workKind:kind,done,from:position.clone()};},onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
+    isDrivingTaxi:()=>mounted?.kind==='taxi',recitationAudio:audio,cityTime:()=>({day,minute}),environment,storage,animateWork(item,done,kind=item?.jobPoint,seconds=null){if(!item||mounted||animation||storage.writable?.()===false)return;keys.clear();stick.set(0,0);facing=Math.atan2(item.x-position.x,item.z-position.z);const duration=Number(seconds??text('workDuration'));animation={item,start:time,duration:Number.isFinite(duration)&&duration>=.5&&duration<=5?duration:1.5,work:true,workKind:kind,done,from:position.clone()};},onCarPurchase(id){const item=world.items.find(i=>i.carId===id);if(item)item.sale=false;},serviceCar(kind){return world.items.find(i=>i.carId&&life.carInfo(i.carId)&&world.serviceAt(i.rig.position.x,i.rig.position.z)?.kind===kind)?.carId;},applyOutfit(id){if(!mounted&&!animation&&!flight)select(id);},propertyLift(item,next){if(mounted||animation||floor!==item.floor)return;keys.clear();stick.set(0,0);animation={item,start:time,duration:2.4,propertyLift:true,next,from:position.clone()};},propertyTV(){const tv=world.items.find(i=>i.kind==='television');if(tv){audio.pause();television.show(tv.screen);}},homeAction(kind){
       const item=world.items.find(i=>i.kind===(kind==='drink'?'drink':'eat'));
       if(item&&!mounted&&!animation){animation={item,start:time,duration:1.3,origin:item.prop?.position.clone(),needAction:kind};facing=Math.atan2(item.x-position.x,item.z-position.z);}
     },

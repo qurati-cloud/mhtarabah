@@ -1,3 +1,46 @@
-import {sites,raw,prices,products,route,cleanIndustry,load,deliver,produce,sell,rank,blocks,industryBlocked,industryFlat} from './industry.mjs';
+import {sites,raw,prices,products,route,cleanIndustry,load,deliver,produce,sell,rank,blocks,industryBlocked,industryFlat,supplier,buySupply,recordFinance} from './industry.mjs';
 function test(){let c=0;const ok=(v,m)=>{if(!v)throw Error(m);c++};for(let j=0;j<30;j++){const s=cleanIndustry(null),farm={wheat:4,milkFarm:4,wool:4,tomato:4};for(const p of raw){ok(!load(s,s.seq,"farm",p,5,farm),"overdraw");let seq=s.seq;ok(load(s,seq,"farm",p,4,farm),"load");ok(farm[p]===0,"deduction");ok(!load(s,seq,"farm",p,1,farm),"stale");ok(!deliver(s,s.seq,"market"),"wrong destination");seq=s.seq;ok(deliver(s,seq,"depot"),"depot");ok(!deliver(s,seq,"depot"),"duplicate");let id=route("depot",p);ok(load(s,s.seq,"depot",p,4),"dispatch");ok(deliver(s,s.seq,id),"factory");seq=s.seq;ok(produce(s,seq,id,2),"produce");ok(!produce(s,seq,id),"stale production");let out=sites.find(x=>x.id===id).output;ok(s.stock[id][out]===2,"output");while(route(id,out)!=="market"){const next=route(id,out);ok(load(s,s.seq,id,out,2),"intermediate");ok(deliver(s,s.seq,next),"intermediate delivery");ok(produce(s,s.seq,next,2),"intermediate production");id=next;out=sites.find(x=>x.id===id).output;}ok(load(s,s.seq,id,out,2),"final cargo");ok(deliver(s,s.seq,"market"),"market");seq=s.seq;ok(sell(s,seq,out,2,prices[out])?.amount===2*prices[out],"invoice");ok(!sell(s,seq,out,2,1),"duplicate sale");ok(s.stock.market[out]===0,"sale deduction");}ok(s.receipts.length===4,"four invoices");ok(JSON.stringify(cleanIndustry(s))===JSON.stringify(s),"roundtrip");ok(!produce(s,s.seq,"depot"),"invalid production");}const s=cleanIndustry(null);s.stock.depot.wheat=9999;ok(load(s,0,"farm","wheat",1,{wheat:1}),"pickup");ok(!deliver(s,s.seq,"depot")&&s.cargo.qty===1,"full storage");for(const a of sites){ok(!industryBlocked(a.x,a.z+8,.4),"dock");ok(!industryBlocked(a.x,a.z+5,.4),"entry");ok(!industryBlocked(a.x,a.z-1,.4),"machine approach");ok(industryBlocked(a.x-8,a.z,.4),"wall");ok(industryBlocked(a.x,a.z-3.8,.4),"equipment");ok(industryFlat(a.x,a.z+8)===0,"flat");}return c;}
 console.log(test()+' checks passed');
+
+function extensionTest(){let c=0;const ok=(v,m)=>{if(!v)throw Error(m);c++};
+ const old=cleanIndustry({stock:{mill:{wheat:7},market:{bread:3}},counts:{mill:8},seq:4,cargo:{from:'mill',to:'bakery',product:'flour',qty:2},receipts:[{id:3,product:'bread',qty:1,amount:14}]});
+ ok(old.stock.mill.wheat===7&&old.stock.market.bread===3&&old.counts.mill===8&&old.cargo.qty===2&&old.receipts.length===1&&old.finance.income===0,'migration');
+ for(let j=0;j<25;j++){
+   const s=cleanIndustry(null);let revenue=0,expense=0;
+   for(const p of Object.keys(supplier)){
+     const dest=route('depot',p),r=sites.find(a=>a.id===dest),qty=r.cost*2,price=supplier[p];let seq=s.seq;
+     ok(!buySupply(s,seq,p,qty,price,price*qty-1),'insufficient funds');
+     ok(!buySupply(s,seq,p,0,price,10000),'zero qty');
+     ok(buySupply(s,seq,p,qty,price,10000),'buy supply');
+     ok(!buySupply(s,seq,p,qty,price,10000),'stale purchase');
+     ok(s.stock.depot[p]===qty,'purchased quantity');
+     ok(recordFinance(s,-qty*price),'expense');expense+=qty*price;
+     ok(load(s,s.seq,'depot',p,qty),'load purchased material');
+     ok(deliver(s,s.seq,dest),'deliver material');
+     ok(!produce(s,s.seq,dest,2,r.cost+1),'configured insufficient materials');
+     seq=s.seq;ok(produce(s,seq,dest,2,r.cost),'production');
+     ok(!produce(s,seq,dest,2,r.cost),'duplicate production');
+     ok(s.stock[dest][p]===0,'material deduction');
+     let id=dest,out=r.output;
+     while(route(id,out)!=='market'){
+       const next=route(id,out);ok(Boolean(next),'valid route');
+       ok(load(s,s.seq,id,out,2)&&deliver(s,s.seq,next),'intermediate shipment');
+       ok(produce(s,s.seq,next,2),'intermediate processing');
+       id=next;out=sites.find(x=>x.id===next).output;
+     }
+     ok(load(s,s.seq,id,out,2)&&deliver(s,s.seq,'market'),'finished goods delivery');
+     seq=s.seq;const rec=sell(s,seq,out,2,prices[out]);
+     ok(rec?.amount===2*prices[out],'sale receipt');
+     ok(!sell(s,seq,out,2,prices[out]),'no duplicate sale');
+     ok(recordFinance(s,rec.amount),'income');revenue+=rec.amount;
+   }
+   ok(s.finance.income===revenue&&s.finance.expense===expense,'cash flow');
+   ok(JSON.stringify(cleanIndustry(s))===JSON.stringify(s),'save roundtrip');
+ }
+ const s=cleanIndustry(null);ok(!buySupply(s,0,'wheat',2,0,0),'no duplicate farm supplier');ok(!buySupply(s,0,'fruit',1,-1,0),'negative price');s.stock.depot.fruit=9999;ok(!buySupply(s,0,'fruit',1,1,100),'capacity');
+ ok(!recordFinance(s,Infinity),'invalid finance');ok(s.seq===0,'failures leave seq');
+ for(const a of sites){ok(!industryBlocked(a.x,a.z+8,.4),'dock');ok(!industryBlocked(a.x,a.z-1,.4),'work approach');for(const b of sites)if(b!==a)ok(Math.hypot(a.x-b.x,a.z-b.z)>26,'site separation');}
+ return c;
+}
+
+console.log(extensionTest()+' expansion checks passed');

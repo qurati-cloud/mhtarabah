@@ -1,4 +1,4 @@
-import {industryPlaces,industryPoints} from './industry.mjs?v=354-rahhala';
+import {industryPlaces,industryPoints} from './industry.mjs?v=355-rahhala';
 import {animalPlaces,animalPoints} from './animals.mjs?v=353-rahhala';
 import {animalModels} from './animals-world.mjs?v=353-rahhala';
 import {sportDestinations,sportPoints} from './sport.mjs?v=352-rahhala';
@@ -8,9 +8,9 @@ import {transportModels} from './transport-world.mjs?v=351-rahhala';
 import {seaSites,seaPoints} from './marine.mjs?v=350-rahhala';
 import {marineModels} from './marine-world.mjs?v=350-rahhala';
 import {natureAreas,naturePoints} from './nature.mjs?v=349-rahhala';
-import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=354-rahhala';
+import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=355-rahhala';
 import {coreBounds,worldBounds,regions} from './atlas.mjs?v=347-rahhala';
-import {createOuterWorld} from './outer-world.mjs?v=354-rahhala';
+import {createOuterWorld} from './outer-world.mjs?v=355-rahhala';
 import {airports} from './aviation.mjs?v=351-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
 import {buildFarm} from './farm-world.mjs?v=345-rahhala';

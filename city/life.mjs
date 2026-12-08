@@ -1,10 +1,10 @@
-import {sites as industrySites,raw as industryRaw,prices as industryPrices,products as industryProducts,industryPlaces,route as industryRoute,cleanIndustry,load as industryLoad,deliver as industryDeliver,produce as industryProduce,sell as industrySell,rank as industryRank} from './industry.mjs?v=354-rahhala';
+import {sites as industrySites,raw as industryRaw,prices as industryPrices,products as industryProducts,industryPlaces,route as industryRoute,cleanIndustry,load as industryLoad,deliver as industryDeliver,produce as industryProduce,sell as industrySell,rank as industryRank,supplier as industrySupplier,buySupply as industryBuySupply,recordFinance as industryRecordFinance} from './industry.mjs?v=355-rahhala';
 import {animalSpecies,animalServices,animalPlaces,animalProducts,capacity,cleanAnimals,adoptAnimal,renameAnimal,careAnimal,collectAnimal,breedAnimal,sellAnimalProduct} from './animals.mjs?v=353-rahhala';
 import {sportSites,sportDestinations,cleanSports,recordSport} from './sport.mjs?v=352-rahhala';
 import {stations,transportModes,cleanTransport,beginTransport,finishTransport,cargoFor,transportRoute} from './transport.mjs?v=351-rahhala';
 import {ports,modes,species,cleanMarine,discoverSea,visitPort,coast,islands} from './marine.mjs?v=350-rahhala';
 import {natureAreas,naturePoints,cleanNature,startNature,nextNature,natureTarget} from './nature.mjs?v=349-rahhala';
-import {river,lake} from './terrain.mjs?v=354-rahhala';
+import {river,lake} from './terrain.mjs?v=355-rahhala';
 import {mapMode,mapExtent,outerRoads,insideCore} from './atlas.mjs?v=347-rahhala';
 import {dailyPlan,cleanDaily,recordDaily,claimDaily,guidance} from './daily.mjs?v=341-city';
 import {airports,cleanAviation,beginAviation,serveAviation,finishAviation} from './aviation.mjs?v=351-rahhala';
@@ -1003,23 +1003,49 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
   function animalPen(item){const a=animalSpecies.find(p=>p.id===item.speciesId);if(!a)return;open(a.title,()=>{paragraph(text('animalInfo_'+a.id));if(a.reserve){paragraph(text('animalReserveOnly'));const b=button(text(state.animals.reserveSeen?'animalReserveSeen':'animalObserve'),()=>{if(animalCommit(s=>{if(s.reserveSeen)return false;s.reserveSeen=true;return true;}))animalPen(item);});b.disabled=state.animals.reserveSeen;return;}const owned=state.animals.animals.filter(p=>p.species===a.id);paragraph(number.format(owned.length)+' / '+number.format(capacity));for(const p of owned)button((p.name||text(a.title))+' · '+text(p.sex==='male'?'animalMale':'animalFemale')+' · '+text(p.young?'animalYoung':'animalAdult'),()=>animalDetail(p,item));if(owned.length>=capacity)return;const price=Math.floor(numberSetting(text('animalPrice_'+a.id),a.price,0,10000));paragraph(text('animalAdopt')+' · '+number.format(price)+' '+text('coins'));const name=animalNameField();for(const sex of ['male','female'])button(text('animalAdopt')+' · '+text(sex==='male'?'animalMale':'animalFemale'),()=>{const old=cleanAnimals(state.animals),moneyBefore=state.money,ledger=state.ledger.slice();if(state.money<price){paragraph(text('notEnough'));return;}if(!adoptAnimal(state.animals,a.id,sex,name.value,animalId())||!debit(price,'ledgerAnimalAdopt')||!save()){state.animals=old;state.money=moneyBefore;state.ledger=ledger;return;}animalPen(item);});});}
   function animalService(item){const vet=item.serviceId==='vet';open(vet?'animalVet':'animalMarket',()=>{if(vet){paragraph(text('animalVetInfo'));for(const a of state.animals.animals)button((a.name||text('animal_'+a.species))+' · '+text('animalCheckup'),()=>{if(animalCommit(s=>careAnimal(s,a.id,'vet')))animalService(item);});}else{industryPickup('animals',state.animals.stock,()=>animalService(item));for(const p of animalProducts){const qty=state.animals.stock[p],price=Math.floor(numberSetting(text('animalProductPrice_'+p),5,0,1000));paragraph(text('animalProduct_'+p)+' · '+number.format(qty));if(qty>0)button(text('animalSell')+' · '+number.format(qty*price)+' '+text('coins'),()=>{const old=cleanAnimals(state.animals),amount=sellAnimalProduct(state.animals,p,qty,price);if(amount===null)return;if(!earn(amount,'ledgerAnimalSale')){state.animals=old;return;}dailyEvent('sale');animalService(item);});}}});}
   function animalGuide(){open('animalGuide',()=>{paragraph(text('animalNoPenalty'));for(const a of animalPlaces){const sp=animalSpecies.find(s=>s.title===a.title);if(sp&&!sp.reserve)paragraph(text(a.title)+' · '+number.format(state.animals.animals.filter(p=>p.species===sp.id).length));button(text(a.title),()=>map(a,'world'));}});}
-  function industryCommit(action,wage=0,reason='ledgerIndustryWork'){
-    if(storage.writable?.()===false||!Number.isSafeInteger(wage)||wage<0||!Number.isSafeInteger(state.money+wage))return false;
-    const old=cleanIndustry(state.industry),farmOld={...state.farm.stock},animalOld={...state.animals.stock};
+  function industryCommit(action,amount=0,reason='ledgerIndustryWork'){
+    if(storage.writable?.()===false||!Number.isSafeInteger(amount)||!Number.isSafeInteger(state.money+amount)||state.money+amount<0)return false;
+    const old=cleanIndustry(state.industry),farmOld={...state.farm.stock},animalOld={...state.animals.stock},moneyOld=state.money,ledgerOld=state.ledger.slice();
+    const rollback=()=>{state.industry=old;Object.assign(state.farm.stock,farmOld);Object.assign(state.animals.stock,animalOld);state.money=moneyOld;state.ledger=ledgerOld;bank.textContent=money();};
     if(!action(state.industry))return false;
-    if(!(wage?earn(wage,reason):save())){state.industry=old;Object.assign(state.farm.stock,farmOld);Object.assign(state.animals.stock,animalOld);return false;}return true;
+    if(!industryRecordFinance(state.industry,amount)){rollback();return false;}
+    const ok=amount>0?earn(amount,reason):amount<0?(debit(-amount,reason)&&save()):save();
+    if(!ok){rollback();return false;}return true;
   }
   const industryQty=(p,n)=>text('industryProduct_'+p)+' × '+number.format(n);
   const industryLimit=()=>Math.floor(numberSetting(text('industryCargoLimit'),5,1,20));
   function industryCargoInfo(){const c=state.industry.cargo;if(!c){paragraph(text('industryCargoEmpty'));return;}paragraph(text('industryCargo')+' · '+industryQty(c.product,c.qty)+' · '+text('industry_'+c.to));const dest=industryPlaces.find(p=>p.title==='industry_'+c.to);if(dest)button(text('navigationStart')+' · '+text(dest.title),()=>map(dest,'world'));}
   function industryPickup(from,inventory,back){paragraph(text('industryPickup'));industryCargoInfo();if(state.industry.cargo)return;const seq=state.industry.seq;for(const p of industryRaw){const n=Math.min(inventory[p]||0,industryLimit());if(n)button(text('industryLoad')+' · '+industryQty(p,n),()=>{if(industryCommit(s=>industryLoad(s,seq,from,p,n,inventory)))back();else paragraph(text('industryFailed'));});}}
-  function industryGuide(){open('industryGuide',()=>{paragraph(text('industryHelp'));industryCargoInfo();for(const a of industryPlaces)button(text(a.title),()=>map(a,'world'));for(const k of ['farmSell','animalMarket']){const p=locations.find(p=>p.title===k);if(p)button(text(k),()=>map(p,k==='farmSell'?true:'world'));}paragraph(text('industryDeliveries')+' '+number.format(state.industry.deliveries));for(const r of [...state.industry.receipts].reverse().slice(0,10))paragraph(text('industryReceipt')+' '+number.format(r.id)+' · '+industryQty(r.product,r.qty)+' · '+number.format(r.amount)+' '+text('coins'));});}
+  function industrySupplierPanel(item){open('industrySupplier',()=>{
+    paragraph(text('industrySupplierHelp'));paragraph(text('industryBalance')+' '+money());
+    const seq=state.industry.seq;
+    for(const p of Object.keys(industrySupplier)){
+      const price=Math.floor(numberSetting(text('industrySupplyPrice_'+p),industrySupplier[p],0,10000)),stock=state.industry.stock.depot[p];
+      paragraph(industryQty(p,stock)+' · '+number.format(price)+' '+text('coins'));
+      for(const n of [...new Set([1,industryLimit()])]){
+        const b=button(text('industryBuy')+' · '+industryQty(p,n)+' · '+number.format(n*price)+' '+text('coins'),()=>{
+          if(industryCommit(s=>industryBuySupply(s,seq,p,n,price,state.money),-n*price,'ledgerIndustrySupply'))industrySupplierPanel(item);else paragraph(text('industryFailed'));
+        });
+        b.disabled=state.money<n*price||stock+n>9999;
+      }
+    }
+    button(text('industryBack'),()=>industryPanel(item));
+  });}
+  function industryFinancePanel(){open('industryFinance',()=>{
+    const a=state.industry.finance;
+    paragraph(text('industryFinanceHelp'));
+    paragraph(text('industryIncome')+' '+number.format(a.income)+' '+text('coins'));
+    paragraph(text('industryExpenses')+' '+number.format(a.expense)+' '+text('coins'));
+    paragraph(text('industryNet')+' '+number.format(a.income-a.expense)+' '+text('coins'));
+    button(text('industryBack'),industryGuide);
+  });}
+  function industryGuide(){open('industryGuide',()=>{paragraph(text('industryHelp'));button(text('industryFinance'),industryFinancePanel);industryCargoInfo();for(const a of industryPlaces)button(text(a.title),()=>map(a,'world'));for(const k of ['farmSell','animalMarket']){const p=locations.find(p=>p.title===k);if(p)button(text(k),()=>map(p,k==='farmSell'?true:'world'));}paragraph(text('industryDeliveries')+' '+number.format(state.industry.deliveries));for(const r of [...state.industry.receipts].reverse().slice(0,10))paragraph(text('industryReceipt')+' '+number.format(r.id)+' · '+industryQty(r.product,r.qty)+' · '+number.format(r.amount)+' '+text('coins'));});}
   function industryPanel(item){const site=industrySites.find(s=>s.id===item.siteId);if(!site)return;open('industry_'+site.id,()=>{
     const s=state.industry,seq=s.seq,inv=s.stock[site.id];paragraph(text('industryStock'));for(const p of industryProducts)if(inv[p])paragraph(industryQty(p,inv[p]));
-    if(item.kind==='industryDock'){industryCargoInfo();if(s.cargo?.to===site.id){const wage=Math.floor(numberSetting(text('industryDeliveryWage'),3,0,1000));button(text('industryUnload')+' · '+number.format(wage)+' '+text('coins'),()=>{if(industryCommit(v=>industryDeliver(v,seq,site.id),wage,'ledgerIndustryDelivery'))industryPanel(item);else paragraph(text('industryFailed'));});}
+    if(item.kind==='industryDock'){industryCargoInfo();if(site.id==='depot')button(text('industrySupplier'),()=>industrySupplierPanel(item));if(s.cargo?.to===site.id){const wage=Math.floor(numberSetting(text('industryDeliveryWage'),3,0,1000));button(text('industryUnload')+' · '+number.format(wage)+' '+text('coins'),()=>{if(industryCommit(v=>industryDeliver(v,seq,site.id),wage,'ledgerIndustryDelivery'))industryPanel(item);else paragraph(text('industryFailed'));});}
       if(!s.cargo)for(const p of industryProducts){if(!inv[p]||!industryRoute(site.id,p))continue;const n=Math.min(inv[p],industryLimit());button(text('industryLoad')+' · '+industryQty(p,n),()=>{if(industryCommit(v=>industryLoad(v,seq,site.id,p,n)))industryPanel(item);else paragraph(text('industryFailed'));});}if(site.id!=='depot')paragraph(text('industryEnter'));
-    }else if(site.input){const rank=industryRank(s.counts[site.id]),batches=Math.min(1+rank,3,Math.floor(inv[site.input]/site.cost),9999-inv[site.output]),wage=Math.floor(numberSetting(text('industryWage_'+site.id),site.wage,0,1000));paragraph(text('industryRecipe')+' · '+industryQty(site.input,site.cost)+' → '+industryQty(site.output,1));paragraph(text('industryExperience')+' '+number.format(s.counts[site.id])+' · '+text('industryRank_'+rank));
-      if(batches>0)for(let n=1;n<=batches;n++)button(text('industryProcess')+' · '+industryQty(site.output,n)+' · '+number.format(wage*n)+' '+text('coins'),()=>{panel.close();animateWork(item,()=>{if(industryCommit(v=>industryProduce(v,seq,site.id,n),wage*n))industryPanel(item);else open('industry_'+site.id,()=>paragraph(text('industryFailed')));},'collect');});else paragraph(text('industryMissing'));
+    }else if(site.input){const rank=industryRank(s.counts[site.id]),cost=Math.floor(numberSetting(text('industryCost_'+site.id),site.cost,1,20)),batches=Math.min(1+rank,3,Math.floor(inv[site.input]/cost),9999-inv[site.output]),wage=Math.floor(numberSetting(text('industryWage_'+site.id),site.wage,0,1000)),duration=numberSetting(text('industryDuration_'+site.id),2,0.5,5);paragraph(text('industryRecipe')+' · '+industryQty(site.input,cost)+' → '+industryQty(site.output,1));paragraph(text('industryExperience')+' '+number.format(s.counts[site.id])+' · '+text('industryRank_'+rank));
+      if(batches>0)for(let n=1;n<=batches;n++)button(text('industryProcess')+' · '+industryQty(site.output,n)+' · '+number.format(wage*n)+' '+text('coins'),()=>{panel.close();animateWork(item,()=>{if(industryCommit(v=>industryProduce(v,seq,site.id,n,cost),wage*n))industryPanel(item);else open('industry_'+site.id,()=>paragraph(text('industryFailed')));},'collect',duration);});else paragraph(text('industryMissing'));
     }else if(site.id==='market'){for(const p of Object.keys(industryPrices)){if(!inv[p])continue;const n=Math.min(20,inv[p]),price=Math.floor(numberSetting(text('industryPrice_'+p),industryPrices[p],0,10000));button(text('industrySell')+' · '+industryQty(p,n)+' · '+number.format(n*price)+' '+text('coins'),()=>{if(industryCommit(v=>Boolean(industrySell(v,seq,p,n,price)),n*price,'ledgerIndustrySale'))industryPanel(item);else paragraph(text('industryFailed'));});}for(const r of [...s.receipts].reverse().slice(0,5))paragraph(text('industryReceipt')+' '+number.format(r.id)+' · '+industryQty(r.product,r.qty)+' · '+number.format(r.amount)+' '+text('coins'));}
     button(text('industryGuide'),industryGuide);
   });}
