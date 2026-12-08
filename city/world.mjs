@@ -22,7 +22,7 @@ import {sweep} from './vehicle-physics.mjs?v=325-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {buildFloors} from './floors.mjs?v=335-city';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {familyScale,homeStops,homeStep,classroomActive,upperHomeStops,stairLanding,familyStairPose,leafHits,doorSweepClear,floorRoute} from './family.mjs?v=357-rahhala';
+import {familyScale,homeStops,homeStep,classroomActive,upperHomeStops,stairLanding,familyStairPose,leafHits,doorSweepClear,floorRoute,activityStops,familyActivityOrder,activityPose} from './family.mjs?v=358-rahhala';
 import {buildHouse} from './house.mjs?v=335-city';
 
 const materials = new Map();
@@ -410,6 +410,30 @@ export function createWorld(scene) {
     mark(spec.kind,spec.x,spec.z,{life:true,range:1.25,familyMember:spec.id});point.action=items.at(-1);return point;
   });
   const mother=family.find(p=>p.id==='mother').model;
+  const activityHand=new THREE.Vector3();
+  for(const p of family){
+    const root=new THREE.Group();scene.add(root);root.visible=false;
+    const book=new THREE.Group(),spoon=new THREE.Group(),plate=new THREE.Group(),cloth=new THREE.Group();root.add(book,spoon,plate,cloth);
+    box(book,-.095,0,0,.19,.025,.25,0xf1e3bd);box(book,.095,0,0,.19,.025,.25,0xf1e3bd);box(book,0,-.025,0,.4,.025,.27,0x406b79);
+    for(const side of [-1,1])for(let i=0;i<4;i++)box(book,side*.095,.014,-.07+i*.045,.13,.002,.008,0xa19a83);
+    box(spoon,0,0,.13,.045,.035,.30,0x9d7954);round(spoon,new THREE.SphereGeometry(.065,8,6),0,0,.30,0xae8762).scale.set(.8,.35,1.3);
+    round(plate,new THREE.CylinderGeometry(.15,.135,.035,16),0,0,0,0xf4ead7);
+    box(cloth,0,0,0,.18,.045,.17,0x7aa8a6);
+    p.props={root,book,spoon,plate,cloth};p.previousActivity=null;p.activityTime=0;
+  }
+  function displayActivity(p,kind,dt){
+    const model=p.model,a=model.avatar,props=p.props;
+    if(!kind){props.root.visible=false;p.action.activity=null;p.activityTime=0;return;}
+    p.action.activity=kind;p.activityTime+=dt;
+    const pose=activityPose(kind,p.activityTime);
+    a.rotation.y=p.stop.angle??0;
+    if(!p.stop.seat)model.crouch(pose.bend);
+    model.arms[0].rotation.x=pose.left;model.arms[1].rotation.x=pose.right;
+    model.elbows[0].rotation.x=pose.elbow;model.elbows[1].rotation.x=pose.elbow;
+    model.head.rotation.x=pose.head;
+    props.root.visible=a.visible&&Boolean(pose.prop);
+    if(props.root.visible){for(const name of ['book','spoon','plate','cloth'])props[name].visible=name===pose.prop;model.hand(activityHand);props.root.position.copy(activityHand);props.root.rotation.set(0,a.rotation.y,0);}
+  }
   const height=f=>floors.levels[f]+(f===1?.095:0);
   function walkPose(p,moving,dt){
     const model=p.model;if(moving)p.step+=dt*8;model.crouch(0);model.seat(false);
@@ -438,9 +462,10 @@ export function createWorld(scene) {
       const model=p.model,a=model.avatar,escort=p.id==='mother'&&careStage===1,active=p.id!==selected||escort;
       a.visible=active&&(escort?floor!==0:p.climb?(floor===p.floor||floor===p.climb.item.next):floor===p.floor);
       p.action.hidden=!a.visible||escort||Boolean(p.climb);p.action.floor=p.floor;
+      if(!a.visible||escort||p.climb||p.path.length||!active){p.props.root.visible=false;p.action.activity=null;p.activityTime=0;model.head.rotation.x=0;}
       if(escort){if(!p.escorting&&p.stop?.seat&&!p.path.length)a.position.set(p.stop.x,.095,p.stop.z);p.escorting=true;p.path=[];p.stop=p.goal=p.stair=p.climb=null;model.crouch(0);model.seat(false);a.position.y=.095;for(const foot of model.feet)foot.position.y=.12;continue;}
       if(p.escorting){p.escorting=false;p.floor=1;a.position.set(p.x,.095,p.z);p.wait=1;}
-      if(!near)continue;
+      if(!near){p.props.root.visible=false;continue;}
       // Finish a started stair traversal even if the player switches to that family member.
       if(p.climb){
         const q=p.climb;q.t=Math.min(1,q.t+dt/settings.stairSeconds);const pose=familyStairPose(q.item,q.t);
@@ -457,7 +482,7 @@ export function createWorld(scene) {
         walkPose(p,next.moved,dt);a.position.y=height(p.floor);
         if(next.arrived)p.path.shift();
         if(p.stuck>4){p.path=[];p.stop=p.goal=p.stair=null;p.wait=1;p.stuck=0;}
-        else if(!p.path.length&&!p.stair){p.stop=p.goal;p.goal=null;p.wait=settings.wait*(.75+(p.index%3)*.17);}
+        else if(!p.path.length&&!p.stair){p.stop=p.goal;p.goal=null;p.wait=(p.stop?.activity?settings.activitySeconds:settings.wait)*(.75+(p.index%3)*.17);}
       }else if(p.stair){
         const item=p.stair,landing=stairLanding(item);
         const busy=family.some(q=>q!==p&&q.climb&&q.climb.item.flight===item.flight)||playerAnimation?.item?.flight===item.flight||others.some(q=>Math.hypot(q.x-item.x,q.z-item.z)<.65)||family.some(q=>q!==p&&q.floor===item.next&&Math.hypot(q.model.avatar.position.x-landing.x,q.model.avatar.position.z-landing.z)<.65)||(floor===item.next&&Math.hypot(player.x-landing.x,player.z-landing.z)<.65);
@@ -466,17 +491,19 @@ export function createWorld(scene) {
       }else{
         p.wait-=dt;const seat=p.stop?.seat;
         if(seat&&p.wait>0){a.position.set(seat.x,seat.y,seat.z);a.rotation.y=0;model.crouch(0);model.seat(true);}
-        else{if(seat)a.position.set(p.stop.x,height(p.floor),p.stop.z);p.stop=null;walkPose(p,false,dt);model.arms[0].rotation.x=Math.sin(time*.9+p.index)*.12;}
+        else{if(seat)a.position.set(p.stop.x,height(p.floor),p.stop.z);if(p.wait<=0){if(p.stop?.activity)p.previousActivity=p.stop.activity;p.stop=null;}walkPose(p,false,dt);model.arms[0].rotation.x=Math.sin(time*.9+p.index)*.12;}
+        displayActivity(p,p.wait>0?p.stop?.activity:null,dt);
         if(p.wait<=0){
-          const candidates=p.id==='mother'?homeStops:[...homeStops,...upperHomeStops];
-          const choices=candidates.filter(s=>((s.floor??1)!==p.floor||Math.hypot(s.x-a.position.x,s.z-a.position.z)>.9)&&!family.some(q=>q!==p&&(q.stop===s||q.goal===s))&&(!s.seat||!(mounted?.kind==='bench'&&floor===(s.floor??1))));
+          const routine=familyActivityOrder(p.id,minute,p.index+Math.floor(time/12),p.previousActivity);
+          const candidates=[...routine,...(p.id==='mother'?homeStops:[...homeStops,...upperHomeStops])];
+          const choices=candidates.filter(s=>((s.floor??1)!==p.floor||Math.hypot(s.x-a.position.x,s.z-a.position.z)>.9)&&!family.some(q=>q!==p&&[q.stop,q.goal].some(a=>a&&(a.floor??1)===(s.floor??1)&&Math.hypot(a.x-s.x,a.z-s.z)<.75))&&(!s.seat||!(mounted?.kind==='bench'&&floor===(s.floor??1))));
           const attempt=s=>floorRoute(a.position,p.floor,s,homeStairs,(x,z,f)=>householdBlocked(x,z,f,true));
           let route=p.goal?attempt(p.goal):null;if(!route)p.goal=null;
-          if(!route)for(let k=0;k<choices.length;k++){const s=choices[(p.index+Math.floor(minute/5)+Math.floor(time/3)+k)%choices.length];route=attempt(s);if(route){p.goal=s;break;}}
+          if(!route)for(let k=0;k<choices.length;k++){const s=choices[k];route=attempt(s);if(route){p.goal=s;break;}}
           if(route){p.path=route.path;p.stair=route.stair;p.stuck=0;}else p.wait=2;
         }
       }
-      model.head.rotation.y=Math.sin(time*.65+p.index)*.12;
+      model.head.rotation.y=Math.sin(time*.65+p.index)*.12;if(!p.action.activity)model.head.rotation.x=0;
       p.action.x=p.stop?.seat&&!p.path.length?p.stop.x:a.position.x;p.action.z=p.stop?.seat&&!p.path.length?p.stop.z:a.position.z;
     }
   }

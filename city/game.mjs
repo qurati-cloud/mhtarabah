@@ -7,14 +7,14 @@ import {openCityStorage} from './save.mjs?v=347-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
 import {airports,routePose,cabinOrders,flightSpeed} from './aviation.mjs?v=351-rahhala';
 import {workPose,taxiDropReady} from './jobs.mjs?v=346-rahhala';
-import {avatarIds,playerScale,classroomActive} from './family.mjs?v=357-rahhala';
+import {avatarIds,playerScale,classroomActive} from './family.mjs?v=358-rahhala';
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=357-rahhala';
+import {createWorld} from './world.mjs?v=358-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=356-rahhala';
+import {bindLife} from './life.mjs?v=358-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -1087,7 +1087,7 @@ async function initialize() {
     }
     const label = atTaxiStop() ? 'dropTaxi' : mounted ? (vehicleKinds.has(mounted.kind) ? 'leave' : 'stand') :
       target?.kind === 'door' && target.door.open ? 'closeDoor' : target?.kind ?? 'action';
-    const labelText = sportMode?text(sportMode.run.finished?'sportFinish':'sportNext'):target?.kind==='industryDock'||target?.kind==='industryMachine'?text(target.kind)+' · '+text('industry_'+target.siteId):target?.kind==='animalPen'?text('animal_'+target.speciesId):target?.kind==='animalService'?text(target.serviceId==='vet'?'animalVet':'animalMarket'):target?.kind==='sportStart'?text('sport_'+target.sportId):transitMode?text(transitMode.arrived?'transportArrive':'transportOnRoute'):target?.kind==='transportStation'?text('transportStation'):marineMode?text(['diver','sub'].includes(marineMode.mode)&&findSpecies(position.x,position.z,marineMode.depth)?'seaObserve':'seaDock'):target?.kind==='seaPort'?text('seaHarbor'):target?.kind==='natureStop'?text('natureStep_'+target.step):target?.kind==='natureStart'?text('nature_'+target.areaId):target?.kind==='jobPoint'?text('jobPoint_'+target.jobPoint):target?.kind==='jobDesk'?text('job_'+target.jobKind):target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
+    const labelText = sportMode?text(sportMode.run.finished?'sportFinish':'sportNext'):target?.familyMember&&target.activity?text('familyMember_'+target.familyMember)+' · '+text('familyActivity_'+target.activity):target?.kind==='industryDock'||target?.kind==='industryMachine'?text(target.kind)+' · '+text('industry_'+target.siteId):target?.kind==='animalPen'?text('animal_'+target.speciesId):target?.kind==='animalService'?text(target.serviceId==='vet'?'animalVet':'animalMarket'):target?.kind==='sportStart'?text('sport_'+target.sportId):transitMode?text(transitMode.arrived?'transportArrive':'transportOnRoute'):target?.kind==='transportStation'?text('transportStation'):marineMode?text(['diver','sub'].includes(marineMode.mode)&&findSpecies(position.x,position.z,marineMode.depth)?'seaObserve':'seaDock'):target?.kind==='seaPort'?text('seaHarbor'):target?.kind==='natureStop'?text('natureStep_'+target.step):target?.kind==='natureStart'?text('nature_'+target.areaId):target?.kind==='jobPoint'?text('jobPoint_'+target.jobPoint):target?.kind==='jobDesk'?text('job_'+target.jobKind):target?.sale&&!mounted?text('carShowroom'):label.startsWith('cart-') ? text('cartAdd')+' '+text(label.slice(5)) : label==='teach'&&target?.group ? text('teach')+' · '+text(target.group) : text(label);
     if (lastAction !== labelText || action.textContent !== labelText) {
       action.textContent = labelText;
       lastAction = labelText;
@@ -1098,7 +1098,7 @@ async function initialize() {
     life.updateMap();
     updateMother(dt);
     world.classroom?.update(life.schoolSession,time,life.schoolSettings(),position,floor);
-    world.updateFamily?.(minute,time,life.selectedNeeds,dt,position,floor,life.careStage,mounted,{speed:Math.max(.3,Math.min(1.5,Number(text('familyWalkSpeed'))||.8)),wait:Math.max(2,Math.min(25,Number(text('familyWaitSeconds'))||7)),doorWait:Math.max(2,Math.min(20,Number(text('familyDoorWait'))||5)),stairSeconds:Math.max(3,Math.min(10,Number(text('familyStairSeconds'))||5))},animation);
+    world.updateFamily?.(minute,time,life.selectedNeeds,dt,position,floor,life.careStage,mounted,{speed:Math.max(.3,Math.min(1.5,Number(text('familyWalkSpeed'))||.8)),wait:Math.max(2,Math.min(25,Number(text('familyWaitSeconds'))||7)),doorWait:Math.max(2,Math.min(20,Number(text('familyDoorWait'))||5)),stairSeconds:Math.max(3,Math.min(10,Number(text('familyStairSeconds'))||5)),activitySeconds:Math.max(4,Math.min(45,Number(text('familyActivitySeconds'))||12))},animation);
     world.farm.update(life.farmView(),time,Math.hypot(position.x+91,position.z-12)<75);
     world.supermarketWork?.update(life.job,time,Math.hypot(position.x-32,position.z+11)<25,life.jobSales);
     const workKind=animation?.workKind;workTools.visible=Boolean(animation?.work&&['plant','water','harvest','feed','collect'].includes(workKind));

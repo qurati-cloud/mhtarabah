@@ -66,3 +66,30 @@ export function floorRoute(start,from,stop,stairs,blocked){
  const path=homePath(start,stair,(x,z)=>blocked(x,z,from));
  return path?{path,stair}:null;
 }
+
+export const activityStops=[
+ {x:-13.35,z:-8.65,seat:{x:-13.35,z:-9.45,y:.63},activity:'read',angle:0},
+ {x:-6.15,z:-7.22,activity:'table',angle:Math.PI},
+ {x:-4.4,z:-9.05,activity:'cook',angle:Math.PI/2},
+ {x:-12,z:-7.25,activity:'tidy',angle:Math.PI/2},
+ {x:-4.55,z:-12.9,activity:'wash',angle:Math.PI/2},
+ {floor:2,x:-13.35,z:-8.55,activity:'study',angle:Math.PI},
+ {floor:0,x:-5.7,z:-12,activity:'tidy',angle:Math.PI},
+ {floor:3,x:-5.25,z:-8.55,seat:{x:-5.25,z:-9.18,y:6.31},activity:'read',angle:0}
+];
+export function familyActivityOrder(id,minute,index,previous){
+ const hour=((Math.floor(minute/60)%24)+24)%24,meal=(hour>=6&&hour<9)||(hour>=12&&hour<15)||(hour>=18&&hour<21),child=id==='mohammad'||id==='habiba';
+ const stops=activityStops.filter(s=>!(child&&s.activity==='cook')&&!(id==='mother'&&(s.floor??1)!==1));
+ return stops.map((s,i)=>({s,score:(meal&&['cook','table'].includes(s.activity)?5:0)+(child&&['read','study'].includes(s.activity)?3:0)+(s.activity==='wash'&&hour<9?2:0)+(s.activity===previous?-8:0)+((i+index)%stops.length)/stops.length})).sort((a,b)=>b.score-a.score).map(a=>a.s);
+}
+export function activityPose(kind,t){
+ const s=Math.sin(t*3),c=Math.cos(t*3),base={left:-.18,right:-.18,elbow:-.25,bend:0,head:0,prop:null};
+ switch(kind){
+ case 'read':case 'study':return {...base,left:-.8,right:-.9,elbow:-.9,head:.22+s*.025,prop:'book'};
+ case 'cook':return {...base,left:-.65,right:-.95+s*.2,elbow:-.7+c*.15,head:.12,prop:'spoon'};
+ case 'table':return {...base,left:-.75,right:-.9+s*.27,elbow:-.65,head:.10,prop:'plate'};
+ case 'tidy':return {...base,left:-.5,right:-.85+s*.34,elbow:-.35,bend:.23+.08*c,head:.15,prop:'cloth'};
+ case 'wash':return {...base,left:-.8+s*.1,right:-.8-s*.1,elbow:-.9,head:.18};
+ default:return base;
+ }
+}

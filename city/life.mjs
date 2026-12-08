@@ -12,7 +12,7 @@ import {cleanProperty,buyApartment,buyFurniture,placeFurniture,removeFurniture,m
 import {jobRank,cleanJobs,beginJob,advanceJob,completeJob,makeJobPlan,makeSale,validChange,carriedJobItem,lessonQuestion} from './jobs.mjs?v=346-rahhala';
 import {cleanGarage,buyVehicle,driveVehicle,serviceVehicle,carSpeed} from './garage-state.mjs?v=337-city';
 import {cleanFarm,cropStage,plant,water,harvest,feed,collect,sellStock,farmContractOffer,acceptFarmContract,fulfillFarmContract} from './farm-state.mjs?v=345-rahhala';
-import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=356-rahhala';
+import {avatarIds,outfitDefaults,cleanOutfit,familyTasks,familyDone,finishFamily} from './family.mjs?v=358-rahhala';
 import {newNeeds,tickNeeds,restoreNeeds} from './needs.mjs?v=333-city';
 import {loadRoadLessons,nextLesson,numberSetting,loadQuranCatalog} from './education.mjs?v=328-city';
 import {districts,cityRoads} from './districts.mjs?v=331-city';

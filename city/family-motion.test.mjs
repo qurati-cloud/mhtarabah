@@ -1,4 +1,4 @@
-import {familyScale,playerScale,homePath,homeStep,classroomActive,stairLanding,familyStairPose,leafHits,doorSweepClear} from './family.mjs';
+import {familyScale,playerScale,homePath,homeStep,classroomActive,stairLanding,familyStairPose,leafHits,doorSweepClear,activityStops,familyActivityOrder,activityPose} from './family.mjs';
 
 function test(){let n=0;const ok=(v,msg)=>{if(!v)throw Error(msg);n++};
  ok(familyScale.father>familyScale.mohammad*1.3,'adult family scale');ok(playerScale('father')>playerScale('mohammad'),'adult player scale');
@@ -20,3 +20,14 @@ function extended(){let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++};
  return n;}
 
 console.log(extended()+' stairs and door checks passed');
+
+function routineTests(){let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++};
+ for(const id of ['father','mother','mohammad','habiba','youngMan','youngWoman'])for(let hour=0;hour<24;hour++)for(let i=0;i<4;i++){
+ const a=familyActivityOrder(id,hour*60,i,'read');ok(a.length>3,'enough activities');ok(new Set(a).size===a.length,'unique order');ok(a[0].activity!=='read','avoid previous');if(id==='mother')ok(a.every(s=>(s.floor??1)===1),'escort floor');if(['mohammad','habiba'].includes(id))ok(!a.some(s=>s.activity==='cook'),'no child cooking');
+ if(['father','mother'].includes(id)&&[7,13,19].includes(hour))ok(['cook','table'].includes(a[0].activity),'meal schedule');
+ for(const spot of a){const p=activityPose(spot.activity,hour+i);ok(['left','right','elbow','bend','head'].every(k=>Number.isFinite(p[k])),'finite pose');ok(p.bend>=0&&p.bend<1,'bend bound');}
+ }
+ for(const a of activityStops)ok(typeof a.activity==='string','defined stop');
+ return n;}
+
+console.log(routineTests()+' routine checks passed');
