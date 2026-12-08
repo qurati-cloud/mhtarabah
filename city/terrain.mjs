@@ -1,3 +1,4 @@
+import {industryFlat,industryBlocked} from './industry.mjs?v=354-rahhala';
 import {animalFlat,animalBlocked} from './animals.mjs?v=353-rahhala';
 import {sportFlat,sportBlocked} from './sport.mjs?v=352-rahhala';
 import {transportFlat,stationBlocked} from './transport.mjs?v=351-rahhala';
@@ -20,7 +21,7 @@ export function groundHeight(x,z){
  let height=1.3+1.2*Math.sin(x*.017)*Math.cos(z*.014)+.55*Math.sin((x+z)*.035);
  for(const [px,pz,rad,amp] of peaks){const d=Math.hypot(x-px,z-pz)/rad;if(d<1)height+=amp*(1-d*d)**2;}
  let arrival=Infinity;for(const p of pads)arrival=Math.min(arrival,Math.hypot(x-p.x,z-p.z));
- height=Math.max(0,height)*natureFlat(x,z)*transportFlat(x,z)*sportFlat(x,z)*animalFlat(x,z)*smooth((roadDistance(x,z)-4)/15)*smooth(Math.max(Math.abs(x)-coreBounds.x,Math.abs(z)-coreBounds.z)/24)*smooth((arrival-8)/18);
+ height=Math.max(0,height)*natureFlat(x,z)*transportFlat(x,z)*sportFlat(x,z)*animalFlat(x,z)*industryFlat(x,z)*smooth((roadDistance(x,z)-4)/15)*smooth(Math.max(Math.abs(x)-coreBounds.x,Math.abs(z)-coreBounds.z)/24)*smooth((arrival-8)/18);
  const rd=Math.abs(x-river.x),lr=lakeRatio(x,z);
  if(rd<river.half+7){const t=smooth((rd-river.half)/7);height=height*t-2.4*(1-t);}
  if(lr<1.2){const t=smooth((lr-1)/.2);height=height*t-2.6*(1-t);}
@@ -29,7 +30,7 @@ export function groundHeight(x,z){
 export function surfaceHeight(x,z){return isBridge(x,z)?0:Math.max(0,groundHeight(x,z));}
 export function terrainBlocked(x,z,margin=0){
  if(!inWorld(x,z,margin))return true;if(insideCore(x,z))return false;
- if(seaWater(x,z,margin)||natureBlocked(x,z,margin)||stationBlocked(x,z,margin)||sportBlocked(x,z,margin)||animalBlocked(x,z,margin))return true;
+ if(seaWater(x,z,margin)||natureBlocked(x,z,margin)||stationBlocked(x,z,margin)||sportBlocked(x,z,margin)||animalBlocked(x,z,margin)||industryBlocked(x,z,margin))return true;
  if(Math.abs(x-river.x)<river.half+1+margin&&(!isBridge(x,z)||near(z,outerRoads.horizontal)>3.2-margin))return true;
  if(lakeRatio(x,z)<1+(margin+1)/Math.min(lake.rx,lake.rz))return true;
  for(const t of tunnels){const a=t.axis==='z'?z-t.z:x-t.x,b=t.axis==='z'?x-t.x:z-t.z;if(Math.abs(a)<t.length/2+margin&&Math.abs(b)>3.35-margin&&Math.abs(b)<7+margin)return true;}
