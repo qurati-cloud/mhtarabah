@@ -86,102 +86,56 @@ function createRig(scene) {
 }
 
 export function mountCharacters(scene, selected, onError) {
-  const local = createRig(scene);
-  const peer = createRig(scene);
-  peer.group.visible = false;
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  let geometry, disposed = false;
-  const girl = selected === 'habiba';
-  const width = girl ? 1.1071915 : 1.1725764;
-  const face = { value: null };
-  const hasFace = { value: 0 };
-  const texture = new THREE.TextureLoader().load(new URL(girl ? './habiba-front.webp' : './mohammad-front.webp', import.meta.url).href, image => {
-    if (disposed) return;
-    image.colorSpace = THREE.SRGBColorSpace;
-    image.needsUpdate = true;
-    face.value = image;
-    hasFace.value = 1;
-  }, undefined, () => {});
-  const cloth = new THREE.Color(girl ? 0xd834a0 : 0x193987);
-  const hair = new THREE.Color(girl ? 0xd834a0 : 0x4b2c21);
-  material.onBeforeCompile = shader => {
-    shader.uniforms.characterFront = face;
-    shader.uniforms.hasCharacterFront = hasFace;
-    shader.uniforms.garmentColor = { value: cloth };
-    shader.uniforms.headSideColor = { value: hair };
-    shader.uniforms.hijabCharacter = { value: girl ? 1 : 0 };
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-varying vec3 characterPoint;
-varying vec3 characterNormal;
-varying vec2 characterUV;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-characterPoint = position;
-characterNormal = normal;
-characterUV = vec2(position.x / ${width.toFixed(7)} + 0.5, position.y / 1.96);`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 characterPoint;
-varying vec3 characterNormal;
-varying vec2 characterUV;
-uniform sampler2D characterFront;
-uniform float hasCharacterFront;
-uniform vec3 garmentColor;
-uniform vec3 headSideColor;
-uniform float hijabCharacter;`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-vec3 n = normalize(characterNormal);
-float shade = 0.82 + 0.18 * max(0.0, dot(n, normalize(vec3(-0.35, 0.75, 0.4))));
-float height = characterPoint.y;
-float head = smoothstep(1.29, 1.47, height);
-float cap = smoothstep(1.74, 1.84, height) * (1.0 - hijabCharacter);
-vec3 clothSide = mix(garmentColor, mix(headSideColor, garmentColor, cap), head) * shade;
-float extremity = max(1.0 - smoothstep(0.11, 0.19, height),
-  smoothstep(0.39, 0.49, abs(characterPoint.x)) * (1.0 - smoothstep(1.08, 1.28, height)));
-vec3 base = mix(clothSide, diffuseColor.rgb, extremity * (1.0 - head));
-float front = smoothstep(0.13, 0.69, n.z) * smoothstep(0.015, 0.12, characterPoint.z);
-if (hasCharacterFront > 0.5) {
-  vec3 detail = texture2D(characterFront, characterUV).rgb;
-  float fabricDetail = mix(0.38, 1.0, head);
-  diffuseColor.rgb = mix(base, detail, front * fabricDetail);
-} else {
-  diffuseColor.rgb = mix(base, diffuseColor.rgb, front);
-}`);
-  };
-  material.customProgramCacheKey = () => 'character-surface-' + width;
-
-  loadModel(selected === 'habiba' ? 'habiba' : 'mohammad').then(buffer => {
-    if (disposed) return;
-    geometry = decodeCharacter(buffer);
-    for (const rig of [local, peer]) {
-      const mesh = new THREE.SkinnedMesh(geometry, material);
-      mesh.castShadow = true;
-      mesh.frustumCulled = false;
-      for (const arm of rig.arms) arm.rotation.x = 0;
-      for (const foot of rig.feet) foot.position.set(foot.position.x, .12, 0);
-      rig.torso.position.y = .80;
-      rig.torso.rotation.x = 0;
-      mesh.add(rig.root);
-      rig.skeleton = new THREE.Skeleton([rig.root, ...rig.arms, ...rig.feet, rig.torso]);
-      mesh.bind(rig.skeleton);
-      rig.arms[0].rotation.z = .45;
-      rig.arms[1].rotation.z = -.45;
-      rig.group.add(mesh);
+  const local=createRig(scene), peer=createRig(scene);
+  peer.group.visible=false;
+  const girl=selected==='habiba';
+  const resources=[];
+  const mat=c=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.85});resources.push(m);return m;};
+  const skin=mat(0xe6b28a), cloth=mat(girl?0xc95791:0x285b9d), trim=mat(girl?0xf2a9cc:0x7ca8d9), dark=mat(0x30231f), white=mat(0xfff8ee), iris=mat(0x392820), shoe=mat(0x493c35);
+  const sphere=new THREE.SphereGeometry(1,24,16);resources.push(sphere);
+  function oval(parent,m,x,y,z,a,b,c){const o=new THREE.Mesh(sphere,m);o.position.set(x,y,z);o.scale.set(a,b,c);o.castShadow=true;parent.add(o);return o;}
+  function robe(parent,m,y,top,bottom,h){const g=new THREE.CylinderGeometry(top,bottom,h,32);resources.push(g);const o=new THREE.Mesh(g,m);o.position.y=y;o.castShadow=true;parent.add(o);return o;}
+  for(const rig of [local,peer]){
+    rig.group.add(rig.root);
+    const t=rig.torso;
+    robe(t,cloth,.08,.23,girl?.34:.29,.99);
+    oval(t,cloth,0,.49,0,.25,.23,.17);
+    oval(t,trim,0,.61,.015,.15,.055,.13);
+    oval(t,skin,0,.68,0,.085,.11,.085);
+    const head=new THREE.Group();head.position.set(0,.91,0);t.add(head);
+    if(girl){
+      oval(head,cloth,0,.035,-.055,.285,.32,.255);
+      oval(head,cloth,0,-.23,-.015,.29,.20,.19);
+      oval(head,trim,0,.025,.105,.233,.262,.155);
+      oval(head,skin,0,.005,.16,.195,.218,.14);
+    }else{
+      oval(head,dark,0,.065,-.065,.268,.29,.245);
+      oval(head,skin,0,0,.045,.23,.25,.205);
+      for(const s of [-1,1]){
+        oval(head,skin,s*.226,-.035,.035,.045,.075,.047);
+        oval(head,dark,s*.207,-.035,-.075,.065,.225,.14);
+      }
+      for(let i=0;i<5;i++){const lock=oval(head,dark,(i-2)*.079,.195,.12,.105,.10,.14);lock.rotation.z=-.35;}
     }
-  }).catch(error => {
-    if (!disposed) onError(error);
-  });
-
-  return {
-    avatar: local.group, arms: local.arms, feet: local.feet, peerAvatar: peer.group,
-    crouch(amount) {
-      local.torso.position.y = .80 - .73 * amount;
-      local.torso.rotation.x = .60 * amount;
-    },
-    dispose() {
-      disposed = true;
-      texture.dispose();
-      for (const rig of [local, peer]) rig.skeleton?.dispose();
-      geometry?.dispose();
-      material.dispose();
+    const front=girl?.278:.231;
+    for(const s of [-1,1]){
+      oval(head,white,s*.078,.035,front,.057,.043,.023);
+      oval(head,iris,s*.078,.033,front+.021,.027,.032,.013);
+      oval(head,white,s*.078-.008,.046,front+.032,.009,.009,.004);
+      oval(head,dark,s*.078,.102,front-.007,.051,.012,.012);
     }
+    oval(head,skin,0,-.026,front+.008,.034,.044,.045);
+    oval(head,mat(0x995c50),0,-.105,front-.005,.048,.012,.012);
+    for(const [i,arm] of rig.arms.entries()){
+      const s=i?1:-1;arm.rotation.z=-s*.13;
+      oval(arm,cloth,0,-.17,0,.095,.24,.10);
+      oval(arm,trim,0,-.36,0,.087,.045,.087);
+      oval(arm,skin,0,-.43,.015,.07,.085,.065);
+    }
+    for(const foot of rig.feet)oval(foot,shoe,0,-.045,.06,.105,.075,.17);
+  }
+  return {avatar:local.group,arms:local.arms,feet:local.feet,peerAvatar:peer.group,
+    crouch(amount){local.torso.position.y=.80-.73*amount;local.torso.rotation.x=.60*amount;},
+    dispose(){for(const rig of [local,peer])scene.remove(rig.group);for(const r of resources)r.dispose();}
   };
 }
