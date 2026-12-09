@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
+  stageKey, unlockedStage, chooseStage, completeStage
+} from '../stages.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water } from '../model.js';
+
+test('the stage catalog is bounded and every playable stage has valid objectives', () => {
+  assert.equal(stageCount, 1000);
+  assert.equal(normalizeStage(0), 1);
+  assert.equal(normalizeStage(1001), 1);
+  assert.equal(normalizeStage(1000), 1000);
+  assert.equal(stageGoal(1), null);
+  for (let n = 2; n <= stageCount; n++) {
+    const goal = stageGoal(n);
+    const objectives = stageObjectives(n);
+    assert.ok(goal && ['bridge', 'homes', 'roads', 'trees', 'rails'].includes(goal.kind), `stage ${n} goal`);
+    assert.ok(objectives.length >= 1 && objectives.length <= 3, `stage ${n} objective count`);
+    for (const objective of objectives) {
+      assert.ok(Number.isInteger(objective.count) && objective.count > 0, `stage ${n} objective count value`);
+      assert.ok(['bridge', 'homes', 'roads', 'trees', 'rails'].includes(objective.kind), `stage ${n} objective kind`);
+    }
+    assert.ok(stageTheme(n) >= 0 && stageTheme(n) <= 5, `stage ${n} theme`);
+  }
+});
+
+test('stage unlock progression cannot skip locked stages or regress progress', () => {
+  const values = new Map();
+  const storage = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)) };
+  assert.equal(unlockedStage(storage), 1);
+  assert.equal(chooseStage(storage, 2), false);
+  assert.equal(completeStage(storage, 1), 2);
+  assert.equal(chooseStage(storage, 2), true);
+  assert.equal(completeStage(storage, 2), 3);
+  assert.equal(completeStage(storage, 1), 3);
+  assert.equal(values.get('mh-neighborhood-current'), '2');
+  assert.equal(stageKey(1), 'mh-neighborhood-v1');
+  assert.equal(stageKey(2), 'mh-neighborhood-stage-2');
+});
+
+test('saved construction rejects malformed, unsupported, out-of-bounds and unsupported-height blocks', () => {
+  const board = loadBoard([
+    ['1,1,0', 'wood'], ['1,1,1', 'brick'], ['1,1,3', 'stone'],
+    ['24,1,0', 'wood'], ['2,2,0', 'unknown'], ['not-a-cell', 'wood'],
+    ['2,2,0'], null
+  ]);
+  assert.equal(board.size, 2);
+  assert.equal(board.get(key(1, 1, 0)), 'wood');
+  assert.equal(board.get(key(1, 1, 1)), 'brick');
+  assert.equal(board.has(key(1, 1, 3)), false);
+  assert.ok(height(board, 1, 1) <= levels);
+  assert.ok(Object.hasOwn(pieces, 'wood'));
+  assert.equal(size, 24);
+});
+
+test('ground and path rules keep water impassable until a supported crossing is built', () => {
+  assert.equal(water(8, 8), true);
+  assert.equal(surface(new Map(), 8, 8), null);
+  assert.deepEqual(path(new Map(), [6, 8], [10, 8]), []);
+  const bridge = new Map();
+  for (const x of [7, 8, 9]) bridge.set(key(x, 8, 0), 'wood');
+  assert.ok(surface(bridge, 8, 8) !== null);
+  assert.ok(path(bridge, [6, 8], [10, 8]).length > 0);
+});
