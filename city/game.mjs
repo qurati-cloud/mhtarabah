@@ -12,7 +12,7 @@ import {avatarIds,playerScale,classroomActive} from './family.mjs?v=358-rahhala'
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=360-rahhala';
+import {createWorld} from './world.mjs?v=364-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
 import {bindLife} from './life.mjs?v=362-rahhala';
