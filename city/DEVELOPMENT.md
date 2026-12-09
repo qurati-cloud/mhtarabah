@@ -143,3 +143,9 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 
 ## 2026-12-08 — Rahhala 362: compact in-game navigation
 - Removed the external missions/character toolbar; moved original mission buttons and current prompt into a modal and all secondary tools/status/character selection into More. Map canvas integrated in its own dock button; fullscreen button in same grid. Existing IDs and callbacks preserved, menu closes before opening existing life dialog. Context-specific HUD only in scene; movement and transport/sport progression pause while new menus open. New static labels registered using explicit text keys; notice retained in More. Cache updated. No mission, wallet or saved-state changes. Static markup and JS checks performed; browser/fullscreen and mobile visual tests pending.
+
+
+## 2026-12-09 — animal save identity validation
+- Fixed an adoption/save mismatch: adoption previously accepted IDs longer than the 100-character limit enforced during reload, causing a newly adopted animal to disappear after reopening the game. Adoption and save validation now reject identifiers over 100 characters and control characters. Existing animal IDs, names, care state, breeding state, stock, wallet and player progress are not migrated or rewritten.
+- Added regression coverage for 101-character rejection and 100-character eligibility. Updated animal-module and city-entry cache versions. No UI strings or prices changed.
+- Regression test added but not executed in this run. Browser, mobile, cloud synchronization and administrator-editor persistence were not tested. Remaining: run the animal and broader city regression suites; verify cloud/admin persistence; continue the profession and ecosystem packages.
