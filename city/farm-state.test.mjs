@@ -18,7 +18,7 @@ for(const kind of ['grower','keeper'])for(let rank=0;rank<4;rank++){
 assert.equal(farmContractOffer(cleanFarm(null),'unknown',0,3,5,1,'a'),null);
 assert.equal(farmContractOffer(cleanFarm(null),'grower',0,-1,5,1,'a'),null);
 
-for(const id of ['', '   ', 'x'.repeat(101), 'bad\\u0000id', 'bad\\u007fid']){
+for(const id of ['', '   ', 'x'.repeat(101), 'bad'+String.fromCharCode(0)+'id', 'bad'+String.fromCharCode(127)+'id']){
  const offer=farmContractOffer(cleanFarm(null),'grower',0,2,4,1,id);
  assert.equal(offer,null);
  const restored=cleanFarm({contracts:{active:{id,kind:'grower',product:'wheat',qty:1,reward:5}}});
