@@ -485,7 +485,12 @@ function residentPositions(){
   const x=a[0]+(b[0]-a[0])*fraction,z=a[1]+(b[1]-a[1])*fraction;
   const cell=Math.floor(x)+','+Math.floor(z);
   const occupants=positions.get(cell)||[];
-  occupants.push({x,z,index,moving:leg>0&&(travel<leg||travel>=leg+destinationStay)});
+  const moving=leg>0&&(travel<leg||travel>=leg+destinationStay);
+  const destination=route.at(-1)||entrance;
+  const atDestination=!moving&&phase>=homeStay+leg&&phase<homeStay+leg+destinationStay;
+  const [dx,dz]=destination;
+  const facility=atDestination?['bench','fountain','tree'].map(type=>({type,points:[[dx,dz],[dx+1,dz],[dx-1,dz],[dx,dz+1],[dx,dz-1]]})).find(item=>item.points.some(([fx,fz])=>board.get(key(fx,fz,height(board,fx,fz)-1))===item.type)):null;
+  occupants.push({x,z,index,moving,sitting:Boolean(facility?.type==='bench'&&atDestination),activity:facility?.type||(atDestination?'visiting':'walking')});
   positions.set(cell,occupants);
  }
  return positions;
@@ -494,8 +499,8 @@ function drawResident({x,z,index,moving}){
  const [px,py]=project(x+.29,z+.29,surface(board,Math.floor(x),Math.floor(z))??0);
  const bob=moving?Math.sin(lastResidentFrame/82+index)*unit*.035:0;
  dot(px,py,unit*.14,unit*.075,'#23403d4a');
- dot(px,py-unit*.19+bob,unit*.13,unit*.19,['#a9534e','#5a846c','#6e6490'][index%3]);
- dot(px,py-unit*.41+bob,unit*.095,unit*.10,'#bd865f');
+ if(arguments[0].sitting){dot(px,py-unit*.13,unit*.15,unit*.105,['#a9534e','#5a846c','#6e6490'][index%3]);dot(px,py-unit*.29,unit*.09,unit*.09,'#bd865f');}
+ else {dot(px,py-unit*.19+bob,unit*.13,unit*.19,['#a9534e','#5a846c','#6e6490'][index%3]);dot(px,py-unit*.41+bob,unit*.095,unit*.10,'#bd865f');}
 }
 function draw(){
  if(firstPerson)return;
