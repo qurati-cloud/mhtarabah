@@ -489,7 +489,9 @@ function residentPositions(){
   const destination=route.at(-1)||entrance;
   const atDestination=!moving&&phase>=homeStay+leg&&phase<homeStay+leg+destinationStay;
   const [dx,dz]=destination;
-  const facility=atDestination?['bench','fountain','tree'].map(type=>({type,points:[[dx,dz],[dx+1,dz],[dx-1,dz],[dx,dz+1],[dx,dz-1]]})).find(item=>item.points.some(([fx,fz])=>board.get(key(fx,fz,height(board,fx,fz)-1))===item.type)):null;
+  const facility=atDestination?['bench','fountain','tree']
+   .flatMap(type=>[[dx,dz],[dx+1,dz],[dx-1,dz],[dx,dz+1],[dx,dz-1]].map(at=>({type,at})))
+   .find(({type,at:[fx,fz]})=>board.get(key(fx,fz,height(board,fx,fz)-1))===type):null;
   // A bench has one physical seat. Reserve it in stable resident order so
   // overlapping routes never render two people in the same sitting pose.
   const sitting=Boolean(atDestination&&claimFacilitySeat(occupiedSeats,facility));
