@@ -149,3 +149,9 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Fixed an adoption/save mismatch: adoption previously accepted IDs longer than the 100-character limit enforced during reload, causing a newly adopted animal to disappear after reopening the game. Adoption and save validation now reject identifiers over 100 characters and control characters. Existing animal IDs, names, care state, breeding state, stock, wallet and player progress are not migrated or rewritten.
 - Added regression coverage for 101-character rejection and 100-character eligibility. Updated animal-module and city-entry cache versions. No UI strings or prices changed.
 - Regression test added but not executed in this run. Browser, mobile, cloud synchronization and administrator-editor persistence were not tested. Remaining: run the animal and broader city regression suites; verify cloud/admin persistence; continue the profession and ecosystem packages.
+
+
+## 2026-12-09 — close adoption-side animal ID validation gap
+- Follow-up audit found the 100-character/control-character rule had been applied to reload validation but was still missing from `adoptAnimal`; this contradicted the existing regression test. Adoption now rejects empty, over-100-character, and ASCII control-character IDs before mutating state. Added a control-character regression assertion while retaining the 100-character boundary case.
+- Bumped the animal module import cache key to 364 and city entry module cache key to 364. No existing animal records, wallet, player progress, accounts, roles, or other games changed.
+- Tests: regression source updated; not executed in a Node runtime in this run. Browser/mobile, cloud sync, admin-editor persistence, and live deployment remain unverified.
