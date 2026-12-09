@@ -21,7 +21,7 @@ const bounded=(v,max)=>Number.isSafeInteger(v)&&v>=0?Math.min(max,v):0;
 const safeName=v=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,24);
 export function cleanAnimals(saved){
  const animals=[],ids=new Set(),stock={};for(const p of animalProducts)stock[p]=bounded(saved?.stock?.[p],9999);
- for(const a of Array.isArray(saved?.animals)?saved.animals:[]){if(!a||typeof a.id!=='string'||!a.id||a.id.length>100||ids.has(a.id)||!animalSpecies.some(s=>s.id===a.species&&!s.reserve)||!['male','female'].includes(a.sex)||animals.filter(x=>x.species===a.species).length>=capacity)continue;
+ for(const a of Array.isArray(saved?.animals)?saved.animals:[]){if(!a||typeof a.id!=='string'||!a.id||a.id.length>100||/[\u0000-\u001f\u007f]/.test(a.id)||ids.has(a.id)||!animalSpecies.some(s=>s.id===a.species&&!s.reserve)||!['male','female'].includes(a.sex)||animals.filter(x=>x.species===a.species).length>=capacity)continue;
  ids.add(a.id);animals.push({id:a.id,species:a.species,sex:a.sex,name:safeName(a.name),young:a.young===true,care:bounded(a.care,100000),fed:a.fed===true,ready:bounded(a.ready,3),bredAt:bounded(a.bredAt,100000),checkups:bounded(a.checkups,100000)});}
  return {animals,stock,reserveSeen:saved?.reserveSeen===true};
 }
