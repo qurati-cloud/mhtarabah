@@ -180,3 +180,9 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 ## 2026-12-09 — coastal road grade fix (package 1 audit)
 - `city/terrain.test.mjs` was failing: the beach slope in `marine.mjs` raised the eight outer east–west roads to 0.225 at x≈1190. `groundHeight` now applies the same road flattening to positive beach heights; sea floor and islands are unchanged.
 - `npm test` (all city tests) passes. Visual check of the coast in WebGL not done.
+
+
+## 2026-12-09 — Rahhala offline cache alignment
+- Audited the current city entry and module imports against the Service Worker precache list. The latest city entry requests `city/game.mjs?v=364-rahhala`, the game imports `world.mjs?v=364-rahhala`, and the life text module imports `animals.mjs?v=363-rahhala`; the precache still listed older query URLs for all three. Because the fetch handler falls back to exact request matching in Cache Storage when offline, those stale keys could leave the city shell available while its current modules were unavailable offline.
+- Updated only the three Rahhala cache URLs in `sw.js` to match the current city entry/import graph. Preserved the concurrently updated neighborhood cache URL and all other game entries. No gameplay logic, player data, wallet, inventory, permissions, or UI text changed.
+- Verification: confirmed the three old keys existed before replacement and the three new exact keys exist in the committed source. Full Node suite, browser offline/online reload, mobile visual test, admin editor persistence, and live deployment were not run in this environment. Next: execute `npm test`, then test a fresh service-worker install followed by offline city startup. Continue profession end-to-end work after that verification.
