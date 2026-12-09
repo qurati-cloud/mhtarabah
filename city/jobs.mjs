@@ -1,7 +1,7 @@
 export function jobRank(n,step=4){return Math.min(3,Math.floor(Math.max(0,n)/Math.max(1,step)));}
 
 const validJobId=id=>typeof id==='string'&&id.trim().length>0&&id.length<=100&&!/[\u0000-\u001f\u007f]/.test(id);
-const validJobSteps=steps=>Array.isArray(steps)&&steps.length>=1&&steps.length<=12&&steps.every(s=>typeof s==='string'&&s.length>0&&s.length<=40&&!/[\u0000-\u001f\u007f]/.test(s));
+const validJobSteps=steps=>Array.isArray(steps)&&steps.length>=1&&steps.length<=12&&steps.every(s=>typeof s==='string'&&s.trim().length>0&&s.length<=40&&!/[\u0000-\u001f\u007f]/.test(s));
 export function cleanJobs(saved){const counts={};for(const key of ['stock','cash','bakery','library','post'])counts[key]=Number.isSafeInteger(saved?.counts?.[key])?Math.max(0,saved.counts[key]):0;const p=saved?.active;let active=null;if(p&&validJobId(p.id)&&Object.hasOwn(counts,p.kind)&&validJobSteps(p.steps)&&Number.isInteger(p.index)&&p.index>=0&&p.index<=p.steps.length&&Number.isSafeInteger(p.wage)&&p.wage>=0&&p.wage<=10000)active={id:p.id,kind:p.kind,steps:[...p.steps],index:p.index,wage:p.wage,variant:typeof p.variant==='string'&&!/[\u0000-\u001f\u007f]/.test(p.variant)?p.variant.slice(0,30):''};return {counts,active};}
 
 export function beginJob(j,kind,steps,wage,id,variant=''){if(j.active||!Object.hasOwn(j.counts,kind)||!validJobSteps(steps)||!Number.isSafeInteger(wage)||wage<0||wage>10000||!validJobId(id)||typeof variant!=='string'||/[\u0000-\u001f\u007f]/.test(variant))return false;j.active={id,kind,steps:[...steps],index:0,wage,variant:variant.slice(0,30)};return true;}
