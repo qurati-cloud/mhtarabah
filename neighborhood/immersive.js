@@ -26,7 +26,17 @@ export function createImmersive(canvas, state, enterCell, useCell){
   cloth.scale.set(.39,.64,.36);cloth.position.y=.39;
   const head=new THREE.Mesh(residentSphere,new THREE.MeshStandardMaterial({color:'#bd865f'}));
   head.scale.set(.27,.29,.27);head.position.y=.79;
-  figure.add(cloth,head);people.add(figure);return figure;
+  const limbMaterial=new THREE.MeshStandardMaterial({color:['#a9534e','#5a846c','#6e6490'][i%3]});
+  const limbs=[];
+  for(const side of [-1,1]){
+   const arm=new THREE.Mesh(residentSphere,limbMaterial);
+   arm.scale.set(.105,.34,.12);arm.position.set(side*.25,.43,0);
+   const leg=new THREE.Mesh(residentSphere,limbMaterial);
+   leg.scale.set(.12,.31,.14);leg.position.set(side*.13,.1,0);
+   figure.add(arm,leg);limbs.push(arm,leg);
+  }
+  figure.add(cloth,head);people.add(figure);
+  figure.userData.limbs=limbs;return figure;
  });
 
  const cube=new THREE.BoxGeometry(1,1,1);
@@ -190,8 +200,17 @@ export function createImmersive(canvas, state, enterCell, useCell){
    figure.visible=Boolean(person);
    if(person){
     figure.position.set(person.x+.29,(data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.moving?Math.abs(Math.sin(time/110+i))*.06:0),person.z+.29);
-    figure.rotation.z=person.sitting?-.24:0;figure.scale.y=person.sitting?.78:1;
-    figure.children[0].position.y=person.sitting?.27:.39;figure.children[1].position.y=person.sitting?.58:.79;
+    figure.rotation.z=person.sitting?-.12:0;
+    figure.scale.y=person.sitting?.88:1;
+    figure.children[0].position.y=person.sitting?.27:.39;
+    figure.children[1].position.y=person.sitting?.58:.79;
+    const swing=person.moving?Math.sin(time/125+i)*.42:0;
+    const [leftArm,leftLeg,rightArm,rightLeg]=figure.userData.limbs;
+    leftArm.rotation.x=-swing;rightArm.rotation.x=swing;
+    leftLeg.rotation.x=person.sitting?-1.05:swing;
+    rightLeg.rotation.x=person.sitting?-1.05:-swing;
+    leftLeg.position.z=person.sitting?.17:0;rightLeg.position.z=person.sitting?.17:0;
+    leftArm.rotation.z=person.sitting?-.18:0;rightArm.rotation.z=person.sitting?.18:0;
    }
   });
   const rect=canvas.getBoundingClientRect();
