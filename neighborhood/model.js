@@ -203,3 +203,16 @@ export function facilityAt(board, point) {
  }
  return null;
 }
+
+
+// Deterministic one-person seat reservations for resident simulation.
+// The caller owns the Set for one simulation frame; no player save data is involved.
+export function claimFacilitySeat(occupied, facility) {
+ if (!(occupied instanceof Set) || !facility || facility.type !== 'bench' ||
+     !Array.isArray(facility.at) || facility.at.length !== 2 ||
+     !facility.at.every(Number.isInteger)) return false;
+ const id = pointId(facility.at);
+ if (occupied.has(id)) return false;
+ occupied.add(id);
+ return true;
+}
