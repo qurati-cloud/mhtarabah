@@ -36,7 +36,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
    figure.add(arm,leg);limbs.push(arm,leg);
   }
   figure.add(cloth,head);people.add(figure);
-  figure.userData.limbs=limbs;return figure;
+  figure.userData.limbs=limbs;figure.userData.cloth=cloth;figure.userData.head=head;return figure;
  });
 
  const cube=new THREE.BoxGeometry(1,1,1);
@@ -202,8 +202,8 @@ export function createImmersive(canvas, state, enterCell, useCell){
     figure.position.set(person.x+.29,(data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.moving?Math.abs(Math.sin(time/110+i))*.06:0),person.z+.29);
     figure.rotation.z=person.sitting?-.12:0;
     figure.scale.y=person.sitting?.88:1;
-    figure.children[0].position.y=person.sitting?.27:.39;
-    figure.children[1].position.y=person.sitting?.58:.79;
+    figure.userData.cloth.position.y=person.sitting?.27:.39;
+    figure.userData.head.position.y=person.sitting?.58:.79;
     const swing=person.moving?Math.sin(time/125+i)*.42:0;
     const [leftArm,leftLeg,rightArm,rightLeg]=figure.userData.limbs;
     leftArm.rotation.x=-swing;rightArm.rotation.x=swing;
