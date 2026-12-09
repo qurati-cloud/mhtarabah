@@ -200,6 +200,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
    figure.visible=Boolean(person);
    if(person){
     figure.position.set(person.x+.29,(data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.moving?Math.abs(Math.sin(time/110+i))*.06:0),person.z+.29);
+    figure.rotation.y=Number.isFinite(person.heading)?person.heading:figure.rotation.y;
     figure.rotation.z=person.sitting?-.12:0;
     figure.scale.y=person.sitting?.88:1;
     figure.userData.cloth.position.y=person.sitting?.27:.39;
