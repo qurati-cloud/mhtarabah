@@ -153,5 +153,5 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 
 ## 2026-12-09 — close adoption-side animal ID validation gap
 - Follow-up audit found the 100-character/control-character rule had been applied to reload validation but was still missing from `adoptAnimal`; this contradicted the existing regression test. Adoption now rejects empty, over-100-character, and ASCII control-character IDs before mutating state. Added a control-character regression assertion while retaining the 100-character boundary case.
-- Bumped the animal module import cache key to 364 and city entry module cache key to 364. No existing animal records, wallet, player progress, accounts, roles, or other games changed.
+- Bumped the animal module import cache key to 364, the world module cache key to 364, and the city entry module cache key to 364. No existing animal records, wallet, player progress, accounts, roles, or other games changed.
 - Tests: regression source updated; not executed in a Node runtime in this run. Browser/mobile, cloud sync, admin-editor persistence, and live deployment remain unverified.
