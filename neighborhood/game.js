@@ -27,8 +27,12 @@ const point=saved.islandPosition;
 let island=saved.island===true&&mission>=1;
 let islandPosition=Array.isArray(point)&&point.length===2&&islandGround(...point)!==null?point:[...islandStart];
 const rooms=Object.create(null);
-for(const [id,choice] of Object.entries(saved.rooms||{})){
- if(['rug','plant','lamp','bed','table','chair','bookshelf'].includes(choice))rooms[id]=choice;
+const roomFurniture=['rug','plant','lamp','bed','table','chair','bookshelf'];
+for(const [id,value] of Object.entries(saved.rooms||{})){
+ // Migrate the original single-choice save format without changing room IDs.
+ const choices=Array.isArray(value)?value:[value];
+ const clean=[...new Set(choices.filter(choice=>roomFurniture.includes(choice)))];
+ if(clean.length)rooms[id]=clean;
 }
 const rotations=Object.create(null), marks=Object.create(null);
 for(const [id,value] of Object.entries(saved.rotations||{}))if(board.has(id)&&Number.isInteger(value))rotations[id]=((value%4)+4)%4;
@@ -226,10 +230,10 @@ function visit(home){
  el('home-room').showModal();
 }
 function showRoom(){
- const choice=rooms[activeHome];
- el('room-furniture').textContent=roomIcons[choice]||'';
+ const choices=rooms[activeHome]||[];
+ el('room-furniture').textContent=choices.map(choice=>roomIcons[choice]||'').join(' ');
  for(const button of document.querySelectorAll('[data-furniture]')){
-  button.setAttribute('aria-pressed',String(choice===button.dataset.furniture));
+  button.setAttribute('aria-pressed',String(choices.includes(button.dataset.furniture)));
  }
 }
 el('visit-home').onclick=()=>visit(homes.find(home=>same(home.entrance,player)));
@@ -237,7 +241,10 @@ el('leave-room').onclick=()=>el('home-room').close();
 el('home-room').onclose=()=>{activeHome=undefined;};
 for(const button of document.querySelectorAll('[data-furniture]'))button.onclick=()=>{
  if(!activeHome)return;
- rooms[activeHome]=button.dataset.furniture;
+ const choices=rooms[activeHome]||(rooms[activeHome]=[]);
+ const index=choices.indexOf(button.dataset.furniture);
+ if(index>=0)choices.splice(index,1);else choices.push(button.dataset.furniture);
+ if(!choices.length)delete rooms[activeHome];
  showRoom();persist();
 };
 function apply({id,before,after,beforeRotation,afterRotation},reverse){
