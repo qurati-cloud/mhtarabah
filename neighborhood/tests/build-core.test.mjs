@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -62,4 +62,13 @@ test('ground and path rules keep water impassable until a supported crossing is 
   for (const x of [7, 8, 9]) bridge.set(key(x, 8, 0), 'wood');
   assert.ok(surface(bridge, 8, 8) !== null);
   assert.ok(path(bridge, [6, 8], [10, 8]).length > 0);
+});
+
+
+test('resident facility lookup only activates on exposed built facilities beside walkable ground',()=>{
+ const board=new Map();board.set(key(5,5,0),'bench');
+ assert.deepEqual(facilityAt(board,[5,6]),{type:'bench',at:[5,5]});
+ board.set(key(5,5,1),'wood');assert.equal(facilityAt(board,[5,6]),null);
+ board.set(key(5,5,1),'bench');assert.deepEqual(facilityAt(board,[5,6]),{type:'bench',at:[5,5]});
+ assert.equal(facilityAt(board,null),null);
 });
