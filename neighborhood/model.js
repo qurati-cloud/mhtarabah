@@ -189,3 +189,17 @@ pieces.harborLantern=['فانوس المرفأ','#efba57'];
 
 // Additional construction materials, preserving existing identifiers and saves.
 Object.assign(pieces,{glass:['زجاج','#a7d9db'],copper:['نحاس','#b87852'],iron:['حديد','#a1aab4'],granite:['غرانيت','#777d82'],limestone:['حجر كلسي','#e5dcc4'],oak:['خشب بلوط','#9e7447'],cedar:['خشب أرز','#b17b53'],terracotta:['فخار','#b65e48'],cream:['بلاط كريمي','#f3e7bb'],navy:['بلاط كحلي','#405b85'],teal:['بلاط تركوازي','#309d98'],pink:['بلاط زهري','#d998b1'],gray:['بلاط رمادي','#90989d'],black:['بلاط أسود','#373d43'],yellow:['بلاط أصفر','#e4c65c'],purple:['بلاط أرجواني','#78539c'],red:['بلاط أحمر','#b84d44'],grass:['عشب','#76a65d'],soil:['تربة','#8b674e'],gravel:['حصى','#a9a49b'],snow:['ثلج','#f1f6f7'],ice:['جليد','#a8d3ec'],sandstone:['حجر صحراوي','#d5a36c'],basalt:['صخر بازلتي','#52575e']});
+
+
+// Resolve a usable built facility adjacent to a resident's destination.
+export function facilityAt(board, point) {
+ if(!Array.isArray(point)||point.length!==2)return null;
+ const [x,z]=point;
+ for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
+  const cx=x+dx,cz=z+dz,top=height(board,cx,cz)-1;
+  if(top<0)continue;
+  const type=board.get(key(cx,cz,top));
+  if(['bench','fountain','tree'].includes(type)&&surface(board,x,z)!==null&&!water(x,z))return {type,at:[cx,cz]};
+ }
+ return null;
+}
