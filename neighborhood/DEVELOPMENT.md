@@ -22,5 +22,9 @@
 - اختبار قابلية إنجاز المراحل الألف آليًا، واختبارات الحفظ والأداء والهواتف واللعب الجماعي.
 - التحقق البصري والحي من محرر النصوص وتحديثات الكاش بعد النشر.
 
-### Commit
-سيُضاف رابط commit بعد إتمام رفع هذه الدفعة.
+### Commits
+- [game.js — حفظ خيارات الأثاث الجديدة](https://github.com/qurati-cloud/mhtarabah/commit/75c13035767b45e245316818251a687219f09b82)
+- [neighborhood.html — واجهة خيارات التأثيث ومفاتيح النصوص](https://github.com/qurati-cloud/mhtarabah/commit/16afa9c11a249ac2dd2a0355da45a720a90dd67e)
+- [style.css — تنسيق خيارات التأثيث](https://github.com/qurati-cloud/mhtarabah/commit/3729b846713514e29db68ab55c2b4545425bb046)
+- [sw.js — تحديث إصدار الكاش](https://github.com/qurati-cloud/mhtarabah/commit/62510d1d227d35c611515ab46aaf7e2dd10ce755)
+- [هذا السجل](https://github.com/qurati-cloud/mhtarabah/commit/77f5a1725feaeb4e57f9257fd11e8bb3ed505258)
