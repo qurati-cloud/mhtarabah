@@ -205,6 +205,16 @@ export function facilityAt(board, point) {
 }
 
 
+// Heading for a resident whose local forward axis is +Z. Reverse routes face home.
+export function residentHeading(from, to, reverse = false) {
+ if (!Array.isArray(from) || !Array.isArray(to) || from.length !== 2 || to.length !== 2 ||
+     !from.every(Number.isFinite) || !to.every(Number.isFinite)) return null;
+ let dx = to[0] - from[0], dz = to[1] - from[1];
+ if (reverse) { dx = -dx; dz = -dz; }
+ if (Math.hypot(dx, dz) < 1e-8) return null;
+ return Math.atan2(dx, dz);
+}
+
 // Deterministic one-person seat reservations for resident simulation.
 // The caller owns the Set for one simulation frame; no player save data is involved.
 export function claimFacilitySeat(occupied, facility) {
