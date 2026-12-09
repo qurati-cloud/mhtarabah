@@ -1,5 +1,5 @@
 import {sites as industrySites,raw as industryRaw,prices as industryPrices,products as industryProducts,industryPlaces,route as industryRoute,cleanIndustry,load as industryLoad,deliver as industryDeliver,produce as industryProduce,sell as industrySell,rank as industryRank,supplier as industrySupplier,buySupply as industryBuySupply,recordFinance as industryRecordFinance,startShift,advanceShift,cancelShift,nextShift,machineKinds,shiftPoints,freightDock,freightSession,finishFreight as completeFreight} from './industry.mjs?v=360-rahhala';
-import {animalSpecies,animalServices,animalPlaces,animalProducts,capacity,cleanAnimals,adoptAnimal,renameAnimal,careAnimal,collectAnimal,breedAnimal,sellAnimalProduct} from './animals.mjs?v=353-rahhala';
+import {animalSpecies,animalServices,animalPlaces,animalProducts,capacity,cleanAnimals,adoptAnimal,renameAnimal,careAnimal,collectAnimal,breedAnimal,sellAnimalProduct} from './animals.mjs?v=363-rahhala';
 import {sportSites,sportDestinations,cleanSports,recordSport} from './sport.mjs?v=352-rahhala';
 import {stations,transportModes,cleanTransport,beginTransport,finishTransport,cargoFor,transportRoute} from './transport.mjs?v=351-rahhala';
 import {ports,modes,species,cleanMarine,discoverSea,visitPort,coast,islands} from './marine.mjs?v=350-rahhala';
