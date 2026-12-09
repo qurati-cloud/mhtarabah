@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, claimFacilitySeat } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, claimFacilitySeat, residentHeading } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -73,6 +73,16 @@ test('resident facility lookup only activates on exposed built facilities beside
  assert.equal(facilityAt(board,null),null);
 });
 
+
+test('resident headings face cardinal routes and reverse correctly',()=>{
+ assert.equal(residentHeading([2,2],[3,2]),Math.PI/2);
+ assert.equal(residentHeading([2,2],[1,2]),-Math.PI/2);
+ assert.equal(residentHeading([2,2],[2,3]),0);
+ assert.equal(residentHeading([2,2],[2,1]),Math.PI);
+ assert.equal(residentHeading([2,2],[3,2],true),-Math.PI/2);
+ assert.equal(residentHeading([2,2],[2,2]),null);
+ assert.equal(residentHeading(null,[2,2]),null);
+});
 
 test('resident seat reservations enforce one occupant per exposed bench and allow distinct benches',()=>{
  const occupied=new Set();
