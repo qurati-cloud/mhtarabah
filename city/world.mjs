@@ -1,5 +1,5 @@
 import {industryPlaces,industryPoints,shiftPoints} from './industry.mjs?v=360-rahhala';
-import {animalPlaces,animalPoints} from './animals.mjs?v=353-rahhala';
+import {animalPlaces,animalPoints} from './animals.mjs?v=364-rahhala';
 import {animalModels} from './animals-world.mjs?v=353-rahhala';
 import {sportDestinations,sportPoints} from './sport.mjs?v=352-rahhala';
 import {sportModels} from './sport-world.mjs?v=352-rahhala';
