@@ -28,7 +28,7 @@ let island=saved.island===true&&mission>=1;
 let islandPosition=Array.isArray(point)&&point.length===2&&islandGround(...point)!==null?point:[...islandStart];
 const rooms=Object.create(null);
 for(const [id,choice] of Object.entries(saved.rooms||{})){
- if(['rug','plant','lamp'].includes(choice))rooms[id]=choice;
+ if(['rug','plant','lamp','bed','table','chair','bookshelf'].includes(choice))rooms[id]=choice;
 }
 const rotations=Object.create(null), marks=Object.create(null);
 for(const [id,value] of Object.entries(saved.rotations||{}))if(board.has(id)&&Number.isInteger(value))rotations[id]=((value%4)+4)%4;
@@ -42,7 +42,7 @@ const markColors={start:'#66ca8d',finish:'#b788e8',star:'#ffcf57',hurdle:'#d56c4
 let rotation=0, markTool, racing, ride, tracks=[], fixedStep=0, mapJump=false;
 let homes=[], activeHome, residents=[], lastResidentFrame=0;
 let immersive, firstPerson=false;
-const roomIcons={rug:'▰',plant:'🪴',lamp:'🏮'};
+const roomIcons={rug:'▰',plant:'🪴',lamp:'🏮',bed:'🛏️',table:'🪑',chair:'💺',bookshelf:'📚'};
 const undo=[], redo=[];
 let route=[], nextStep=0, hover, pointer, panX=0,panY=0, zoom=1,width=0,heightPx=0,unit=23, hits=[];
 const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
