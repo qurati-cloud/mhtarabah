@@ -168,3 +168,5 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Added regression cases for blank, whitespace-only, overlong, NUL/DEL, exact 100-character, Arabic, empty-step and overlong-step inputs. Existing career kinds, wages, rank progression, shift counters and wallet behavior are unchanged.
 - Refreshed city job-module imports to v347 and Service Worker cache to v366. No other game files changed.
 - Tests added but not executed in a Node runtime in this run. Browser/mobile play, cloud concurrency, admin editor persistence and live deployment remain unverified. Next: run `node city/jobs.test.mjs` and the full city suite; continue end-to-end farmer/keeper and teacher/taxi/aviation shifts plus economic links.
+
+- Follow-up verification caught and corrected an escaping error in the first validator patch: the regular expression now matches actual ASCII control characters rather than the literal `\u` character sequence. The regression assertions remain in place; execution is still pending.
