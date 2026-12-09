@@ -26,7 +26,7 @@ export function cleanAnimals(saved){
  return {animals,stock,reserveSeen:saved?.reserveSeen===true};
 }
 export function adoptAnimal(s,species,sex,name,id,young=false){
- if(!animalSpecies.some(a=>a.id===species&&!a.reserve)||!['male','female'].includes(sex)||typeof id!=='string'||!id||s.animals.some(a=>a.id===id)||s.animals.filter(a=>a.species===species).length>=capacity)return null;
+ if(!animalSpecies.some(a=>a.id===species&&!a.reserve)||!['male','female'].includes(sex)||typeof id!=='string'||!id||id.length>100||/[\u0000-\u001f\u007f]/.test(id)||s.animals.some(a=>a.id===id)||s.animals.filter(a=>a.species===species).length>=capacity)return null;
  const a={id,species,sex,name:safeName(name),young,care:0,fed:false,ready:0,bredAt:0,checkups:0};s.animals.push(a);return a;
 }
 export function renameAnimal(s,id,name){const a=s.animals.find(a=>a.id===id);if(!a)return false;a.name=safeName(name);return true;}
