@@ -1,10 +1,12 @@
 import {pour,won,complete,palette,symbols} from './model.js';
 import {showMedia,clearMedia} from './media.js';
+import {childStorage} from '../auth/child-storage.js';
+const device=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
 const el=id=>document.getElementById(id);
 const text=id=>document.querySelector('[data-text-key="colors:'+id+'"]').textContent;
 const store='mh-colors-v1',reward='mh-colors-lantern';
 let saved={};
-try{saved=JSON.parse(localStorage.getItem(store)||'{}')||{};}catch{}
+try{saved=JSON.parse(device.getItem(store)||'{}')||{};}catch{}
 const best=saved.best&&typeof saved.best==='object'&&!Array.isArray(saved.best)?saved.best:{};
 let stages,level=0,board,history,selected,target,worker,look,locked=false;
 const day=86400000, epoch=Date.UTC(2026,10,27);
@@ -69,12 +71,12 @@ function setLevel(next,resume=false){
  moves=board===prior&&Number.isInteger(saved.moves)&&saved.moves>=0?saved.moves:0;
  history=[];selected=target=undefined;locked=false;
  copy(won(board)?'finish':'ready');render();
- try{localStorage.setItem(store,JSON.stringify({level,best,board,moves}));}catch{}
+ try{device.setItem(store,JSON.stringify({level,best,board,moves}));}catch{}
 }
 function remember(){
  try{
-  localStorage.setItem(store,JSON.stringify({level,best,board,moves}));
-  if(Object.keys(best).length>=8)localStorage.setItem(reward,'1');
+  device.setItem(store,JSON.stringify({level,best,board,moves}));
+  if(Object.keys(best).length>=8)device.setItem(reward,'1');
  }catch{}
  el('building-reward').hidden=Object.keys(best).length<8;
 }

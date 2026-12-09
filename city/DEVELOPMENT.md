@@ -176,3 +176,7 @@ Base: 5e9cd1db79ae5fe093765348c5b295c7c5d5d218. Earlier commits added door closi
 - Closed a creation/restore mismatch in persisted job plans: a step containing only whitespace was accepted as non-empty even though it cannot identify a reachable interaction point. Job-step validation now requires at least one non-whitespace character while retaining the existing 1–12 step count and 40-character bound. Added start-path and save-restore regression assertions.
 - Refreshed the profession module import key in the city life/game entries and bumped the service-worker cache revision and matching job URL. No existing valid job plans, wages, counts, balances, account data, progress, permissions, or other games were changed.
 - Verification in this run: source and test edits were prepared against the latest main files; regression assertions were added. Node tests, browser/mobile play, cloud synchronization, administrator-editor persistence, and live deployment were not executed. Continue with end-to-end teacher/farm/keeper/taxi/aviation interactions and full city regression runs.
+
+## 2026-12-09 — coastal road grade fix (package 1 audit)
+- `city/terrain.test.mjs` was failing: the beach slope in `marine.mjs` raised the eight outer east–west roads to 0.225 at x≈1190. `groundHeight` now applies the same road flattening to positive beach heights; sea floor and islands are unchanged.
+- `npm test` (all city tests) passes. Visual check of the coast in WebGL not done.

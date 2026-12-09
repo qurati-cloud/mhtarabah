@@ -17,7 +17,7 @@ export function isWater(x,z){return !insideCore(x,z)&&(seaWater(x,z)||Math.abs(x
 export function isBridge(x,z){return Math.abs(x-river.x)<river.half+7&&near(z,outerRoads.horizontal)<=3.2;}
 export function groundHeight(x,z){
  if(insideCore(x,z))return 0;
- const marine=seaGround(x,z);if(marine!==null)return marine;
+ const marine=seaGround(x,z);if(marine!==null)return marine>0?marine*smooth((roadDistance(x,z)-4)/15):marine;
  let height=1.3+1.2*Math.sin(x*.017)*Math.cos(z*.014)+.55*Math.sin((x+z)*.035);
  for(const [px,pz,rad,amp] of peaks){const d=Math.hypot(x-px,z-pz)/rad;if(d<1)height+=amp*(1-d*d)**2;}
  let arrival=Infinity;for(const p of pads)arrival=Math.min(arrival,Math.hypot(x-p.x,z-p.z));

@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {natureAreas,natureStructures,biomeAt,natureBlocked} from './nature.mjs?v=349-rahhala';
-import {surfaceHeight,terrainBlocked,roadDistance} from './terrain.mjs?v=349-rahhala';
+import {surfaceHeight,terrainBlocked,roadDistance} from './terrain.mjs?v=368-rahhala';
 import {sectorAt} from './atlas.mjs?v=347-rahhala';
 export function natureBuilder(){
  const mats=new Map(),cube=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(1,1,7),sphere=new THREE.SphereGeometry(1,9,6),cylinder=new THREE.CylinderGeometry(1,1,1,9);

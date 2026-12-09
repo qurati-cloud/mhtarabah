@@ -1,11 +1,13 @@
 import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
 import {createImmersive} from './immersive.js';
+import {childStorage} from '../auth/child-storage.js';
+const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
 import {size,levels,pieces,key,water,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
 const canvas=el('town-view'), ctx=canvas.getContext('2d');
-const stageNumber=(()=>{try{return Math.min(normalizeStage(Number(localStorage.getItem('mh-neighborhood-current')||1)),unlockedStage(localStorage));}catch{return 1;}})();
+const stageNumber=(()=>{try{return Math.min(normalizeStage(Number(device.getItem('mh-neighborhood-current')||1)),unlockedStage(device));}catch{return 1;}})();
 const saveKey=stageKey(stageNumber);
 const goal=stageGoal(stageNumber),theme=stageTheme(stageNumber);
 const objectives=stageObjectives(stageNumber);
@@ -13,9 +15,9 @@ setTerrainTheme(theme);
 let stageComplete=false;
 const goalText={bridge:'stageBridges',homes:'stageHomes',roads:'stageRoads',trees:'stageTrees',rails:'stageRails'};
 let harborReward=false;
-try{harborReward=localStorage.getItem('mh-colors-lantern')==='1';}catch{}
+try{harborReward=colorsDevice.getItem('mh-colors-lantern')==='1';}catch{}
 let saved={};
-try { saved=JSON.parse(localStorage.getItem(saveKey)||'{}')||{}; } catch {}
+try { saved=JSON.parse(device.getItem(saveKey)||'{}')||{}; } catch {}
 stageComplete=saved.stageComplete===true;
 let board=loadBoard(saved.board), mission=Number.isInteger(saved.mission)?Math.min(3,Math.max(0,saved.mission)):0;
 let avatar=saved.avatar==='habiba'?'habiba':'mohammad';
@@ -74,7 +76,7 @@ for(const {id,piece:[label]} of islandTreasure){
 }
 function persist(){
  try {
-  localStorage.setItem(saveKey,JSON.stringify({board:[...board],stageComplete,mission,player,avatar,mode,island,islandPosition,found:[...found],unlocked:[...unlocked],rooms,rotations,marks,rewards:[...rewards]}));
+  device.setItem(saveKey,JSON.stringify({board:[...board],stageComplete,mission,player,avatar,mode,island,islandPosition,found:[...found],unlocked:[...unlocked],rooms,rotations,marks,rewards:[...rewards]}));
   el('status').textContent=copy('saved');
  } catch { el('status').textContent=copy('storage'); }
 }
@@ -168,14 +170,14 @@ function refreshStages(){
  el('stage-number').textContent=stageNumber+' / '+stageCount;
  el('stage-theme').textContent=copy('theme'+theme);
  el('stage-goal').textContent=goal?objectives.map(o=>copy(goalText[o.kind])+': '+Math.min(stageProgress(o.kind),o.count)+' / '+o.count).join(' | '):copy('stageOriginal');
- el('stage-next').hidden=stageNumber>=stageCount||(!stageComplete&&stageNumber>=unlockedStage(localStorage));
+ el('stage-next').hidden=stageNumber>=stageCount||(!stageComplete&&stageNumber>=unlockedStage(device));
  el('stage-prev').disabled=stageNumber===1;
- el('stage-select').max=unlockedStage(localStorage);
+ el('stage-select').max=unlockedStage(device);
  if(document.activeElement!==el('stage-select'))el('stage-select').value=stageNumber;
 }
 function switchStage(n){
  if(ride||racing||island||!Number.isInteger(n)||n<1||n>stageCount)return;
- try{if(!chooseStage(localStorage,n)){el('status').textContent=copy('stageLocked');return;}persist();location.reload();}catch{el('status').textContent=copy('storage');}
+ try{if(!chooseStage(device,n)){el('status').textContent=copy('stageLocked');return;}persist();location.reload();}catch{el('status').textContent=copy('storage');}
 }
 const viewport=document.querySelector('.viewport');
 function toggleTools(open){
@@ -199,11 +201,11 @@ el('stage-next').onclick=()=>switchStage(stageNumber+1);
 el('stage-go').onclick=()=>switchStage(Number(el('stage-select').value));
 function checkMission(){
  if(mode!=='missions'||island)return false;
- if(goal){if(!stageComplete&&objectives.every(o=>stageProgress(o.kind)>=o.count)){stageComplete=true;completeStage(localStorage,stageNumber);return true;}return false;}
+ if(goal){if(!stageComplete&&objectives.every(o=>stageProgress(o.kind)>=o.count)){stageComplete=true;completeStage(device,stageNumber);return true;}return false;}
  const won=mission===0&&same(player,dock)&&bridgeReady(board)||
   mission===1&&gardenReady(board)||mission===2&&squareReady(board);
  if(won)mission++;
- if(mission===3&&!stageComplete){stageComplete=true;completeStage(localStorage,stageNumber);}
+ if(mission===3&&!stageComplete){stageComplete=true;completeStage(device,stageNumber);}
  return won;
 }
 function update(){
@@ -710,4 +712,4 @@ function frame(time){
 }
 new MutationObserver(refresh).observe(el('town-copy'),{subtree:true,childList:true,characterData:true});
 new ResizeObserver(resize).observe(canvas);
-syncHomes();if(stageNumber===1&&mission===3){stageComplete=true;completeStage(localStorage,1);}resize();center();setTool(tool);refresh();startImmersive();requestAnimationFrame(frame);
+syncHomes();if(stageNumber===1&&mission===3){stageComplete=true;completeStage(device,1);}resize();center();setTool(tool);refresh();startImmersive();requestAnimationFrame(frame);

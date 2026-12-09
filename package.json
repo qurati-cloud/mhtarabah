@@ -1,0 +1,8 @@
+{
+  "name": "mhtarabah",
+  "private": true,
+  "description": "Mohammad & Habiba family learning app (static PWA). No build step; this file only runs checks.",
+  "scripts": {
+    "test": "node scripts/check-syntax.mjs && node --test \"tests/*.test.mjs\" \"city/*.test.mjs\" \"neighborhood/tests/*.test.mjs\""
+  }
+}
