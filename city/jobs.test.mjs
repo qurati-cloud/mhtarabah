@@ -15,4 +15,6 @@ assert(taxiDropReady(2,0));assert(!taxiDropReady(2,2));assert(!taxiDropReady(3,0
 for(const id of ['', '   ', 'x'.repeat(101), 'bad'+String.fromCharCode(0)+'id', 'bad'+String.fromCharCode(127)+'id']){const state=cleanJobs(null);assert.equal(beginJob(state,'stock',['pickup'],10,id),false);assert.equal(cleanJobs({active:{id,kind:'stock',steps:['pickup'],index:0,wage:10}}).active,null);}
 for(const id of ['x'.repeat(100),'مهمة-مزرعة-١']){const state=cleanJobs(null);assert(beginJob(state,'stock',['pickup'],10,id));assert.equal(cleanJobs(state).active.id,id);}
 assert.equal(beginJob(cleanJobs(null),'stock',[''],10,'valid'),false);
+assert.equal(beginJob(cleanJobs(null),'stock',['   '],10,'valid'),false);
+assert.equal(cleanJobs({active:{id:'valid',kind:'stock',steps:['   '],index:0,wage:10}}).active,null);
 assert.equal(beginJob(cleanJobs(null),'stock',['x'.repeat(41)],10,'valid'),false);
