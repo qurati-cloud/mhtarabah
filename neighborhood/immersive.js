@@ -188,8 +188,11 @@ export function createImmersive(canvas, state, enterCell, useCell){
   residentModels.forEach((figure,i)=>{
    const person=residents[i];
    figure.visible=Boolean(person);
-   if(person)figure.position.set(person.x+.29,(data.ground(Math.floor(person.x),Math.floor(person.z))??0)
-    +(person.moving?Math.abs(Math.sin(time/110+i))*.06:0),person.z+.29);
+   if(person){
+    figure.position.set(person.x+.29,(data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.moving?Math.abs(Math.sin(time/110+i))*.06:0),person.z+.29);
+    figure.rotation.z=person.sitting?-.24:0;figure.scale.y=person.sitting?.78:1;
+    figure.children[0].position.y=person.sitting?.27:.39;figure.children[1].position.y=person.sitting?.58:.79;
+   }
   });
   const rect=canvas.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
