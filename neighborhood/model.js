@@ -206,6 +206,19 @@ export function rankResidentFacilities(origin, facilities, limit = 32) {
   }).slice(0,limit).map(({facility})=>facility);
 }
 
+// Filter resident destination routes against seats claimed by earlier residents
+// in the same frame. Legacy plain-array routes remain supported.
+export function availableResidentRoutes(routes, occupiedSeats = null) {
+ if (!Array.isArray(routes)) return [];
+ return routes.filter(route => {
+  const facility = Array.isArray(route) ? null : route?.facility;
+  if (!facility || facility.type !== 'bench') return true;
+  if (!(occupiedSeats instanceof Set) || !Array.isArray(facility.at) || facility.at.length !== 2 ||
+      !facility.at.every(Number.isInteger)) return true;
+  return !occupiedSeats.has(pointId(facility.at));
+ });
+}
+
 export function facilityAt(board, point, occupiedSeats = null) {
  if(!Array.isArray(point)||point.length!==2||!point.every(Number.isInteger))return null;
  const [x,z]=point;
