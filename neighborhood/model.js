@@ -317,3 +317,28 @@ export function residentDisplayPosition(point, facility, sitting) {
  }
  return {x:point[0],z:point[1]};
 }
+
+
+// Shared 40-second timetable: dwell at A, travel A→B, dwell at B, return B→A.
+export function railTransitState(tracks,time){
+ if(!Array.isArray(tracks)||tracks.length<2||!Number.isFinite(time))return null;
+ const phase=((time%40000)+40000)%40000;
+ let route,progress,moving;
+ if(phase<8000){route=tracks;progress=0;moving=false;}
+ else if(phase<18000){route=tracks;progress=(phase-8000)/10000;moving=true;}
+ else if(phase<26000){route=tracks;progress=1;moving=false;}
+ else if(phase<36000){route=[...tracks].reverse();progress=(phase-26000)/10000;moving=true;}
+ else {route=tracks;progress=0;moving=false;}
+ const distance=(route.length-1)*progress,index=Math.min(route.length-2,Math.floor(distance));
+ const a=route[index],b=route[index+1]||a,t=distance-index;
+ return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:moving?Math.atan2(a[0]-b[0],a[1]-b[1]):0,moving,phase};
+}
+export function residentRailState(access,tracks,time){
+ if(!access||!Array.isArray(access.toStart)||!Array.isArray(access.fromEnd)||access.toStart.length<2||access.fromEnd.length<2||!Array.isArray(tracks)||tracks.length<2||!Number.isFinite(time))return null;
+ const phase=((time%40000)+40000)%40000;
+ const walk=(cells,p)=>{const d=(cells.length-1)*p,i=Math.min(cells.length-2,Math.floor(d)),a=cells[i],b=cells[i+1]||a,t=d-i;return {x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,heading:residentHeading(a,b),moving:true,riding:false,activity:'walking'};};
+ if(phase<8000)return walk(access.toStart,phase/8000);
+ if(phase<18000){const train=railTransitState(tracks,phase);return train?{x:train.point[0],z:train.point[1],heading:train.heading,moving:train.moving,riding:true,activity:'riding'}:null;}
+ if(phase<26000)return walk(access.fromEnd,(phase-18000)/8000);
+ return null;
+}

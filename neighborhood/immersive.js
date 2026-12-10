@@ -199,7 +199,10 @@ export function createImmersive(canvas, state, enterCell, useCell){
    const person=residents[i];
    figure.visible=Boolean(person);
    if(person){
-    figure.position.set(person.x+.29,(data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.moving?Math.abs(Math.sin(time/110+i))*.06:0),person.z+.29);
+    const passengerOffset=person.riding?((i%4)-1.5)*.17:0;
+    figure.position.set(person.x+(person.riding ? .5+passengerOffset : .29),
+     (data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.riding ? .55 : person.moving?Math.abs(Math.sin(time/110+i))*.06:0),
+     person.z+(person.riding ? .5+((Math.floor(i/4)%2)-.5)*.25 : .29));
     figure.rotation.y=Number.isFinite(person.heading)?person.heading:figure.rotation.y;
     figure.rotation.z=person.sitting?-.12:0;
     figure.scale.y=person.sitting?.88:1;
@@ -234,13 +237,13 @@ export function createImmersive(canvas, state, enterCell, useCell){
   if(renderSize.x!==rect.width||renderSize.y!==rect.height){
    renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();
   }
-  trainBody.visible=Boolean(data.ride);
-  if(data.ride){
-   const [tx,tz,ty]=data.ride.point;
+  const activeTrain=data.ride||data.train;
+  trainBody.visible=Boolean(activeTrain);
+  if(activeTrain){
+   const [tx,tz]=activeTrain.point,ty=data.ground(Math.floor(tx),Math.floor(tz))??0;
    trainBody.position.set(tx+.5,ty+.22,tz+.5);
-   trainBody.rotation.y=data.ride.heading;
-   camera.position.set(tx+.5,ty+1.69,tz+.5);
-   camera.rotation.set(-.18,data.ride.heading,0,'YXZ');
+   trainBody.rotation.y=activeTrain.heading;
+   if(data.ride){camera.position.set(tx+.5,ty+1.69,tz+.5);camera.rotation.set(-.18,activeTrain.heading,0,'YXZ');}
   } else {
    camera.position.set(x,y+1.53,z);
    camera.rotation.set(pitch,yaw,0,'YXZ');

@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261210-resident-facility-activity2';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -94,6 +94,7 @@ function syncHomes(){
    if(surface(board,...point)===terrainHeight(...point)&&!water(...point))facilities.push({point,type,at:[x,z]});
   }
  }
+ tracks=trainRoute(board,rotations);
  residents=homes.slice(0,16).map((home,index)=>{
   const routes=[];
   const shopping=marketRoute(board,home.entrance);
@@ -103,9 +104,10 @@ function syncHomes(){
    const walk=path(board,home.entrance,facility.point);
    if(walk.length)routes.push({path:[home.entrance,...walk],facility});
   }
-  return {...home,index,routes,route:routes[index%routes.length]||{path:[],facility:null}};
+  const toStart=path(board,home.entrance,stations[0]),fromEnd=path(board,stations[1],home.entrance);
+  const railAccess=toStart.length&&fromEnd.length?{toStart:[home.entrance,...toStart],fromEnd:[stations[1],...fromEnd]}:null;
+  return {...home,index,routes,railAccess,route:routes[index%routes.length]||{path:[],facility:null}};
  });
- tracks=trainRoute(board,rotations);
  if(homes.some(home=>marketRoute(board,home.entrance).length))rewards.add('bench');
  if(gardenReady(board))rewards.add('fountain');
 }
@@ -465,7 +467,9 @@ function drawIsland(){
 }
 function residentPositions(){
  const positions=new Map(), occupiedSeats=new Set();
- for(const {index,entrance,routes,route:defaultRoute} of residents){
+ for(const {index,entrance,routes,railAccess,route:defaultRoute} of residents){
+  const transit=residentRailState(railAccess,tracks,lastResidentFrame);
+  if(transit){const cell=Math.floor(transit.x)+','+Math.floor(transit.z),occupants=positions.get(cell)||[];occupants.push({...transit,index,sitting:false});positions.set(cell,occupants);continue;}
   // Complete each round trip before choosing another destination.
   const rawChoices=residentRouteChoices(routes,defaultRoute);
   // A resident without a reachable route remains at home. Normalize legacy
@@ -674,7 +678,7 @@ function startImmersive(){
  try {
   immersive=createImmersive(el('town-3d'),()=>({
    board,island,theme,found,rotations,marks:island?{}:marks,markColors, collected:racing?.found,
-   ride, selected, rotation, preview:(cell,adjacent)=>tool==='build'?candidate(cell,adjacent):null,
+   ride, train:railTransitState(tracks,lastResidentFrame), selected, rotation, preview:(cell,adjacent)=>tool==='build'?candidate(cell,adjacent):null,
    canCross, hasPier:pierReady(board),residents:[...residentPositions().values()].flat(),point:island?islandPosition:player,ground:island?islandGround:(x,z)=>surface(board,x,z),
    paused:Boolean(document.querySelector('dialog[open]'))||!el('town-tools').hidden,
    targets:island?[]:[
@@ -719,7 +723,7 @@ function frame(time){
  animateRail(time);showRace(time);
  if(firstPerson){lastResidentFrame=time;immersive.frame(time);requestAnimationFrame(frame);return;}
  if(ride)draw();
- if(!island&&residents.some(resident=>resident.route.path.length)&&time-lastResidentFrame>=45){
+ if(!island&&residents.some(resident=>resident.route.path.length||resident.railAccess)&&time-lastResidentFrame>=45){
   lastResidentFrame=time;draw();
  }
  if(route.length&&time>=nextStep){

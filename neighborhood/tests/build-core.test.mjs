@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -223,4 +223,13 @@ test('resident facility activity is explicit and stable for both renderers',()=>
  assert.equal(residentActivity(null,false,false,true),'walking');
  assert.equal(residentActivity(null,false,false,false),'home');
  assert.equal(residentActivity(null,false,true,false),'visiting');
+});
+
+test('resident rail timetable keeps passenger coordinates synchronized with the train',()=>{
+ const tracks=[[2,2],[3,2],[4,2],[5,2]],access={toStart:[[1,2],[2,2]],fromEnd:[[5,2],[6,2]]};
+ const train=railTransitState(tracks,13000),passenger=residentRailState(access,tracks,13000);
+ assert.equal(passenger.riding,true);assert.deepEqual([passenger.x,passenger.z],train.point);
+ assert.equal(residentRailState(access,tracks,4000).activity,'walking');
+ assert.equal(residentRailState(null,tracks,13000),null);
+ assert.ok(railTransitState(tracks,31000).point[0]<5);
 });
