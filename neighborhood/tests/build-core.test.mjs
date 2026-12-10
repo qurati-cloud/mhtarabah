@@ -180,3 +180,16 @@ test('seated residents render on their reserved bench cell instead of the approa
  assert.deepEqual(residentDisplayPosition([7,6],bench,false),{x:7,z:6});
  assert.equal(residentDisplayPosition(null,bench,true),null);
 });
+
+
+test('resident crowd spacing never moves a seated resident away from the reserved seat',()=>{
+ const seated={x:8,z:6,index:0,sitting:true,facility:{type:'bench',at:[8,6]}};
+ const walkerA={x:8,z:6,index:1,sitting:false};
+ const walkerB={x:8,z:6,index:2,sitting:false};
+ const spaced=spreadResidentPositions([seated,walkerA,walkerB]);
+ assert.deepEqual(spaced[0],seated);
+ assert.notDeepEqual(spaced[1],walkerA);
+ assert.notDeepEqual(spaced[2],walkerB);
+ assert.equal(new Set(spaced.slice(1).map(person=>person.x+','+person.z)).size,2);
+ assert.deepEqual(spreadResidentPositions([seated,walkerA]),[seated,walkerA]);
+});
