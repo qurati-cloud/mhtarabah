@@ -226,3 +226,16 @@ export function claimFacilitySeat(occupied, facility) {
  occupied.add(id);
  return true;
 }
+
+
+// Spread residents sharing one grid cell so their models remain individually visible.
+// Deterministic presentation-only offsets never affect routes or saves.
+export function spreadResidentPositions(occupants, spacing = 0.22) {
+ if (!Array.isArray(occupants) || occupants.length < 2 || !Number.isFinite(spacing) || spacing <= 0) return Array.isArray(occupants) ? occupants.map(person => ({...person})) : [];
+ const count = occupants.length;
+ return occupants.map((person, index) => {
+  const angle = index * 2.399963229728653;
+  const radius = spacing * Math.sqrt((index + 0.5) / count);
+  return {...person, x: person.x + Math.cos(angle) * radius, z: person.z + Math.sin(angle) * radius};
+ });
+}
