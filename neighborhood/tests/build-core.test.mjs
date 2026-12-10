@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -162,4 +162,13 @@ test('resident route normalization keeps residents safe when no reachable path e
  assert.deepEqual(residentRouteChoices([route],null),[route]);
  assert.deepEqual(residentRouteChoices([{path:{},facility:null},route],null),[route]);
  assert.deepEqual(residentRouteChoices([],[[2,2],[3,2]]),[{path:[[2,2],[3,2]],facility:null}]);
+});
+
+
+test('seated residents render on their reserved bench cell instead of the approach tile',()=>{
+ const bench={type:'bench',at:[8,6]};
+ assert.deepEqual(residentDisplayPosition([7,6],bench,true),{x:8,z:6});
+ assert.deepEqual(residentDisplayPosition([7,6],{type:'fountain',at:[8,6]},false),{x:7,z:6});
+ assert.deepEqual(residentDisplayPosition([7,6],bench,false),{x:7,z:6});
+ assert.equal(residentDisplayPosition(null,bench,true),null);
 });
