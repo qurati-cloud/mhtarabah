@@ -471,3 +471,11 @@
 ### المتبقي
 - اختبار Chromium بصري للركاب في المنظورين، ومزامنة ركاب السكان مع ركوب اللاعب اليدوي.
 - استكمال دخول المباني ثلاثية الأبعاد وتأثيثها، ثم بقية محرك البناء والبيئات والمراحل والمزامنة.
+
+
+## 2026-12-10 — Keep rail passengers anchored during crowd spacing
+
+- Fixed a presentation bug where the shared crowd-spacing pass treated train passengers as walkers and displaced their coordinates away from the train path.
+- Residents marked `riding` now retain the exact timetable-derived train position; ordinary walkers continue to receive deterministic spacing, and seated residents remain anchored to their reserved benches.
+- Added a regression test with two passengers and one walker occupying the same grid cell.
+- Remaining: visually validate carriage seating in both perspectives, add multi-carriage capacity/seat assignment, and run the complete repository CI suite on this commit.
