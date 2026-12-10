@@ -489,7 +489,7 @@ function residentPositions(){
   const heading=moving?residentHeading(a,b,travel>=leg):null;
   const destination=route.at(-1)||entrance;
   const atDestination=!moving&&phase>=homeStay+leg&&phase<homeStay+leg+destinationStay;
-  const facility=atDestination?facilityAt(board,destination):null;
+  const facility=atDestination?facilityAt(board,destination,occupiedSeats):null;
   // A bench has one physical seat. Reserve it in stable resident order so
   // overlapping routes never render two people in the same sitting pose.
   const sitting=Boolean(atDestination&&claimFacilitySeat(occupiedSeats,facility));
