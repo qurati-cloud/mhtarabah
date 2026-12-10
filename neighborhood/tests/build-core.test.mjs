@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -235,6 +235,14 @@ test('resident facility activity is explicit and stable for both renderers',()=>
  assert.equal(residentActivity(null,false,false,true),'walking');
  assert.equal(residentActivity(null,false,false,false),'home');
  assert.equal(residentActivity(null,false,true,false),'visiting');
+});
+
+test('resident carriage seat offsets are deterministic, distinct and bounded',()=>{
+ const seats=Array.from({length:16},(_,index)=>residentRailSeatOffset(index));
+ assert.equal(new Set(seats.map(({x,z})=>x+','+z)).size,16);
+ assert.ok(seats.every(({x,z})=>Math.abs(x)<=.255&&Math.abs(z)<=.255));
+ assert.deepEqual(residentRailSeatOffset(-1),{x:0,z:0});
+ assert.deepEqual(residentRailSeatOffset(1.5),{x:0,z:0});
 });
 
 test('resident rail timetable keeps passenger coordinates synchronized with the train',()=>{
