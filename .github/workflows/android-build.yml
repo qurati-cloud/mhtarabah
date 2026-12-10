@@ -46,7 +46,14 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease
-          if [ -n "$MH_KEYSTORE_FILE" ]; then jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tail -1; fi
+          if [ -n "$MH_KEYSTORE_FILE" ]; then
+            AAB=app/build/outputs/bundle/release/app-release.aab
+            jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "Bundle signature did not verify"; exit 1; }
+            SIGNER=$(keytool -printcert -jarfile "$AAB" | grep 'SHA256:' | head -1 | awk '{print $2}')
+            echo "Bundle signed by SHA-256 $SIGNER"
+            [ "$SIGNER" = "94:00:38:E5:6F:2F:F3:02:18:84:A7:25:01:56:74:20:32:5B:06:4B:35:E9:CF:52:14:8C:44:66:3D:B3:C0:6C" ] || { echo "Bundle not signed with the registered upload key"; exit 1; }
+            grep -E "versionCode|versionName" app/build.gradle | head -2
+          fi
       - name: Remove key file
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
