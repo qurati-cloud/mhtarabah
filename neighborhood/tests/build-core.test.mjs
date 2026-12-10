@@ -139,3 +139,13 @@ test('resident route selection skips claimed benches but keeps alternate destina
  assert.deepEqual(availableResidentRoutes([[1,1],[2,1]],occupied),[[1,1],[2,1]]);
  assert.deepEqual(availableResidentRoutes(null,occupied),[]);
 });
+
+
+test('resident destination facility carries the bench cell used by seat reservation',()=>{
+ const destination={point:[5,6],type:'bench',at:[5,5]};
+ const occupied=new Set();
+ assert.equal(claimFacilitySeat(occupied,destination),true);
+ assert.equal(claimFacilitySeat(occupied,destination),false);
+ assert.deepEqual([...occupied],['5,5']);
+ assert.equal(claimFacilitySeat(occupied,{...destination,type:'fountain'}),false);
+});
