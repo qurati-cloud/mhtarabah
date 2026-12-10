@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261210-resident-facing1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -489,10 +489,7 @@ function residentPositions(){
   const heading=moving?residentHeading(a,b,travel>=leg):null;
   const destination=route.at(-1)||entrance;
   const atDestination=!moving&&phase>=homeStay+leg&&phase<homeStay+leg+destinationStay;
-  const [dx,dz]=destination;
-  const facility=atDestination?['bench','fountain','tree']
-   .flatMap(type=>[[dx,dz],[dx+1,dz],[dx-1,dz],[dx,dz+1],[dx,dz-1]].map(at=>({type,at})))
-   .find(({type,at:[fx,fz]})=>board.get(key(fx,fz,height(board,fx,fz)-1))===type):null;
+  const facility=atDestination?facilityAt(board,destination):null;
   // A bench has one physical seat. Reserve it in stable resident order so
   // overlapping routes never render two people in the same sitting pose.
   const sitting=Boolean(atDestination&&claimFacilitySeat(occupiedSeats,facility));
