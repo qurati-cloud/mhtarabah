@@ -165,6 +165,14 @@ test('resident route normalization keeps residents safe when no reachable path e
 });
 
 
+test('resident route normalization falls back when every generated alternative is malformed',()=>{
+ const fallback={path:[[4,4],[4,5]],facility:{type:'bench',at:[4,6]}};
+ assert.deepEqual(residentRouteChoices([{path:[],facility:null},{path:[[1,1]],facility:null},{path:'broken'}],fallback),[fallback]);
+ assert.deepEqual(residentRouteChoices([{path:[[1,1],[2,1]],facility:null}],fallback),[{path:[[1,1],[2,1]],facility:null}]);
+ assert.deepEqual(residentRouteChoices([{path:[[1,1],[2,1]],facility:null}],null),[{path:[[1,1],[2,1]],facility:null}]);
+ assert.deepEqual(residentRouteChoices([{path:[],facility:null}],{path:[],facility:null}),[]);
+});
+
 test('seated residents render on their reserved bench cell instead of the approach tile',()=>{
  const bench={type:'bench',at:[8,6]};
  assert.deepEqual(residentDisplayPosition([7,6],bench,true),{x:8,z:6});
