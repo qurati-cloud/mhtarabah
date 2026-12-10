@@ -712,7 +712,7 @@ function frame(time){
  animateRail(time);showRace(time);
  if(firstPerson){lastResidentFrame=time;immersive.frame(time);requestAnimationFrame(frame);return;}
  if(ride)draw();
- if(!island&&residents.some(resident=>resident.route.length)&&time-lastResidentFrame>=45){
+ if(!island&&residents.some(resident=>resident.route.path.length)&&time-lastResidentFrame>=45){
   lastResidentFrame=time;draw();
  }
  if(route.length&&time>=nextStep){
