@@ -263,9 +263,16 @@ export function claimFacilitySeat(occupied, facility) {
 // Spread residents sharing one grid cell so their models remain individually visible.
 // Deterministic presentation-only offsets never affect routes or saves.
 export function spreadResidentPositions(occupants, spacing = 0.22) {
- if (!Array.isArray(occupants) || occupants.length < 2 || !Number.isFinite(spacing) || spacing <= 0) return Array.isArray(occupants) ? occupants.map(person => ({...person})) : [];
- const count = occupants.length;
- return occupants.map((person, index) => {
+ if (!Array.isArray(occupants)) return [];
+ if (occupants.length < 2 || !Number.isFinite(spacing) || spacing <= 0) return occupants.map(person => ({...person}));
+ // A seated resident is anchored to a reserved physical bench. Only spread
+ // the remaining walkers/visitors; never nudge the seated model off its seat.
+ const movable = occupants.filter(person => !person?.sitting);
+ const count = movable.length;
+ let movingIndex = 0;
+ return occupants.map(person => {
+  if (person?.sitting || count < 2) return {...person};
+  const index = movingIndex++;
   const angle = index * 2.399963229728653;
   const radius = spacing * Math.sqrt((index + 0.5) / count);
   return {...person, x: person.x + Math.cos(angle) * radius, z: person.z + Math.sin(angle) * radius};
