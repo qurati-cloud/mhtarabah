@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, claimFacilitySeat, residentHeading, spreadResidentPositions } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, claimFacilitySeat, residentHeading, spreadResidentPositions } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -114,4 +114,15 @@ test('resident crowd spacing separates co-located models deterministically witho
  assert.ok(first.every(person=>Math.hypot(person.x-4.2,person.z-7.4)<0.23));
  assert.deepEqual(spreadResidentPositions([{x:1,z:2}]),[{x:1,z:2}]);
  assert.deepEqual(spreadResidentPositions(null),[]);
+});
+
+
+test('resident facility ranking retains destinations beyond the former eight-item cutoff',()=>{
+ const facilities=Array.from({length:14},(_,i)=>({type:'bench',point:[5+i,6]}));
+ const ranked=rankResidentFacilities([5,5],facilities,32);
+ assert.equal(ranked.length,14);
+ assert.equal(ranked[13],facilities[13]);
+ assert.deepEqual(rankResidentFacilities([5,5],facilities,4),facilities.slice(0,4));
+ assert.deepEqual(rankResidentFacilities(null,facilities),[]);
+ assert.deepEqual(rankResidentFacilities([5,5],[{type:'door',point:[5,6]}]),[]);
 });
