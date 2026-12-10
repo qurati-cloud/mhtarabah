@@ -319,6 +319,13 @@ export function residentDisplayPosition(point, facility, sitting) {
 }
 
 
+// Stable 4x4 carriage seating offsets shared by the top-down and 3D renderers.
+// These are presentation offsets only; the passenger remains attached to the train timetable.
+export function residentRailSeatOffset(index){
+ if(!Number.isInteger(index)||index<0)return {x:0,z:0};
+ return {x:((index%4)-1.5)*0.17,z:((Math.floor(index/4)%4)-1.5)*0.17};
+}
+
 // Shared 40-second timetable: dwell at A, travel A→B, dwell at B, return B→A.
 export function railTransitState(tracks,time){
  if(!Array.isArray(tracks)||tracks.length<2||!Number.isFinite(time))return null;
