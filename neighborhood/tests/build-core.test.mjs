@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -213,4 +213,14 @@ test('resident routes require movement and fall back from one-cell generated pat
  assert.deepEqual(residentRouteChoices([{path:[[1,1]],facility:null}],fallback),[fallback]);
  assert.deepEqual(residentRouteChoices([{path:[[1,1],[2,1]],facility:null}],fallback),[{path:[[1,1],[2,1]],facility:null}]);
  assert.deepEqual(residentRouteChoices([{path:[[1,1]]}],null),[]);
+});
+
+
+test('resident facility activity is explicit and stable for both renderers',()=>{
+ assert.equal(residentActivity({type:'bench'},true,true,false),'resting');
+ assert.equal(residentActivity({type:'fountain'},false,true,false),'fountain');
+ assert.equal(residentActivity({type:'tree'},false,true,false),'tree');
+ assert.equal(residentActivity(null,false,false,true),'walking');
+ assert.equal(residentActivity(null,false,false,false),'home');
+ assert.equal(residentActivity(null,false,true,false),'visiting');
 });
