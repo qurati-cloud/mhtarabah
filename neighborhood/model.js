@@ -192,6 +192,20 @@ Object.assign(pieces,{glass:['زجاج','#a7d9db'],copper:['نحاس','#b87852']
 
 
 // Resolve a usable built facility adjacent to a resident's destination.
+// Stable resident destination ranking. A wider shortlist prevents the former
+// eight-item cutoff from hiding usable facilities farther along the neighborhood.
+export function rankResidentFacilities(origin, facilities, limit = 32) {
+ if (!Array.isArray(origin) || origin.length !== 2 || !origin.every(Number.isInteger) ||
+     !Array.isArray(facilities) || !Number.isInteger(limit) || limit < 1) return [];
+ return facilities.map((facility,index)=>({facility,index}))
+  .filter(({facility})=>facility&&['bench','fountain','tree'].includes(facility.type)&&Array.isArray(facility.point)&&facility.point.length===2&&facility.point.every(Number.isInteger))
+  .sort((a,b)=>{
+   const da=Math.abs(a.facility.point[0]-origin[0])+Math.abs(a.facility.point[1]-origin[1]);
+   const db=Math.abs(b.facility.point[0]-origin[0])+Math.abs(b.facility.point[1]-origin[1]);
+   return da-db||a.index-b.index;
+  }).slice(0,limit).map(({facility})=>facility);
+}
+
 export function facilityAt(board, point, occupiedSeats = null) {
  if(!Array.isArray(point)||point.length!==2||!point.every(Number.isInteger))return null;
  const [x,z]=point;
