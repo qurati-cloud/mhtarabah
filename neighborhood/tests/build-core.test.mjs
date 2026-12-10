@@ -96,6 +96,15 @@ test('resident seat reservations enforce one occupant per exposed bench and allo
 });
 
 
+test('resident facility lookup skips occupied benches and finds a second available seat',()=>{
+ const board=new Map();
+ board.set(key(5,5,0),'bench');board.set(key(6,5,0),'bench');
+ const occupied=new Set(['5,5']);
+ assert.deepEqual(facilityAt(board,[5,6],occupied),{type:'bench',at:[6,5]});
+ assert.equal(facilityAt(board,[5,6],new Set(['5,5','6,5'])),null);
+ assert.equal(facilityAt(board,[5,6],new Set()),null);
+});
+
 test('resident crowd spacing separates co-located models deterministically without mutating route records',()=>{
  const source=[{x:4.2,z:7.4,index:0},{x:4.2,z:7.4,index:1},{x:4.2,z:7.4,index:2}];
  const first=spreadResidentPositions(source),second=spreadResidentPositions(source);
