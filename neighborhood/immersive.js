@@ -212,6 +212,20 @@ export function createImmersive(canvas, state, enterCell, useCell){
     rightLeg.rotation.x=person.sitting?-1.05:-swing;
     leftLeg.position.z=person.sitting?.17:0;rightLeg.position.z=person.sitting?.17:0;
     leftArm.rotation.z=person.sitting?-.18:0;rightArm.rotation.z=person.sitting?.18:0;
+    // Give visits a visible action instead of leaving every non-walker idle.
+    // These poses are presentation-only and never affect pathing or saves.
+    const visitingFountain=person.activity==='fountain';
+    const visitingTree=person.activity==='tree';
+    if(visitingFountain){
+     leftArm.rotation.x=-.72+Math.sin(time/260+i)*.12;
+     rightArm.rotation.x=-.72-Math.sin(time/260+i)*.12;
+     figure.userData.head.rotation.x=-.12;
+    } else if(visitingTree){
+     figure.userData.head.rotation.x=-.28;
+     leftArm.rotation.x=rightArm.rotation.x=0;
+    } else {
+     figure.userData.head.rotation.x=0;
+    }
    }
   });
   const rect=canvas.getBoundingClientRect();
