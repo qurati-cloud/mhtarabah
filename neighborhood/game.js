@@ -91,7 +91,7 @@ function syncHomes(){
   if(y!==height(board,x,z)-1)continue;
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const point=[x+dx,z+dz];
-   if(surface(board,...point)===terrainHeight(...point)&&!water(...point))facilities.push({point,type});
+   if(surface(board,...point)===terrainHeight(...point)&&!water(...point))facilities.push({point,type,at:[x,z]});
   }
  }
  residents=homes.slice(0,16).map((home,index)=>{
