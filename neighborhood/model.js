@@ -277,13 +277,16 @@ export function spreadResidentPositions(occupants, spacing = 0.22) {
 // no reachable route stays at home; never pass the route record itself where
 // an array of path cells is expected.
 export function residentRouteChoices(routes, defaultRoute) {
- if (Array.isArray(routes) && routes.length) return routes.filter(choice =>
-  choice && Array.isArray(choice.path) && choice.path.length &&
-  choice.path.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))
- );
+ const validPath = value => Array.isArray(value) && value.length > 0 &&
+  value.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite));
+ // Prefer the generated alternatives, but do not let a malformed non-empty
+ // collection suppress a valid default route during a transient rebuild.
+ const choices = Array.isArray(routes) ? routes.filter(choice =>
+  choice && validPath(choice.path)
+ ) : [];
+ if (choices.length) return choices;
  const fallbackPath = Array.isArray(defaultRoute) ? defaultRoute : defaultRoute?.path;
- if (!Array.isArray(fallbackPath) || !fallbackPath.length ||
-     !fallbackPath.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) return [];
+ if (!validPath(fallbackPath)) return [];
  return [{path:fallbackPath,facility:Array.isArray(defaultRoute) ? null : defaultRoute?.facility ?? null}];
 }
 
