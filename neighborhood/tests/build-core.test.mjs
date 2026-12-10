@@ -185,11 +185,13 @@ test('seated residents render on their reserved bench cell instead of the approa
 test('resident crowd spacing keeps train passengers anchored to the shared train position',()=>{
  const passengerA={x:4.25,z:8.5,index:0,riding:true,activity:'riding'};
  const passengerB={x:4.25,z:8.5,index:1,riding:true,activity:'riding'};
- const walker={x:4.25,z:8.5,index:2,riding:false};
- const spaced=spreadResidentPositions([passengerA,passengerB,walker]);
+ const walkerA={x:4.25,z:8.5,index:2,riding:false};
+ const walkerB={x:4.25,z:8.5,index:3,riding:false};
+ const spaced=spreadResidentPositions([passengerA,passengerB,walkerA,walkerB]);
  assert.deepEqual(spaced[0],passengerA);
  assert.deepEqual(spaced[1],passengerB);
- assert.notDeepEqual(spaced[2],walker);
+ assert.notDeepEqual(spaced[2],walkerA);
+ assert.notDeepEqual(spaced[3],walkerB);
 });
 
 test('resident crowd spacing never moves a seated resident away from the reserved seat',()=>{
