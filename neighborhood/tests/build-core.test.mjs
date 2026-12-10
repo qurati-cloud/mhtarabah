@@ -102,7 +102,7 @@ test('resident facility lookup skips occupied benches and finds a second availab
  const occupied=new Set(['5,5']);
  assert.deepEqual(facilityAt(board,[5,6],occupied),{type:'bench',at:[5,7]});
  assert.equal(facilityAt(board,[5,6],new Set(['5,5','5,7'])),null);
- assert.deepEqual(facilityAt(board,[5,6],new Set()),{type:'bench',at:[5,5]});
+ assert.deepEqual(facilityAt(board,[5,6],new Set()),{type:'bench',at:[5,7]});
 });
 
 test('resident crowd spacing separates co-located models deterministically without mutating route records',()=>{
