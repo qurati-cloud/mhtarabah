@@ -477,5 +477,5 @@
 
 - Fixed a presentation bug where the shared crowd-spacing pass treated train passengers as walkers and displaced their coordinates away from the train path.
 - Residents marked `riding` now retain the exact timetable-derived train position; ordinary walkers continue to receive deterministic spacing, and seated residents remain anchored to their reserved benches.
-- Added a regression test with two passengers and one walker occupying the same grid cell.
+- Added a regression test with two passengers and two walkers sharing one grid cell, proving that riders remain anchored while walkers still spread.
 - Remaining: visually validate carriage seating in both perspectives, add multi-carriage capacity/seat assignment, and run the complete repository CI suite on this commit.
