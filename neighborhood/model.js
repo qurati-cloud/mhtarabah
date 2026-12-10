@@ -286,3 +286,15 @@ export function residentRouteChoices(routes, defaultRoute) {
      !fallbackPath.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) return [];
  return [{path:fallbackPath,facility:Array.isArray(defaultRoute) ? null : defaultRoute?.facility ?? null}];
 }
+
+
+// Keep seated residents anchored to the exact bench cell. The 3D ground
+// callback uses that cell's surface height, so sitting models rest on the seat.
+export function residentDisplayPosition(point, facility, sitting) {
+ if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) return null;
+ if (sitting && facility?.type === 'bench' && Array.isArray(facility.at) &&
+     facility.at.length === 2 && facility.at.every(Number.isInteger)) {
+  return {x:facility.at[0],z:facility.at[1]};
+ }
+ return {x:point[0],z:point[1]};
+}
