@@ -1,0 +1,49 @@
+name: Build Android app bundle
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android-build.yml']
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare upload key (only when repository secrets exist)
+        env:
+          MH_UPLOAD_KEYSTORE_BASE64: ${{ secrets.MH_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$MH_UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "$MH_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "MH_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Signing with the upload key from repository secrets."
+          else
+            echo "No upload key secret: building an UNSIGNED bundle (not uploadable to Play)."
+          fi
+      - name: Build release bundle
+        working-directory: android
+        env:
+          MH_KEYSTORE_PASSWORD: ${{ secrets.MH_KEYSTORE_PASSWORD }}
+          MH_KEY_ALIAS: ${{ secrets.MH_KEY_ALIAS }}
+          MH_KEY_PASSWORD: ${{ secrets.MH_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+          if [ -n "$MH_KEYSTORE_FILE" ]; then jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tail -1; fi
+      - name: Remove key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mhtarabah-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14

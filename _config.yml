@@ -1,0 +1,2 @@
+include: [".well-known"]
+exclude: ["android", "node_modules", "tests", "scripts", "release"]
