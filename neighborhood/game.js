@@ -578,6 +578,12 @@ function draw(){
   for(const resident of people.get(x+','+z)||[])drawResident(resident);
   if(!ride&&same(player,[x,z]))character(x,z,surface(board,x,z)??y);
  }
+ const scheduledTrain=!ride?railTransitState(tracks,lastResidentFrame):null;
+ if(scheduledTrain){
+  const [tx,tz]=scheduledTrain.point,[px,py]=project(tx+.5,tz+.5,surface(board,Math.floor(tx),Math.floor(tz))??0);
+  poly([[px-unit*.55,py],[px,py-unit*.43],[px+unit*.55,py],[px,py+unit*.34]],'#b14f3a','#763c33');
+  for(const offset of [-.18,0,.18])dot(px+offset*unit,py-unit*.03,unit*.065,unit*.055,'#f2d5a0');
+ }
  if(ride){
   const [x,z,y]=ride.point;
   const [px,py]=project(x+.5,z+.5,y+.36);
