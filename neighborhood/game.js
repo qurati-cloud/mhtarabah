@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261210-resident-facing1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -98,7 +98,7 @@ function syncHomes(){
   const routes=[];
   const shopping=marketRoute(board,home.entrance);
   if(shopping.length)routes.push(shopping);
-  const nearby=facilities.slice().sort((a,b)=>Math.abs(a.point[0]-home.entrance[0])+Math.abs(a.point[1]-home.entrance[1])-Math.abs(b.point[0]-home.entrance[0])-Math.abs(b.point[1]-home.entrance[1])).slice(0,8);
+  const nearby=rankResidentFacilities(home.entrance,facilities,32);
   for(const facility of nearby){
    const walk=path(board,home.entrance,facility.point);
    if(walk.length)routes.push([home.entrance,...walk]);
