@@ -244,7 +244,8 @@ export function createImmersive(canvas, state, enterCell, useCell){
    trainBody.position.set(tx+.5,ty+.22,tz+.5);
    trainBody.rotation.y=activeTrain.heading;
    if(data.ride){camera.position.set(tx+.5,ty+1.69,tz+.5);camera.rotation.set(-.18,activeTrain.heading,0,'YXZ');}
-  } else {
+  }
+  if(!data.ride){
    camera.position.set(x,y+1.53,z);
    camera.rotation.set(pitch,yaw,0,'YXZ');
   }
