@@ -138,6 +138,9 @@ test('resident route selection skips claimed benches but keeps alternate destina
  assert.deepEqual(availableResidentRoutes([near,far],new Set()),[near,far]);
  assert.deepEqual(availableResidentRoutes([[1,1],[2,1]],occupied),[[1,1],[2,1]]);
  assert.deepEqual(availableResidentRoutes(null,occupied),[]);
+ const malformedSeat={path:[[1,1],[2,1]],facility:{type:'bench'}};
+ assert.deepEqual(availableResidentRoutes([malformedSeat,market],new Set()),[market]);
+ assert.deepEqual(availableResidentRoutes([{path:near.path,facility:{type:'fountain'}}],new Set()),[{path:near.path,facility:{type:'fountain'}}]);
 });
 
 
