@@ -274,11 +274,11 @@ export function spreadResidentPositions(occupants, spacing = 0.22) {
  if (occupants.length < 2 || !Number.isFinite(spacing) || spacing <= 0) return occupants.map(person => ({...person}));
  // A seated resident is anchored to a reserved physical bench. Only spread
  // the remaining walkers/visitors; never nudge the seated model off its seat.
- const movable = occupants.filter(person => !person?.sitting);
+ const movable = occupants.filter(person => !person?.sitting && !person?.riding);
  const count = movable.length;
  let movingIndex = 0;
  return occupants.map(person => {
-  if (person?.sitting || count < 2) return {...person};
+  if (person?.sitting || person?.riding || count < 2) return {...person};
   const index = movingIndex++;
   const angle = index * 2.399963229728653;
   const radius = spacing * Math.sqrt((index + 0.5) / count);
