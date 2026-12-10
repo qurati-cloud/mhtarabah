@@ -213,9 +213,11 @@ export function availableResidentRoutes(routes, occupiedSeats = null) {
  return routes.filter(route => {
   const facility = Array.isArray(route) ? null : route?.facility;
   if (!facility || facility.type !== 'bench') return true;
-  if (!(occupiedSeats instanceof Set) || !Array.isArray(facility.at) || facility.at.length !== 2 ||
-      !facility.at.every(Number.isInteger)) return true;
-  return !occupiedSeats.has(pointId(facility.at));
+  // A bench route without its physical seat coordinate cannot be reserved
+  // safely. Reject it instead of letting two residents sit at an untracked seat.
+  if (!Array.isArray(facility.at) || facility.at.length !== 2 ||
+      !facility.at.every(Number.isInteger)) return false;
+  return !(occupiedSeats instanceof Set) || !occupiedSeats.has(pointId(facility.at));
  });
 }
 
