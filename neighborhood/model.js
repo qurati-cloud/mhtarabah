@@ -285,7 +285,9 @@ export function spreadResidentPositions(occupants, spacing = 0.22) {
 // an array of path cells is expected.
 export function residentRouteChoices(routes, defaultRoute) {
  const validPath = value => Array.isArray(value) && value.length >= 2 &&
-  value.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite));
+  value.every(point => Array.isArray(point) && point.length === 2 && valid(...point,0)) &&
+  value.every((point,index) => index === 0 ||
+   Math.abs(point[0]-value[index-1][0]) + Math.abs(point[1]-value[index-1][1]) === 1);
  // Prefer the generated alternatives, but do not let a malformed non-empty
  // collection suppress a valid default route during a transient rebuild.
  const choices = Array.isArray(routes) ? routes.filter(choice =>
