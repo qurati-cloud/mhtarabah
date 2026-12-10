@@ -195,6 +195,19 @@ test('resident crowd spacing never moves a seated resident away from the reserve
 });
 
 
+test('resident route normalization rejects disconnected, diagonal and out-of-bounds paths',()=>{
+ const fallback={path:[[4,4],[4,5]],facility:null};
+ const malformed=[
+  {path:[[1,1],[3,1]],facility:null},
+  {path:[[1,1],[2,2]],facility:null},
+  {path:[[1,1],[24,1]],facility:null},
+  {path:[[1,1],[2,1],[2,3]],facility:null}
+ ];
+ assert.deepEqual(residentRouteChoices(malformed,fallback),[fallback]);
+ assert.deepEqual(residentRouteChoices([{path:[[1,1],[2,1]],facility:null}],fallback),[{path:[[1,1],[2,1]],facility:null}]);
+});
+
+
 test('resident routes require movement and fall back from one-cell generated paths',()=>{
  const fallback={path:[[4,4],[4,5]],facility:{type:'bench',at:[4,6]}};
  assert.deepEqual(residentRouteChoices([{path:[[1,1]],facility:null}],fallback),[fallback]);
