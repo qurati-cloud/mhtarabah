@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, claimFacilitySeat, residentHeading, spreadResidentPositions } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -125,4 +125,17 @@ test('resident facility ranking retains destinations beyond the former eight-ite
  assert.deepEqual(rankResidentFacilities([5,5],facilities,4),facilities.slice(0,4));
  assert.deepEqual(rankResidentFacilities(null,facilities),[]);
  assert.deepEqual(rankResidentFacilities([5,5],[{type:'door',point:[5,6]}]),[]);
+});
+
+
+test('resident route selection skips claimed benches but keeps alternate destinations',()=>{
+ const near={path:[[1,1],[2,1]],facility:{type:'bench',at:[2,2]}};
+ const far={path:[[1,1],[1,2],[1,3]],facility:{type:'bench',at:[1,4]}};
+ const market={path:[[1,1],[0,1]],facility:null};
+ const occupied=new Set(['2,2']);
+ assert.deepEqual(availableResidentRoutes([near,far,market],occupied),[far,market]);
+ assert.deepEqual(availableResidentRoutes([near],new Set(['2,2'])),[]);
+ assert.deepEqual(availableResidentRoutes([near,far],new Set()),[near,far]);
+ assert.deepEqual(availableResidentRoutes([[1,1],[2,1]],occupied),[[1,1],[2,1]]);
+ assert.deepEqual(availableResidentRoutes(null,occupied),[]);
 });
