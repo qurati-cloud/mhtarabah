@@ -340,5 +340,8 @@ export function residentRailState(access,tracks,time){
  if(phase<8000)return walk(access.toStart,phase/8000);
  if(phase<18000){const train=railTransitState(tracks,phase);return train?{x:train.point[0],z:train.point[1],heading:train.heading,moving:train.moving,riding:true,activity:'riding'}:null;}
  if(phase<26000)return walk(access.fromEnd,(phase-18000)/8000);
- return null;
+ // Keep the resident visible at home for the remainder of the timetable.
+ // Previously null hid commuters from 26s until the next 40s cycle.
+ const home=access.fromEnd.at(-1);
+ return {x:home[0],z:home[1],heading:0,moving:false,riding:false,activity:'home'};
 }
