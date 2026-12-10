@@ -21,9 +21,15 @@ jobs:
       - name: Prepare upload key (only when repository secrets exist)
         env:
           MH_UPLOAD_KEYSTORE_BASE64: ${{ secrets.MH_UPLOAD_KEYSTORE_BASE64 }}
+          MH_KEYSTORE_PASSWORD: ${{ secrets.MH_KEYSTORE_PASSWORD }}
+          MH_KEY_ALIAS: ${{ secrets.MH_KEY_ALIAS }}
         run: |
           if [ -n "$MH_UPLOAD_KEYSTORE_BASE64" ]; then
-            echo "$MH_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            printf '%s' "$MH_UPLOAD_KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/upload.jks"
+            FP=$(keytool -list -v -keystore "$RUNNER_TEMP/upload.jks" -storepass "$MH_KEYSTORE_PASSWORD" -alias "$MH_KEY_ALIAS" | grep 'SHA256:' | awk '{print $2}')
+            if [ "$FP" != "94:00:38:E5:6F:2F:F3:02:18:84:A7:25:01:56:74:20:32:5B:06:4B:35:E9:CF:52:14:8C:44:66:3D:B3:C0:6C" ]; then
+              echo "Upload key does not match the certificate registered with Google Play (got: ${FP:-unreadable}). Check the secrets."; exit 1
+            fi
             echo "MH_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
             echo "Signing with the upload key from repository secrets."
           else
