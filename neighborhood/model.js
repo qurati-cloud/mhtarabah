@@ -271,3 +271,18 @@ export function spreadResidentPositions(occupants, spacing = 0.22) {
   return {...person, x: person.x + Math.cos(angle) * radius, z: person.z + Math.sin(angle) * radius};
  });
 }
+
+
+// Normalize a resident's route collection before simulation. A resident with
+// no reachable route stays at home; never pass the route record itself where
+// an array of path cells is expected.
+export function residentRouteChoices(routes, defaultRoute) {
+ if (Array.isArray(routes) && routes.length) return routes.filter(choice =>
+  choice && Array.isArray(choice.path) && choice.path.length &&
+  choice.path.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))
+ );
+ const fallbackPath = Array.isArray(defaultRoute) ? defaultRoute : defaultRoute?.path;
+ if (!Array.isArray(fallbackPath) || !fallbackPath.length ||
+     !fallbackPath.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) return [];
+ return [{path:fallbackPath,facility:Array.isArray(defaultRoute) ? null : defaultRoute?.facility ?? null}];
+}
