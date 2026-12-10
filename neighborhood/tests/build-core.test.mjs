@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -151,4 +151,15 @@ test('resident destination facility carries the bench cell used by seat reservat
  assert.equal(claimFacilitySeat(occupied,destination),false);
  assert.deepEqual([...occupied],['5,5']);
  assert.equal(claimFacilitySeat(occupied,{...destination,type:'fountain'}),false);
+});
+
+
+test('resident route normalization keeps residents safe when no reachable path exists',()=>{
+ assert.deepEqual(residentRouteChoices([], {path:[],facility:null}),[]);
+ assert.deepEqual(residentRouteChoices(null, {path:[],facility:null}),[]);
+ const route={path:[[2,2],[3,2]],facility:null};
+ assert.deepEqual(residentRouteChoices([],route),[route]);
+ assert.deepEqual(residentRouteChoices([route],null),[route]);
+ assert.deepEqual(residentRouteChoices([{path:{},facility:null},route],null),[route]);
+ assert.deepEqual(residentRouteChoices([],[[2,2],[3,2]]),[{path:[[2,2],[3,2]],facility:null}]);
 });
