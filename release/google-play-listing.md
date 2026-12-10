@@ -9,8 +9,8 @@
 - Category: Education
 - Price: Free
 - Support: wamdastudios@gmail.com
-- Privacy: https://qurati-cloud.github.io/mhtarabah/privacy.html
-- Account deletion: https://qurati-cloud.github.io/mhtarabah/delete-account.html
+- Privacy: https://mh.wamdah.ca/privacy.html
+- Account deletion: https://mh.wamdah.ca/delete-account.html
 
 ## Full description (Arabic)
 محمد وحبيبة تطبيق عربي تعليمي يجمع بين التعلم واللعب والقراءة والأنشطة اليومية في مكان واحد.
