@@ -192,14 +192,17 @@ Object.assign(pieces,{glass:['زجاج','#a7d9db'],copper:['نحاس','#b87852']
 
 
 // Resolve a usable built facility adjacent to a resident's destination.
-export function facilityAt(board, point) {
- if(!Array.isArray(point)||point.length!==2)return null;
+export function facilityAt(board, point, occupiedSeats = null) {
+ if(!Array.isArray(point)||point.length!==2||!point.every(Number.isInteger))return null;
  const [x,z]=point;
+ if(surface(board,x,z)===null||water(x,z))return null;
  for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
   const cx=x+dx,cz=z+dz,top=height(board,cx,cz)-1;
   if(top<0)continue;
   const type=board.get(key(cx,cz,top));
-  if(['bench','fountain','tree'].includes(type)&&surface(board,x,z)!==null&&!water(x,z))return {type,at:[cx,cz]};
+  if(!['bench','fountain','tree'].includes(type))continue;
+  if(type==='bench'&&occupiedSeats instanceof Set&&occupiedSeats.has(pointId([cx,cz])))continue;
+  return {type,at:[cx,cz]};
  }
  return null;
 }
