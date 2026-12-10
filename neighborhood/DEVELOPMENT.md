@@ -479,3 +479,11 @@
 - Residents marked `riding` now retain the exact timetable-derived train position; ordinary walkers continue to receive deterministic spacing, and seated residents remain anchored to their reserved benches.
 - Added a regression test with two passengers and two walkers sharing one grid cell, proving that riders remain anchored while walkers still spread.
 - Remaining: visually validate carriage seating in both perspectives, add multi-carriage capacity/seat assignment, and run the complete repository CI suite on this commit.
+
+
+## 2026-12-11 — توحيد مقاعد ركاب القطار في المنظورين (resident-rail-seats-1)
+
+- أضيفت `residentRailSeatOffset` كدالة عرض مشتركة لتوزيع ما يصل إلى 16 راكبًا على شبكة مقاعد 4×4 داخل العربة.
+- استُخدمت الإزاحات نفسها في المنظور العلوي والمنظور ثلاثي الأبعاد؛ بقيت إحداثيات الراكب الأساسية مشتقة من جدول القطار ولم تتغير بيانات الحفظ.
+- أضيف اختبار يثبت تفرد مواضع المقاعد الستة عشر وحدود الإزاحة، ويرفض الفهارس غير الصحيحة بأمان.
+- المتبقي: التحقق البصري على المتصفح من اتجاه العربة ومقاسات المقاعد، ثم اختبار الازدحام مع أكثر من عربة فعلية؛ هذه الحزمة توزع الركاب بصريًا في عربة واحدة ولا تدّعي إضافة عربات مستقلة أو سعة نقل تشغيلية.
