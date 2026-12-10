@@ -259,4 +259,10 @@ test('resident rail timetable keeps passenger coordinates synchronized with the 
  assert.equal(residentRailState(access,tracks,40000).activity,'walking');
  assert.equal(residentRailState(null,tracks,13000),null);
  assert.ok(railTransitState(tracks,31000).point[0]<5);
+ // Reject malformed coordinates, diagonal jumps, disconnected access and mismatched stations.
+ assert.equal(residentRailState({toStart:[[1,2],[2,3]],fromEnd:access.fromEnd},tracks,13000),null);
+ assert.equal(residentRailState({toStart:[[1,2],[24,2]],fromEnd:access.fromEnd},tracks,13000),null);
+ assert.equal(residentRailState({toStart:[[1,2],[3,2]],fromEnd:access.fromEnd},tracks,13000),null);
+ assert.equal(residentRailState({toStart:[[1,2],[2,2]],fromEnd:[[4,2],[6,2]]},tracks,13000),null);
+ assert.equal(residentRailState(access,[[2,2],[4,2],[5,2]],13000),null);
 });
