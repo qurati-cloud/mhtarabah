@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, claimFacilitySeat, residentHeading } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, claimFacilitySeat, residentHeading, spreadResidentPositions } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -93,4 +93,16 @@ test('resident seat reservations enforce one occupant per exposed bench and allo
  assert.equal(claimFacilitySeat(occupied,{type:'fountain',at:[7,5]}),false);
  assert.equal(claimFacilitySeat(occupied,null),false);
  assert.equal(occupied.size,2);
+});
+
+
+test('resident crowd spacing separates co-located models deterministically without mutating route records',()=>{
+ const source=[{x:4.2,z:7.4,index:0},{x:4.2,z:7.4,index:1},{x:4.2,z:7.4,index:2}];
+ const first=spreadResidentPositions(source),second=spreadResidentPositions(source);
+ assert.equal(first.length,3);assert.deepEqual(first,second);
+ assert.deepEqual(source,[{x:4.2,z:7.4,index:0},{x:4.2,z:7.4,index:1},{x:4.2,z:7.4,index:2}]);
+ assert.equal(new Set(first.map(person=>person.x+','+person.z)).size,3);
+ assert.ok(first.every(person=>Math.hypot(person.x-4.2,person.z-7.4)<0.23));
+ assert.deepEqual(spreadResidentPositions([{x:1,z:2}]),[{x:1,z:2}]);
+ assert.deepEqual(spreadResidentPositions(null),[]);
 });
