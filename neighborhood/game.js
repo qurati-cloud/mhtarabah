@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261210-resident-facing1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -491,8 +491,6 @@ function residentPositions(){
   const a=route[Math.floor(step)]||entrance,b=route[Math.ceil(step)]||a;
   const fraction=step%1;
   const x=a[0]+(b[0]-a[0])*fraction,z=a[1]+(b[1]-a[1])*fraction;
-  const cell=Math.floor(x)+','+Math.floor(z);
-  const occupants=positions.get(cell)||[];
   const moving=leg>0&&(travel<leg||travel>=leg+destinationStay);
   const heading=moving?residentHeading(a,b,travel>=leg):null;
   const destination=route.at(-1)||entrance;
@@ -501,7 +499,13 @@ function residentPositions(){
   // A bench has one physical seat. Reserve it in stable resident order so
   // overlapping routes never render two people in the same sitting pose.
   const sitting=Boolean(atDestination&&claimFacilitySeat(occupiedSeats,facility));
-  occupants.push({x,z,index,moving,heading,sitting,activity:sitting?'resting':facility?.type||(atDestination?'visiting':'walking')});
+  const display=residentDisplayPosition([x,z],facility,sitting);
+  if(!display)continue;
+  // Group by rendered cell, not destination cell: seated residents stay on
+  // their own bench and are not pushed away by crowd-spacing offsets.
+  const cell=Math.floor(display.x)+','+Math.floor(display.z);
+  const occupants=positions.get(cell)||[];
+  occupants.push({x:display.x,z:display.z,index,moving,heading,sitting,activity:sitting?'resting':facility?.type||(atDestination?'visiting':'walking')});
   positions.set(cell,occupants);
  }
  // The map and 3D view consume these same separated resident coordinates.
