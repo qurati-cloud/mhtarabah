@@ -193,3 +193,11 @@ test('resident crowd spacing never moves a seated resident away from the reserve
  assert.equal(new Set(spaced.slice(1).map(person=>person.x+','+person.z)).size,2);
  assert.deepEqual(spreadResidentPositions([seated,walkerA]),[seated,walkerA]);
 });
+
+
+test('resident routes require movement and fall back from one-cell generated paths',()=>{
+ const fallback={path:[[4,4],[4,5]],facility:{type:'bench',at:[4,6]}};
+ assert.deepEqual(residentRouteChoices([{path:[[1,1]],facility:null}],fallback),[fallback]);
+ assert.deepEqual(residentRouteChoices([{path:[[1,1],[2,1]],facility:null}],fallback),[{path:[[1,1],[2,1]],facility:null}]);
+ assert.deepEqual(residentRouteChoices([{path:[[1,1]]}],null),[]);
+});

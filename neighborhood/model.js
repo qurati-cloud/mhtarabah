@@ -284,7 +284,7 @@ export function spreadResidentPositions(occupants, spacing = 0.22) {
 // no reachable route stays at home; never pass the route record itself where
 // an array of path cells is expected.
 export function residentRouteChoices(routes, defaultRoute) {
- const validPath = value => Array.isArray(value) && value.length > 0 &&
+ const validPath = value => Array.isArray(value) && value.length >= 2 &&
   value.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite));
  // Prefer the generated alternatives, but do not let a malformed non-empty
  // collection suppress a valid default route during a transient rebuild.
