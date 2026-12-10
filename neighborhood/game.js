@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261210-resident-facing1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -467,7 +467,10 @@ function residentPositions(){
  const positions=new Map(), occupiedSeats=new Set();
  for(const {index,entrance,routes,route:defaultRoute} of residents){
   // Complete each round trip before choosing another destination.
-  const rawChoices=routes?.length?routes:[{path:defaultRoute,facility:null}];
+  const rawChoices=residentRouteChoices(routes,defaultRoute);
+  // A resident without a reachable route remains at home. Normalize legacy
+  // route records before reading path.length or calling Array.prototype.at.
+  if(!rawChoices.length)continue;
   // A resident never selects a bench already claimed earlier in this frame.
   // Other destinations remain available, so a full bench does not strand them.
   const choices=availableResidentRoutes(rawChoices,occupiedSeats);
