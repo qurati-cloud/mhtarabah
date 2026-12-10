@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261210-resident-rail-anchor2';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatOffset,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -516,8 +516,9 @@ function residentPositions(){
  for(const [cell,occupants] of positions)positions.set(cell,spreadResidentPositions(occupants));
  return positions;
 }
-function drawResident({x,z,index,moving}){
- const [px,py]=project(x+.29,z+.29,surface(board,Math.floor(x),Math.floor(z))??0);
+function drawResident({x,z,index,moving,riding}){
+ const seat=riding?residentRailSeatOffset(index):{x:0,z:0};
+ const [px,py]=project(x+(riding?.5+.5+seat.x:.29),z+(riding?.5+.5+seat.z:.29),surface(board,Math.floor(x),Math.floor(z))??0);
  const bob=moving?Math.sin(lastResidentFrame/82+index)*unit*.035:0;
  dot(px,py,unit*.14,unit*.075,'#23403d4a');
  if(arguments[0].sitting){dot(px,py-unit*.13,unit*.15,unit*.105,['#a9534e','#5a846c','#6e6490'][index%3]);dot(px,py-unit*.29,unit*.09,unit*.09,'#bd865f');}
