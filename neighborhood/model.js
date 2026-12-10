@@ -237,6 +237,13 @@ export function facilityAt(board, point, occupiedSeats = null) {
 }
 
 
+// Stable activity labels shared by the map and immersive resident renderers.
+export function residentActivity(facility, sitting, atDestination, moving) {
+ if (sitting && facility?.type === 'bench') return 'resting';
+ if (atDestination && ['fountain','tree'].includes(facility?.type)) return facility.type;
+ return moving ? 'walking' : atDestination ? 'visiting' : 'home';
+}
+
 // Heading for a resident whose local forward axis is +Z. Reverse routes face home.
 export function residentHeading(from, to, reverse = false) {
  if (!Array.isArray(from) || !Array.isArray(to) || from.length !== 2 || to.length !== 2 ||
