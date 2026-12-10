@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261210-resident-facing1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -97,13 +97,13 @@ function syncHomes(){
  residents=homes.slice(0,16).map((home,index)=>{
   const routes=[];
   const shopping=marketRoute(board,home.entrance);
-  if(shopping.length)routes.push(shopping);
+  if(shopping.length)routes.push({path:shopping,facility:null});
   const nearby=rankResidentFacilities(home.entrance,facilities,32);
   for(const facility of nearby){
    const walk=path(board,home.entrance,facility.point);
-   if(walk.length)routes.push([home.entrance,...walk]);
+   if(walk.length)routes.push({path:[home.entrance,...walk],facility});
   }
-  return {...home,index,routes,route:routes[index%routes.length]||[]};
+  return {...home,index,routes,route:routes[index%routes.length]||{path:[],facility:null}};
  });
  tracks=trainRoute(board,rotations);
  if(homes.some(home=>marketRoute(board,home.entrance).length))rewards.add('bench');
@@ -467,12 +467,17 @@ function residentPositions(){
  const positions=new Map(), occupiedSeats=new Set();
  for(const {index,entrance,routes,route:defaultRoute} of residents){
   // Complete each round trip before choosing another destination.
-  const choices=routes?.length?routes:[defaultRoute];
-  const duration=r=>8+2*Math.max(0,r.length-1);
-  const total=choices.reduce((sum,r)=>sum+duration(r),0);
+  const rawChoices=routes?.length?routes:[{path:defaultRoute,facility:null}];
+  // A resident never selects a bench already claimed earlier in this frame.
+  // Other destinations remain available, so a full bench does not strand them.
+  const choices=availableResidentRoutes(rawChoices,occupiedSeats);
+  if(!choices.length)continue;
+  const duration=choice=>8+2*Math.max(0,choice.path.length-1);
+  const total=choices.reduce((sum,choice)=>sum+duration(choice),0);
   let clock=(lastResidentFrame/1050+index*2.37)%total;
-  let route=choices[0];
-  for(const choice of choices){route=choice;if(clock<duration(choice))break;clock-=duration(choice);}
+  let selectedRoute=choices[0];
+  for(const choice of choices){selectedRoute=choice;if(clock<duration(choice))break;clock-=duration(choice);}
+  const route=selectedRoute.path;
   // Residents spend time inside their homes, travel, and pause at their destination.
   const leg=Math.max(0,route.length-1);
   const homeStay=5, destinationStay=3;
@@ -489,7 +494,7 @@ function residentPositions(){
   const heading=moving?residentHeading(a,b,travel>=leg):null;
   const destination=route.at(-1)||entrance;
   const atDestination=!moving&&phase>=homeStay+leg&&phase<homeStay+leg+destinationStay;
-  const facility=atDestination?facilityAt(board,destination,occupiedSeats):null;
+  const facility=atDestination?(selectedRoute.facility||facilityAt(board,destination,occupiedSeats)):null;
   // A bench has one physical seat. Reserve it in stable resident order so
   // overlapping routes never render two people in the same sitting pose.
   const sitting=Boolean(atDestination&&claimFacilitySeat(occupiedSeats,facility));
