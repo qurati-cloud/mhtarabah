@@ -344,12 +344,13 @@ export function railTransitState(tracks,time){
  const a=route[index],b=route[index+1]||a,t=distance-index;
  return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:moving?Math.atan2(a[0]-b[0],a[1]-b[1]):0,moving,phase};
 }
-export function residentRailState(access,tracks,time){
+export const railCarriageCapacity=16;
+export function residentRailState(access,tracks,time,seatIndex=0){
  const validRailPath = cells => Array.isArray(cells) && cells.length >= 2 &&
   cells.every(point => Array.isArray(point) && point.length === 2 && valid(...point,0)) &&
   cells.every((point,index) => index === 0 ||
    Math.abs(point[0]-cells[index-1][0]) + Math.abs(point[1]-cells[index-1][1]) === 1);
- if(!access||!validRailPath(access.toStart)||!validRailPath(access.fromEnd)||
+ if(!Number.isInteger(seatIndex)||seatIndex<0||seatIndex>=railCarriageCapacity||!access||!validRailPath(access.toStart)||!validRailPath(access.fromEnd)||
     !validRailPath(tracks)||!Number.isFinite(time))return null;
  const samePoint=(a,b)=>a[0]===b[0]&&a[1]===b[1];
  // The access paths must actually meet the two ends of this train route.
