@@ -1,5 +1,5 @@
 import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
-import {createImmersive} from './immersive.js?v=20261211-resident-rail-capacity1';
+import {createImmersive} from './immersive.js?v=20261211-resident-rail-capacity2';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
 import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatOffset,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
@@ -466,10 +466,10 @@ function drawIsland(){
  }
 }
 function residentPositions(){
- const positions=new Map(), occupiedSeats=new Set();
+ const positions=new Map(), occupiedSeats=new Set();let railSeatIndex=0;
  for(const {index,entrance,routes,railAccess,route:defaultRoute} of residents){
-  const transit=residentRailState(railAccess,tracks,lastResidentFrame,index);
-  if(transit){const cell=Math.floor(transit.x)+','+Math.floor(transit.z),occupants=positions.get(cell)||[];occupants.push({...transit,index,sitting:false});positions.set(cell,occupants);continue;}
+  const transit=residentRailState(railAccess,tracks,lastResidentFrame,railSeatIndex);
+  if(transit){railSeatIndex++;const cell=Math.floor(transit.x)+','+Math.floor(transit.z),occupants=positions.get(cell)||[];occupants.push({...transit,index,sitting:false});positions.set(cell,occupants);continue;}
   // Complete each round trip before choosing another destination.
   const rawChoices=residentRouteChoices(routes,defaultRoute);
   // A resident without a reachable route remains at home. Normalize legacy
@@ -516,8 +516,8 @@ function residentPositions(){
  for(const [cell,occupants] of positions)positions.set(cell,spreadResidentPositions(occupants));
  return positions;
 }
-function drawResident({x,z,index,moving,riding}){
- const seat=riding?residentRailSeatOffset(index):{x:0,z:0};
+function drawResident({x,z,index,seatIndex,moving,riding}){
+ const seat=riding?residentRailSeatOffset(seatIndex):{x:0,z:0};
  const [px,py]=project(x+(riding?.5+.5+seat.x:.29),z+(riding?.5+.5+seat.z:.29),surface(board,Math.floor(x),Math.floor(z))??0);
  const bob=moving?Math.sin(lastResidentFrame/82+index)*unit*.035:0;
  dot(px,py,unit*.14,unit*.075,'#23403d4a');
