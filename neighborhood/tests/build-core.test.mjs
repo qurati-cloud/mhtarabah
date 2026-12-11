@@ -241,15 +241,20 @@ test('single-carriage boarding rotates fairly across the full resident populatio
  assert.deepEqual(residentRailBoardingOrder(0,0),[]);
  assert.deepEqual(residentRailBoardingOrder(16,0),Array.from({length:16},(_,i)=>i));
  const first=residentRailBoardingOrder(32,0);
- const second=residentRailBoardingOrder(32,16);
+ const second=residentRailBoardingOrder(32,1);
  assert.equal(first.length,16);
  assert.equal(second.length,16);
  assert.equal(new Set(first).size,16);
  assert.equal(new Set(second).size,16);
  assert.equal(first.filter(index=>second.includes(index)).length,0);
  assert.deepEqual([...first,...second].sort((a,b)=>a-b),Array.from({length:32},(_,i)=>i));
- assert.deepEqual(residentRailBoardingOrder(32,32),first);
- assert.deepEqual(residentRailBoardingOrder(32,-1),residentRailBoardingOrder(32,31));
+ assert.deepEqual(residentRailBoardingOrder(32,2),first);
+ assert.deepEqual(residentRailBoardingOrder(32,-1),second);
+ const smallerFirst=residentRailBoardingOrder(20,0);
+ const smallerSecond=residentRailBoardingOrder(20,1);
+ assert.deepEqual(smallerFirst,Array.from({length:16},(_,i)=>i));
+ assert.deepEqual(smallerSecond,[16,17,18,19,0,1,2,3,4,5,6,7]);
+ assert.equal(residentRailBoardingOrder(20,2).length,16);
  assert.deepEqual(residentRailBoardingOrder(32,NaN),[]);
 });
 
