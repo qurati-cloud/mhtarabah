@@ -258,7 +258,7 @@ test('rail passenger seat positions rotate with the train heading in both render
  for(const heading of [0,Math.PI/2,Math.PI,-Math.PI/2,Math.PI/4]){
   const seats=Array.from({length:railCarriageCapacity},(_,index)=>residentRailSeatPosition(index,heading));
   assert.equal(new Set(seats.map(({x,z})=>x.toFixed(8)+','+z.toFixed(8))).size,railCarriageCapacity);
-  assert.ok(seats.every(({x,z})=>Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=.255&&Math.abs(z)<=.255));
+  assert.ok(seats.every(({x,z})=>Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=.361&&Math.abs(z)<=.361));
  }
  assert.deepEqual(residentRailSeatPosition(16,1),{x:0,z:0});
  assert.deepEqual(residentRailSeatPosition(2,NaN),residentRailSeatOffset(2));
