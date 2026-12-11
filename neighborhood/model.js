@@ -335,6 +335,14 @@ export function residentRailSeatPosition(index, heading=0){
  return {x:seat.x*cosine+seat.z*sine,z:-seat.x*sine+seat.z*cosine};
 }
 
+// Convert a train grid point into the exact world-space center of a passenger seat.
+// Both renderers use this helper to avoid half-cell visual drift.
+export function residentRailWorldPosition(point,index,heading=0){
+ if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return null;
+ const seat=residentRailSeatPosition(index,heading);
+ return {x:point[0]+.5+seat.x,z:point[1]+.5+seat.z};
+}
+
 // Shared 40-second timetable: dwell at A, travel A→B, dwell at B, return B→A.
 function validSimpleRailPath(cells){
  return Array.isArray(cells)&&cells.length>=2&&
