@@ -50,8 +50,10 @@ export function createImmersive(canvas, state, enterCell, useCell){
  ghostBody.visible=false;scene.add(ghostBody);
  const guide=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),.65,0xffe195,.24,.22);
  guide.visible=false;scene.add(guide);
- const trainBody=new THREE.Mesh(cube,new THREE.MeshStandardMaterial({color:'#b14f3a'}));
- trainBody.scale.set(.73,.37,1);trainBody.visible=false;scene.add(trainBody);
+ const trainBodies=Array.from({length:railCarriageCount},(_,index)=>{
+ const body=new THREE.Mesh(cube,new THREE.MeshStandardMaterial({color:index?'#a96743':'#b14f3a'}));
+ body.scale.set(.73,.37,1);body.visible=false;scene.add(body);return body;
+});
  const outline=new THREE.LineSegments(new THREE.EdgesGeometry(cube),new THREE.LineBasicMaterial({color:'#ffd36e'}));
  outline.visible=false;scene.add(outline);
  let x=0,z=0,y=0,vy=0,yaw=-Math.PI/2,pitch=-.24,last=0,dirty=true,aim=null,adjacent;
@@ -238,12 +240,18 @@ export function createImmersive(canvas, state, enterCell, useCell){
    renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();
   }
   const activeTrain=data.ride||data.train;
-  trainBody.visible=Boolean(activeTrain);
-  if(activeTrain){
+  trainBodies.forEach((body,index)=>{
+   const center=activeTrain&&residentRailCarriagePosition(activeTrain.point,index,activeTrain.heading);
+   body.visible=Boolean(center);
+   if(center){
+    const ty=data.ground(Math.floor(activeTrain.point[0]),Math.floor(activeTrain.point[1]))??0;
+    body.position.set(center.x,ty+.22,center.z);
+    body.rotation.y=activeTrain.heading;
+   }
+  });
+  if(activeTrain&&data.ride){
    const [tx,tz]=activeTrain.point,ty=data.ground(Math.floor(tx),Math.floor(tz))??0;
-   trainBody.position.set(tx+.5,ty+.22,tz+.5);
-   trainBody.rotation.y=activeTrain.heading;
-   if(data.ride){camera.position.set(tx+.5,ty+1.69,tz+.5);camera.rotation.set(-.18,activeTrain.heading,0,'YXZ');}
+   camera.position.set(tx+.5,ty+1.69,tz+.5);camera.rotation.set(-.18,activeTrain.heading,0,'YXZ');
   }
   if(!data.ride){
    camera.position.set(x,y+1.53,z);
