@@ -322,7 +322,7 @@ export function residentDisplayPosition(point, facility, sitting) {
 // Stable 4x4 carriage seating offsets shared by the top-down and 3D renderers.
 // These are presentation offsets only; the passenger remains attached to the train timetable.
 export function residentRailSeatOffset(index){
- if(!Number.isInteger(index)||index<0||index>=railCarriageCapacity)return {x:0,z:0};
+ if(!Number.isInteger(index)||index<0||index>=railCarriageCapacity)return null;
  return {x:((index%4)-1.5)*0.17,z:((Math.floor(index/4)%4)-1.5)*0.17};
 }
 
@@ -331,6 +331,7 @@ export function residentRailSeatOffset(index){
 export function residentRailSeatPosition(index, heading=0){
  if(!Number.isInteger(index)||index<0||index>=railCarriageCapacity||!Number.isFinite(heading))return null;
  const seat=residentRailSeatOffset(index);
+ if(!seat)return null;
  const cosine=Math.cos(heading),sine=Math.sin(heading);
  return {x:seat.x*cosine+seat.z*sine,z:-seat.x*sine+seat.z*cosine};
 }
