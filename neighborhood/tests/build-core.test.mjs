@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -285,6 +285,20 @@ test('single-carriage boarding rotates fairly across the full resident populatio
  assert.deepEqual(residentRailBoardingOrder(32,NaN),[]);
 });
 
+test('carriage centers are separated behind the train and reject invalid carriage indexes',()=>{
+ const point=[8,8],spacing=1.15;
+ for(const heading of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+  const first=residentRailCarriagePosition(point,0,heading,spacing);
+  const second=residentRailCarriagePosition(point,1,heading,spacing);
+  assert.ok(first&&second);
+  assert.ok(Math.abs(Math.hypot(second.x-first.x,second.z-first.z)-spacing)<1e-10);
+  assert.equal(first.carriageIndex,0);assert.equal(second.carriageIndex,1);
+ }
+ assert.equal(residentRailCarriagePosition(point,-1),null);
+ assert.equal(residentRailCarriagePosition(point,2),null);
+ assert.equal(residentRailCarriagePosition(null,0),null);
+ assert.equal(residentRailCarriagePosition(point,0,NaN),null);
+});
 test('two-carriage consist assigns stable independent seats and positions for all residents',()=>{
  assert.equal(railCarriageCount,2);assert.equal(railTrainCapacity,32);
  const seats=Array.from({length:32},(_,i)=>residentRailConsistSeat(i));
