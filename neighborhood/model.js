@@ -365,7 +365,10 @@ export function residentRailBoardingOrder(populationCount, cycle=0){
  if(!Number.isInteger(populationCount)||populationCount<0||!Number.isInteger(cycle))return [];
  const count=Math.min(populationCount,residentPopulationCapacity);
  if(!count)return [];
- const start=((cycle%count)+count)%count;
+ // Advance by a full carriage, not one resident. A one-person shift made
+ // consecutive 32-resident trips overlap by 15 passengers despite the
+ // caller advancing cycle once per 40-second timetable.
+ const start=(((cycle*railCarriageCapacity)%count)+count)%count;
  return Array.from({length:count},(_,offset)=>(start+offset)%count).slice(0,railCarriageCapacity);
 }
 export function residentRailState(access,tracks,time,seatIndex=0){
