@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261211-resident-rail-seat-heading1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentPopulationCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261211-resident-rail-seat-heading1';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentPopulationCapacity,residentRailBoardingOrder,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261211-resident-rail-seat-heading1';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -466,10 +466,15 @@ function drawIsland(){
  }
 }
 function residentPositions(){
- const positions=new Map(), occupiedSeats=new Set();let railSeatIndex=0;
+ const positions=new Map(), occupiedSeats=new Set();
+ // Rotate the 16-seat boarding window every complete 40-second timetable.
+ // This prevents the first 16 homes in the list from monopolizing the train.
+ const boardingOrder=residentRailBoardingOrder(residents.length,Math.floor(lastResidentFrame/40000));
+ const boardingSeats=new Map(boardingOrder.map((residentIndex,seatIndex)=>[residentIndex,seatIndex]));
  for(const {index,entrance,routes,railAccess,route:defaultRoute} of residents){
-  const transit=residentRailState(railAccess,tracks,lastResidentFrame,railSeatIndex);
-  if(transit){railSeatIndex++;const cell=Math.floor(transit.x)+','+Math.floor(transit.z),occupants=positions.get(cell)||[];occupants.push({...transit,index,sitting:false});positions.set(cell,occupants);continue;}
+  const seatIndex=boardingSeats.has(index)?boardingSeats.get(index):railCarriageCapacity;
+  const transit=residentRailState(railAccess,tracks,lastResidentFrame,seatIndex);
+  if(transit){const cell=Math.floor(transit.x)+','+Math.floor(transit.z),occupants=positions.get(cell)||[];occupants.push({...transit,index,sitting:false});positions.set(cell,occupants);continue;}
   // Complete each round trip before choosing another destination.
   const rawChoices=residentRouteChoices(routes,defaultRoute);
   // A resident without a reachable route remains at home. Normalize legacy
