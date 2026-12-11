@@ -245,6 +245,19 @@ test('resident carriage seat offsets are deterministic, distinct and bounded',()
  assert.deepEqual(residentRailSeatOffset(1.5),{x:0,z:0});
 });
 
+test('rail timetable rejects malformed, disconnected and out-of-bounds track routes',()=>{
+ assert.equal(railTransitState(null,1000),null);
+ assert.equal(railTransitState([[1,1]],1000),null);
+ assert.equal(railTransitState([[1,1],[3,1]],1000),null);
+ assert.equal(railTransitState([[1,1],[2,2]],1000),null);
+ assert.equal(railTransitState([[1,1],[24,1]],1000),null);
+ assert.equal(railTransitState([[1,1],[2,1]],NaN),null);
+ const validRoute=[[1,1],[2,1],[2,2]];
+ assert.deepEqual(railTransitState(validRoute,0).point,[1,1]);
+ assert.deepEqual(railTransitState(validRoute,8000).point,[1,1]);
+ assert.ok(railTransitState(validRoute,13000).point.every(Number.isFinite));
+});
+
 test('resident rail timetable keeps passenger coordinates synchronized with the train',()=>{
  const tracks=[[2,2],[3,2],[4,2],[5,2]],access={toStart:[[1,2],[2,2]],fromEnd:[[5,2],[6,2]]};
  const train=railTransitState(tracks,13000),passenger=residentRailState(access,tracks,13000);
