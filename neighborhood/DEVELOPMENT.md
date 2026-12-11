@@ -650,3 +650,19 @@
 - Visual browser verification of passenger placement in both perspectives.
 - Real multiple-carriage geometry and independent carriage seat assignment; current runtime still models one 16-seat carriage.
 - Player boarding synchronization, building interiors with movable 3D furniture, advanced construction operations, terrain/economy systems, and end-to-end stage solvability.
+
+
+## 2026-12-11 — فحص قابلية أهداف المراحل الألف بنيويًا (stage-feasibility-matrix-1)
+
+- أضيفت `stageFeasibility(n)` إلى مولّد المراحل لفحص صحة البيئة وعدد الأهداف وحدودها النظرية على لوحة 24×24.
+- أضيف اختبار انحدار يمر على المراحل 1–1000، ويتحقق من أن كل مرحلة تملك أهدافًا موجبة لا تتجاوز السعة البنيوية القصوى، وأن البيئة ضمن البيئات الست.
+- الحدود المستخدمة: 24 جسرًا، 288 منزلًا، و576 قطعة أرضية لكل من الطرق والأشجار والسكك. هذا فحص اتساق بنيوي وليس محاكاة لعب آلية أو إثباتًا أن كل ترتيب مكاني يمكن إنجازه.
+- لم تتغير صيغة المراحل أو مفاتيح حفظها أو تقدم اللاعبين أو الصلاحيات، ولم يتغير سلوك اللعبة وقت التشغيل.
+
+### التحقق
+- قُرئ سجل commits الحالي وفُحص مولّد المراحل والاختبارات وسجل التطوير قبل التعديل.
+- أضيف الاختبار إلى `npm test` عبر نمط `neighborhood/tests/*.test.mjs`. لم يُشغّل بعد على الرأس الجديد؛ لا يُعلن نجاحه قبل CI.
+
+### المتبقي
+- اختبار قابلية الإنجاز المكاني الفعلي لكل مرحلة بمحاكي بناء/بحث، لا الاكتفاء بسقوف الأعداد.
+- مواصلة السكان والعربات المتعددة، ركوب اللاعب، المباني الداخلية والأثاث المجسم، ثم محرك البناء والبيئات والأنظمة الأخرى.
