@@ -1,6 +1,6 @@
 import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailSeatOffset} from './model.js';
+import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailSeatOffset,residentRailSeatPosition} from './model.js';
 
 export function createImmersive(canvas, state, enterCell, useCell){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -199,7 +199,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
    const person=residents[i];
    figure.visible=Boolean(person);
    if(person){
-    const seat=person.riding?residentRailSeatOffset(person.seatIndex):{x:0,z:0};
+    const seat=person.riding?residentRailSeatPosition(person.seatIndex,person.heading):{x:0,z:0};
     figure.position.set(person.x+(person.riding ? .5+seat.x : .29),
      (data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.riding ? .55 : person.moving?Math.abs(Math.sin(time/110+i))*.06:0),
      person.z+(person.riding ? .5+seat.z : .29));
