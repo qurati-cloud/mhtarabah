@@ -449,6 +449,7 @@ test('scheduled resident rail transit uses both carriage seat groups and keeps b
  const base=railTransitState(tracks,9000);
  const second=residentRailCarriagePosition(base.point,1,base.heading);
  const lastWorld=residentRailConsistPosition([last.x,last.z],31,last.heading);
- assert.ok(Math.hypot(lastWorld.x-(second.x+.5),lastWorld.z-(second.z+.5))<.6);
+ const localSeat=residentRailSeatPosition(last.localSeatIndex,last.heading);
+ assert.ok(Math.hypot(lastWorld.x-(second.x+localSeat.x),lastWorld.z-(second.z+localSeat.z))<1e-10);
  assert.equal(residentRailState(access,tracks,9000,32),null);
 });
