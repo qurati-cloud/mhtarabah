@@ -384,7 +384,7 @@ test('resident rail carriage enforces its 16-seat capacity and stable passenger 
   assert.equal(passenger.riding,true,'seat '+seat+' boards');
   assert.equal(passenger.seatIndex,seat);
  }
- assert.equal(residentRailState(access,tracks,13000,railCarriageCapacity),null);
+ assert.equal(residentRailState(access,tracks,13000,railTrainCapacity),null);
  assert.equal(residentRailState(access,tracks,13000,-1),null);
  assert.equal(residentRailState(access,tracks,13000,1.5),null);
 });
@@ -393,6 +393,7 @@ test('resident rail timetable keeps passenger coordinates synchronized with the 
  const tracks=[[2,2],[3,2],[4,2],[5,2]],access={toStart:[[1,2],[2,2]],fromEnd:[[5,2],[6,2]]};
  const train=railTransitState(tracks,13000),passenger=residentRailState(access,tracks,13000);
  assert.equal(passenger.riding,true);assert.deepEqual([passenger.x,passenger.z],train.point);
+  assert.deepEqual(residentRailConsistPosition([passenger.x,passenger.z],passenger.seatIndex,passenger.heading),residentRailConsistPosition(train.point,0,train.heading));
  assert.equal(residentRailState(access,tracks,4000).activity,'walking');
  const afterArrival=residentRailState(access,tracks,30000);
  assert.equal(afterArrival.activity,'home');assert.equal(afterArrival.riding,false);
@@ -429,6 +430,7 @@ test('scheduled resident rail transit uses both carriage seat groups and keeps b
  assert.equal(last.carriageIndex,1);assert.equal(last.localSeatIndex,15);
  const base=railTransitState(tracks,9000);
  const second=residentRailCarriagePosition(base.point,1,base.heading);
- assert.ok(Math.hypot((last.x+.5)-second.x,(last.z+.5)-second.z)<.6);
+ const lastWorld=residentRailConsistPosition([last.x,last.z],31,last.heading);
+ assert.ok(Math.hypot(lastWorld.x-(second.x+.5),lastWorld.z-(second.z+.5))<.6);
  assert.equal(residentRailState(access,tracks,9000,32),null);
 });
