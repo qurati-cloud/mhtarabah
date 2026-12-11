@@ -12,6 +12,22 @@ export function stageGoal(n){n=normalizeStage(n);if(n===1)return null;const step
 export function groundColor(theme,x,z){const palettes=[['#9caf77','#aabe85'],['#658b59','#729c60'],['#d4b47b','#e4c48b'],['#d5c299','#e4d5b3'],['#d9e7e9','#eef5f6'],['#919e9b','#a7b2ac']];const colors=palettes[theme]||palettes[0];return colors[(x+z)%2];}
 export const skies=['#a9d5d6','#a9c9d0','#ead2a6','#a7dceb','#c9dcea','#b6cddd'];
 
+ 
+// Conservative structural feasibility check for every generated stage.
+// Limits are upper bounds of the 24x24 board, not a claim of automated playthrough.
+const stageCapacity={bridge:24,homes:288,roads:576,trees:576,rails:576};
+export function stageFeasibility(n){
+ n=normalizeStage(n);
+ const theme=stageTheme(n),objectives=stageObjectives(n);
+ const checks=objectives.map(objective=>({
+  kind:objective.kind,count:objective.count,
+  capacity:stageCapacity[objective.kind]||0,
+  valid:Number.isInteger(objective.count)&&objective.count>0&&
+   objective.count<=(stageCapacity[objective.kind]||0)
+ }));
+ return {stage:n,theme,playable:theme>=0&&theme<stageThemes.length&&checks.every(check=>check.valid),checks};
+}
+
 // Keep original primary targets; add complementary tasks in later stages.
 export function stageObjectives(n){
  const primary=stageGoal(n);if(!primary)return [];
