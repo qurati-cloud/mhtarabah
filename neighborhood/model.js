@@ -322,16 +322,19 @@ export function residentDisplayPosition(point, facility, sitting) {
 // Stable 4x4 carriage seating offsets shared by the top-down and 3D renderers.
 // These are presentation offsets only; the passenger remains attached to the train timetable.
 export function residentRailSeatOffset(index){
- if(!Number.isInteger(index)||index<0)return {x:0,z:0};
+ if(!Number.isInteger(index)||index<0||index>=railCarriageCapacity)return {x:0,z:0};
  return {x:((index%4)-1.5)*0.17,z:((Math.floor(index/4)%4)-1.5)*0.17};
 }
 
 // Shared 40-second timetable: dwell at A, travel A→B, dwell at B, return B→A.
+function validSimpleRailPath(cells){
+ return Array.isArray(cells)&&cells.length>=2&&
+  cells.every(point=>Array.isArray(point)&&point.length===2&&valid(...point,0))&&
+  cells.every((point,index)=>index===0||Math.abs(point[0]-cells[index-1][0])+Math.abs(point[1]-cells[index-1][1])===1)&&
+  new Set(cells.map(pointId)).size===cells.length;
+}
 export function railTransitState(tracks,time){
- const validTrack = Array.isArray(tracks) && tracks.length >= 2 &&
-  tracks.every(point => Array.isArray(point) && point.length === 2 && valid(...point,0)) &&
-  tracks.every((point,index) => index === 0 ||
-   Math.abs(point[0]-tracks[index-1][0]) + Math.abs(point[1]-tracks[index-1][1]) === 1);
+ const validTrack=validSimpleRailPath(tracks);
  if(!validTrack || !Number.isFinite(time))return null;
  const phase=((time%40000)+40000)%40000;
  let route,progress,moving;
@@ -346,10 +349,7 @@ export function railTransitState(tracks,time){
 }
 export const railCarriageCapacity=16;
 export function residentRailState(access,tracks,time,seatIndex=0){
- const validRailPath = cells => Array.isArray(cells) && cells.length >= 2 &&
-  cells.every(point => Array.isArray(point) && point.length === 2 && valid(...point,0)) &&
-  cells.every((point,index) => index === 0 ||
-   Math.abs(point[0]-cells[index-1][0]) + Math.abs(point[1]-cells[index-1][1]) === 1);
+ const validRailPath=validSimpleRailPath;
  if(!Number.isInteger(seatIndex)||seatIndex<0||seatIndex>=railCarriageCapacity||!access||!validRailPath(access.toStart)||!validRailPath(access.fromEnd)||
     !validRailPath(tracks)||!Number.isFinite(time))return null;
  const samePoint=(a,b)=>a[0]===b[0]&&a[1]===b[1];
