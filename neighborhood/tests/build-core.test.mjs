@@ -264,6 +264,7 @@ test('resident rail carriage enforces its 16-seat capacity and stable passenger 
  for(let seat=0;seat<railCarriageCapacity;seat++){
   const passenger=residentRailState(access,tracks,13000,seat);
   assert.equal(passenger.riding,true,'seat '+seat+' boards');
+  assert.equal(passenger.seatIndex,seat);
  }
  assert.equal(residentRailState(access,tracks,13000,railCarriageCapacity),null);
  assert.equal(residentRailState(access,tracks,13000,-1),null);
