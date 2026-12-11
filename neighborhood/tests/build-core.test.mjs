@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, railCarriageCapacity, residentPopulationCapacity } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -235,6 +235,22 @@ test('resident facility activity is explicit and stable for both renderers',()=>
  assert.equal(residentActivity(null,false,false,true),'walking');
  assert.equal(residentActivity(null,false,false,false),'home');
  assert.equal(residentActivity(null,false,true,false),'visiting');
+});
+
+test('single-carriage boarding rotates fairly across the full resident population',()=>{
+ assert.deepEqual(residentRailBoardingOrder(0,0),[]);
+ assert.deepEqual(residentRailBoardingOrder(16,0),Array.from({length:16},(_,i)=>i));
+ const first=residentRailBoardingOrder(32,0);
+ const second=residentRailBoardingOrder(32,16);
+ assert.equal(first.length,16);
+ assert.equal(second.length,16);
+ assert.equal(new Set(first).size,16);
+ assert.equal(new Set(second).size,16);
+ assert.equal(first.filter(index=>second.includes(index)).length,0);
+ assert.deepEqual([...first,...second].sort((a,b)=>a-b),Array.from({length:32},(_,i)=>i));
+ assert.deepEqual(residentRailBoardingOrder(32,32),first);
+ assert.deepEqual(residentRailBoardingOrder(32,-1),residentRailBoardingOrder(32,31));
+ assert.deepEqual(residentRailBoardingOrder(32,NaN),[]);
 });
 
 test('resident carriage seat offsets are deterministic, distinct and bounded',()=>{
