@@ -253,7 +253,7 @@ test('single-carriage boarding rotates fairly across the full resident populatio
  const smallerFirst=residentRailBoardingOrder(20,0);
  const smallerSecond=residentRailBoardingOrder(20,1);
  assert.deepEqual(smallerFirst,Array.from({length:16},(_,i)=>i));
- assert.deepEqual(smallerSecond,[16,17,18,19,0,1,2,3,4,5,6,7]);
+ assert.deepEqual(smallerSecond,[16,17,18,19,0,1,2,3,4,5,6,7,8,9,10,11]);
  assert.equal(residentRailBoardingOrder(20,2).length,16);
  assert.deepEqual(residentRailBoardingOrder(32,NaN),[]);
 });
