@@ -322,14 +322,14 @@ test('two-carriage boarding order covers up to 32 residents without duplicates',
  assert.deepEqual(residentRailConsistBoardingOrder(0,0),[]);
  assert.deepEqual(residentRailConsistBoardingOrder(32,NaN),[]);
 });
-test('boarding rotation is frequency-fair for every supported population size',()=>{
+test('two-carriage boarding assigns every supported resident without duplicate seats',()=>{
  const gcd=(a,b)=>b?gcd(b,a%b):a;
  for(let population=1;population<=residentPopulationCapacity;population++){
-  const cycleLength=population<=railCarriageCapacity?1:population/gcd(population,railCarriageCapacity);
+  const cycleLength=population<=railTrainCapacity?1:population/gcd(population,railTrainCapacity);
   const rides=Array(population).fill(0);
   for(let cycle=0;cycle<cycleLength;cycle++){
-   const order=residentRailBoardingOrder(population,cycle);
-   assert.equal(order.length,Math.min(population,railCarriageCapacity),'population '+population+', cycle '+cycle);
+   const order=residentRailConsistBoardingOrder(population,cycle);
+   assert.equal(order.length,Math.min(population,railTrainCapacity),'population '+population+', cycle '+cycle);
    assert.equal(new Set(order).size,order.length);
    for(const resident of order)rides[resident]++;
   }
@@ -390,13 +390,15 @@ test('rail timetable rejects malformed, disconnected and out-of-bounds track rou
  assert.ok(railTransitState(validRoute,13000).point.every(Number.isFinite));
 });
 
-test('resident rail carriage enforces its 16-seat capacity and stable passenger seat identity',()=>{
+test('resident rail consist enforces its 32-seat capacity and stable carriage identity',()=>{
  const tracks=[[2,2],[3,2],[4,2],[5,2]],access={toStart:[[1,2],[2,2]],fromEnd:[[5,2],[6,2]]};
  assert.equal(railCarriageCapacity,16);
- for(let seat=0;seat<railCarriageCapacity;seat++){
+ for(let seat=0;seat<railTrainCapacity;seat++){
   const passenger=residentRailState(access,tracks,13000,seat);
   assert.equal(passenger.riding,true,'seat '+seat+' boards');
   assert.equal(passenger.seatIndex,seat);
+  assert.equal(passenger.carriageIndex,Math.floor(seat/railCarriageCapacity));
+  assert.equal(passenger.localSeatIndex,seat%railCarriageCapacity);
  }
  assert.equal(residentRailState(access,tracks,13000,railTrainCapacity),null);
  assert.equal(residentRailState(access,tracks,13000,-1),null);
@@ -427,10 +429,12 @@ test('resident rail timetable keeps passenger coordinates synchronized with the 
 });
 
 
-test('resident simulation supports a 32-person neighborhood while rail capacity remains one 16-seat carriage',()=>{
+test('resident simulation and two-carriage train capacities cover the same 32 residents',()=>{
  assert.equal(residentPopulationCapacity,32);
  assert.equal(railCarriageCapacity,16);
- assert.ok(residentPopulationCapacity>railCarriageCapacity);
+ assert.equal(railTrainCapacity,32);
+ assert.equal(residentPopulationCapacity,railTrainCapacity);
+ assert.equal(residentRailConsistBoardingOrder(residentPopulationCapacity,0).length,residentPopulationCapacity);
 });
 
 
