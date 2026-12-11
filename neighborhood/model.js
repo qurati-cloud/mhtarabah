@@ -383,13 +383,18 @@ export function residentRailConsistBoardingOrder(populationCount,cycle=0){
  const start=(((cycle*railTrainCapacity)%count)+count)%count;
  return Array.from({length:count},(_,offset)=>(start+offset)%count).slice(0,railTrainCapacity);
 }
+export function residentRailCarriagePosition(point,carriageIndex,heading=0,spacing=1.15){
+ if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||!Number.isInteger(carriageIndex)||carriageIndex<0||carriageIndex>=railCarriageCount||!Number.isFinite(heading)||!Number.isFinite(spacing)||spacing<=0)return null;
+ const offset=carriageIndex*spacing;
+ return {x:point[0]+.5-Math.sin(heading)*offset,z:point[1]+.5-Math.cos(heading)*offset,carriageIndex};
+}
 export function residentRailConsistPosition(point,index,heading=0,spacing=1.15){
  const seat=residentRailConsistSeat(index);
- if(!seat||!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||!Number.isFinite(heading)||!Number.isFinite(spacing)||spacing<=0)return null;
+ if(!seat)return null;
+ const carriage=residentRailCarriagePosition(point,seat.carriageIndex,heading,spacing);
  const local=residentRailSeatPosition(seat.seatIndex,heading);
- if(!local)return null;
- const offset=seat.carriageIndex*spacing;
- return {x:point[0]+.5+local.x-Math.sin(heading)*offset,z:point[1]+.5+local.z-Math.cos(heading)*offset,carriageIndex:seat.carriageIndex,seatIndex:seat.seatIndex};
+ if(!carriage||!local)return null;
+ return {x:carriage.x+local.x,z:carriage.z+local.z,carriageIndex:seat.carriageIndex,seatIndex:seat.seatIndex};
 }
 
 // Rotate the single-carriage boarding window so every resident gets a turn.
