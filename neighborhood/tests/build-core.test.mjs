@@ -193,6 +193,22 @@ test('seated residents render on their reserved bench cell instead of the approa
 });
 
 
+test('rail seat geometry rejects invalid passenger indices and non-finite headings',()=>{
+ for(const index of [-1,railCarriageCapacity,1.5,NaN]){
+  assert.equal(residentRailSeatOffset(index).x,0);
+  assert.equal(residentRailSeatPosition(index,0),null);
+  assert.equal(residentRailWorldPosition([4,8],index,0),null);
+ }
+ for(const heading of [NaN,Infinity,-Infinity]){
+  assert.equal(residentRailSeatPosition(0,heading),null);
+  assert.equal(residentRailWorldPosition([4,8],0,heading),null);
+ }
+ for(let index=0;index<railCarriageCapacity;index++){
+  const position=residentRailWorldPosition([4,8],index,Math.PI/2);
+  assert.ok(Number.isFinite(position.x)&&Number.isFinite(position.z));
+ }
+});
+
 test('resident crowd spacing keeps train passengers anchored to the shared train position',()=>{
  const passengerA={x:4.25,z:8.5,index:0,riding:true,activity:'riding'};
  const passengerB={x:4.25,z:8.5,index:1,riding:true,activity:'riding'};
