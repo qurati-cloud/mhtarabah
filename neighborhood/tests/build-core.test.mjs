@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
-  stageKey, unlockedStage, chooseStage, completeStage
+  stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
 import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder } from '../model.js';
 
@@ -23,6 +23,17 @@ test('the stage catalog is bounded and every playable stage has valid objectives
     }
     assert.ok(stageTheme(n) >= 0 && stageTheme(n) <= 5, `stage ${n} theme`);
   }
+});
+
+test('all 1000 generated stages pass structural objective feasibility checks',()=>{
+ for(let stage=1;stage<=stageCount;stage++){
+  const result=stageFeasibility(stage);
+  assert.equal(result.stage,stage);
+  assert.equal(result.playable,true,'stage '+stage+' is structurally infeasible: '+JSON.stringify(result.checks));
+  assert.ok(result.theme>=0&&result.theme<6);
+  assert.ok(result.checks.length<=3);
+  for(const check of result.checks)assert.ok(check.count>0&&check.count<=check.capacity,'stage '+stage+' '+check.kind);
+ }
 });
 
 test('stage unlock progression cannot skip locked stages or regress progress', () => {
