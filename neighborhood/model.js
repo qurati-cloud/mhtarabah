@@ -328,7 +328,11 @@ export function residentRailSeatOffset(index){
 
 // Shared 40-second timetable: dwell at A, travel A→B, dwell at B, return B→A.
 export function railTransitState(tracks,time){
- if(!Array.isArray(tracks)||tracks.length<2||!Number.isFinite(time))return null;
+ const validTrack = Array.isArray(tracks) && tracks.length >= 2 &&
+  tracks.every(point => Array.isArray(point) && point.length === 2 && valid(...point,0)) &&
+  tracks.every((point,index) => index === 0 ||
+   Math.abs(point[0]-tracks[index-1][0]) + Math.abs(point[1]-tracks[index-1][1]) === 1);
+ if(!validTrack || !Number.isFinite(time))return null;
  const phase=((time%40000)+40000)%40000;
  let route,progress,moving;
  if(phase<8000){route=tracks;progress=0;moving=false;}
