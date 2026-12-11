@@ -1,6 +1,6 @@
 import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailConsistPosition,residentRailCarriagePosition,railCarriageCount} from './model.js?v=20261211-rail-consist-live3';
+import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailConsistPosition,residentRailCarriagePosition,railCarriageCount} from './model.js?v=20261212-rail-player-seat1';
 
 export function createImmersive(canvas, state, enterCell, useCell){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -251,7 +251,11 @@ export function createImmersive(canvas, state, enterCell, useCell){
   });
   if(activeTrain&&data.ride){
    const [tx,tz]=activeTrain.point,ty=data.ground(Math.floor(tx),Math.floor(tz))??0;
-   camera.position.set(tx+.5,ty+1.69,tz+.5);camera.rotation.set(-.18,activeTrain.heading,0,'YXZ');
+   const seat=residentRailConsistPosition(activeTrain.point,data.ride.seatIndex??0,activeTrain.heading);
+   // Keep the rider's view attached to a real seat in the lead carriage,
+   // including the seat's rotated local offset as the train turns.
+   camera.position.set(seat?.x??tx+.5,ty+1.69,seat?.z??tz+.5);
+   camera.rotation.set(-.18,activeTrain.heading,0,'YXZ');
   }
   if(!data.ride){
    camera.position.set(x,y+1.53,z);
