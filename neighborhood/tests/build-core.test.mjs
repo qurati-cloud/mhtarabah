@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, railCarriageCapacity } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -256,6 +256,18 @@ test('rail timetable rejects malformed, disconnected and out-of-bounds track rou
  assert.deepEqual(railTransitState(validRoute,0).point,[1,1]);
  assert.deepEqual(railTransitState(validRoute,8000).point,[1,1]);
  assert.ok(railTransitState(validRoute,13000).point.every(Number.isFinite));
+});
+
+test('resident rail carriage enforces its 16-seat capacity and stable passenger seat identity',()=>{
+ const tracks=[[2,2],[3,2],[4,2],[5,2]],access={toStart:[[1,2],[2,2]],fromEnd:[[5,2],[6,2]]};
+ assert.equal(railCarriageCapacity,16);
+ for(let seat=0;seat<railCarriageCapacity;seat++){
+  const passenger=residentRailState(access,tracks,13000,seat);
+  assert.equal(passenger.riding,true,'seat '+seat+' boards');
+ }
+ assert.equal(residentRailState(access,tracks,13000,railCarriageCapacity),null);
+ assert.equal(residentRailState(access,tracks,13000,-1),null);
+ assert.equal(residentRailState(access,tracks,13000,1.5),null);
 });
 
 test('resident rail timetable keeps passenger coordinates synchronized with the train',()=>{
