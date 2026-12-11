@@ -415,7 +415,7 @@ export function residentRailState(access,tracks,time,seatIndex=0){
  const phase=((time%40000)+40000)%40000;
  const walk=(cells,p)=>{const d=(cells.length-1)*p,i=Math.min(cells.length-2,Math.floor(d)),a=cells[i],b=cells[i+1]||a,t=d-i;return {x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,heading:residentHeading(a,b),moving:true,riding:false,activity:'walking'};};
  if(phase<8000)return walk(access.toStart,phase/8000);
- if(phase<18000){const train=railTransitState(tracks,phase),position=train&&residentRailConsistPosition(train.point,seatIndex,train.heading);return position?{x:position.x-.5,z:position.z-.5,heading:train.heading,moving:train.moving,riding:true,seatIndex,carriageIndex:position.carriageIndex,localSeatIndex:position.seatIndex,activity:'riding'}:null;}
+ if(phase<18000){const train=railTransitState(tracks,phase),position=train&&residentRailConsistPosition(train.point,seatIndex,train.heading);return position?{x:train.point[0],z:train.point[1],heading:train.heading,moving:train.moving,riding:true,seatIndex,carriageIndex:position.carriageIndex,localSeatIndex:position.seatIndex,activity:'riding'}:null;}
  if(phase<26000)return walk(access.fromEnd,(phase-18000)/8000);
  // Keep the resident visible at home for the remainder of the timetable.
  // Previously null hid commuters from 26s until the next 40s cycle.
