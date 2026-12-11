@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -292,6 +292,18 @@ test('resident carriage seat offsets are deterministic, distinct and bounded',()
  assert.deepEqual(residentRailSeatOffset(1.5),{x:0,z:0});
  assert.deepEqual(residentRailSeatOffset(16),{x:0,z:0});
  assert.deepEqual(residentRailSeatOffset(160),{x:0,z:0});
+});
+
+test('both resident views use the same centered rail seat world position',()=>{
+ const center=residentRailWorldPosition([4,7],0,0);
+ assert.deepEqual(center,{x:4.5+residentRailSeatPosition(0,0).x,z:7.5+residentRailSeatPosition(0,0).z});
+ for(const heading of [0,Math.PI/2,Math.PI,-Math.PI/2,Math.PI/4])for(let seat=0;seat<railCarriageCapacity;seat++){
+  const world=residentRailWorldPosition([4,7],seat,heading),offset=residentRailSeatPosition(seat,heading);
+  assert.ok(Math.abs(world.x-(4.5+offset.x))<1e-12);
+  assert.ok(Math.abs(world.z-(7.5+offset.z))<1e-12);
+  assert.ok(Math.hypot(world.x-4.5,world.z-7.5)<.5);
+ }
+ assert.equal(residentRailWorldPosition(null,0),null);
 });
 
 test('rail passenger seat positions rotate with the train heading in both renderers',()=>{
