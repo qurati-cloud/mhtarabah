@@ -1,6 +1,6 @@
 import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailWorldPosition} from './model.js?v=20261211-rail-consist-model1';
+import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailConsistPosition,residentRailCarriagePosition,railCarriageCount} from './model.js?v=20261211-rail-consist-model1';
 
 export function createImmersive(canvas, state, enterCell, useCell){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -199,7 +199,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
    const person=residents[i];
    figure.visible=Boolean(person);
    if(person){
-    const worldPosition=person.riding?residentRailWorldPosition([person.x,person.z],person.seatIndex,person.heading):{x:person.x+.29,z:person.z+.29};
+    const worldPosition=person.riding?residentRailConsistPosition([person.x,person.z],person.seatIndex,person.heading):{x:person.x+.29,z:person.z+.29};
     figure.position.set(worldPosition.x,
      (data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.riding ? .55 : person.moving?Math.abs(Math.sin(time/110+i))*.06:0),
      worldPosition.z);
