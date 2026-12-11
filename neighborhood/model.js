@@ -329,8 +329,8 @@ export function residentRailSeatOffset(index){
 // Rotate a local carriage seat into world coordinates using the train's yaw.
 // Both renderers use this helper so passengers stay aligned when the train turns.
 export function residentRailSeatPosition(index, heading=0){
+ if(!Number.isInteger(index)||index<0||index>=railCarriageCapacity||!Number.isFinite(heading))return null;
  const seat=residentRailSeatOffset(index);
- if(!Number.isFinite(heading))return seat;
  const cosine=Math.cos(heading),sine=Math.sin(heading);
  return {x:seat.x*cosine+seat.z*sine,z:-seat.x*sine+seat.z*cosine};
 }
@@ -340,6 +340,7 @@ export function residentRailSeatPosition(index, heading=0){
 export function residentRailWorldPosition(point,index,heading=0){
  if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return null;
  const seat=residentRailSeatPosition(index,heading);
+ if(!seat)return null;
  return {x:point[0]+.5+seat.x,z:point[1]+.5+seat.z};
 }
 
