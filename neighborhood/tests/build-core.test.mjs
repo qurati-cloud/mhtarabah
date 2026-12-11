@@ -304,10 +304,10 @@ test('resident carriage seat offsets are deterministic, distinct and bounded',()
  const seats=Array.from({length:16},(_,index)=>residentRailSeatOffset(index));
  assert.equal(new Set(seats.map(({x,z})=>x+','+z)).size,16);
  assert.ok(seats.every(({x,z})=>Math.abs(x)<=.361&&Math.abs(z)<=.361));
- assert.deepEqual(residentRailSeatOffset(-1),{x:0,z:0});
- assert.deepEqual(residentRailSeatOffset(1.5),{x:0,z:0});
- assert.deepEqual(residentRailSeatOffset(16),{x:0,z:0});
- assert.deepEqual(residentRailSeatOffset(160),{x:0,z:0});
+ assert.equal(residentRailSeatOffset(-1),null);
+ assert.equal(residentRailSeatOffset(1.5),null);
+ assert.equal(residentRailSeatOffset(16),null);
+ assert.equal(residentRailSeatOffset(160),null);
 });
 
 test('both resident views use the same centered rail seat world position',()=>{
