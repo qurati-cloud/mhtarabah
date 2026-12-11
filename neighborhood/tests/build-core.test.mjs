@@ -417,3 +417,18 @@ test('resident simulation supports a 32-person neighborhood while rail capacity 
  assert.equal(railCarriageCapacity,16);
  assert.ok(residentPopulationCapacity>railCarriageCapacity);
 });
+
+
+test('scheduled resident rail transit uses both carriage seat groups and keeps both views anchored',()=>{
+ const access={toStart:[[5,8],[6,8]],fromEnd:[[10,8],[9,8]]};
+ const tracks=[[6,8],[7,8],[8,8],[9,8],[10,8]];
+ const first=residentRailState(access,tracks,9000,0);
+ const last=residentRailState(access,tracks,9000,31);
+ assert.ok(first?.riding&&last?.riding);
+ assert.equal(first.carriageIndex,0);assert.equal(first.localSeatIndex,0);
+ assert.equal(last.carriageIndex,1);assert.equal(last.localSeatIndex,15);
+ const base=railTransitState(tracks,9000);
+ const second=residentRailCarriagePosition(base.point,1,base.heading);
+ assert.ok(Math.hypot((last.x+.5)-second.x,(last.z+.5)-second.z)<.6);
+ assert.equal(residentRailState(access,tracks,9000,32),null);
+});
