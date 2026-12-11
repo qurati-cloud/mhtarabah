@@ -359,6 +359,15 @@ export function railTransitState(tracks,time){
 export const railCarriageCapacity=16;
 // Keep a broader neighborhood population than the single-carriage passenger limit.
 export const residentPopulationCapacity=32;
+// Rotate the single-carriage boarding window so every resident gets a turn.
+// The returned order is presentation/runtime state only; it never touches saves.
+export function residentRailBoardingOrder(populationCount, cycle=0){
+ if(!Number.isInteger(populationCount)||populationCount<0||!Number.isInteger(cycle))return [];
+ const count=Math.min(populationCount,residentPopulationCapacity);
+ if(!count)return [];
+ const start=((cycle%count)+count)%count;
+ return Array.from({length:count},(_,offset)=>(start+offset)%count).slice(0,railCarriageCapacity);
+}
 export function residentRailState(access,tracks,time,seatIndex=0){
  const validRailPath=validSimpleRailPath;
  if(!Number.isInteger(seatIndex)||seatIndex<0||seatIndex>=railCarriageCapacity||!access||!validRailPath(access.toStart)||!validRailPath(access.fromEnd)||
