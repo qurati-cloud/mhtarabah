@@ -1,8 +1,8 @@
 import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
-import {createImmersive} from './immersive.js?v=20261211-resident-rail-path-simple3';
+import {createImmersive} from './immersive.js?v=20261211-resident-population-32';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatOffset,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatOffset,residentPopulationCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -95,7 +95,7 @@ function syncHomes(){
   }
  }
  tracks=trainRoute(board,rotations);
- residents=homes.slice(0,16).map((home,index)=>{
+ residents=homes.slice(0,residentPopulationCapacity).map((home,index)=>{
   const routes=[];
   const shopping=marketRoute(board,home.entrance);
   if(shopping.length)routes.push({path:shopping,facility:null});

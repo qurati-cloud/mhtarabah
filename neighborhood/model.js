@@ -348,6 +348,8 @@ export function railTransitState(tracks,time){
  return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:moving?Math.atan2(a[0]-b[0],a[1]-b[1]):0,moving,phase};
 }
 export const railCarriageCapacity=16;
+// Keep a broader neighborhood population than the single-carriage passenger limit.
+export const residentPopulationCapacity=32;
 export function residentRailState(access,tracks,time,seatIndex=0){
  const validRailPath=validSimpleRailPath;
  if(!Number.isInteger(seatIndex)||seatIndex<0||seatIndex>=railCarriageCapacity||!access||!validRailPath(access.toStart)||!validRailPath(access.fromEnd)||

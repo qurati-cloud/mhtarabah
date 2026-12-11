@@ -18,7 +18,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
  const world=new THREE.Group();scene.add(world);
  const people=new THREE.Group();scene.add(people);
  const residentSphere=new THREE.SphereGeometry(.5,10,8);
- const residentModels=Array.from({length:16},(_,i)=>{
+ const residentModels=Array.from({length:32},(_,i)=>{
   const figure=new THREE.Group();
   const cloth=new THREE.Mesh(residentSphere,new THREE.MeshStandardMaterial({
    color:['#a9534e','#5a846c','#6e6490'][i%3]

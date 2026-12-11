@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, railCarriageCapacity } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, railCarriageCapacity, residentPopulationCapacity } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -294,4 +294,11 @@ test('resident rail timetable keeps passenger coordinates synchronized with the 
  assert.equal(residentRailState({toStart:[[1,2],[3,2]],fromEnd:access.fromEnd},tracks,13000),null);
  assert.equal(residentRailState({toStart:[[1,2],[2,2]],fromEnd:[[4,2],[6,2]]},tracks,13000),null);
  assert.equal(residentRailState(access,[[2,2],[4,2],[5,2]],13000),null);
+});
+
+
+test('resident simulation supports a 32-person neighborhood while rail capacity remains one 16-seat carriage',()=>{
+ assert.equal(residentPopulationCapacity,32);
+ assert.equal(railCarriageCapacity,16);
+ assert.ok(residentPopulationCapacity>railCarriageCapacity);
 });
