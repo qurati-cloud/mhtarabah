@@ -631,3 +631,22 @@
 ### المتبقي
 - انتظار CI للرأس المصحح، ثم معالجة أي فشل جديد.
 - اختبار بصري للركاب في المنظورين، ثم عربات متعددة ومزامنة صعود اللاعب ونزوله.
+
+
+## 2026-12-11 — Exhaustive fairness coverage for resident boarding (resident-rail-fairness-matrix-1)
+
+- Added a regression matrix for every supported population size from 1 through 32.
+- For each population, the test derives the complete rotation period using the greatest common divisor of population size and the 16-seat carriage capacity, then proves every resident receives exactly the same number of rides across that period.
+- Each trip is also checked for the expected passenger count and unique resident identities.
+- This verifies fairness beyond the two sample populations (20 and 32) without changing runtime behavior, saves, account data, or permissions.
+
+### التحقق
+- Latest main before this change: 82feff1ce56b73698b7689ef2768e74f9ee49e92.
+- The latest push workflow on that exact head completed successfully: Neighborhood regression tests, run 120.
+- The new exhaustive test is added but its result is pending a fresh push workflow; no success is claimed for this new commit.
+- Chromium visual testing remains outstanding.
+
+### المتبقي
+- Visual browser verification of passenger placement in both perspectives.
+- Real multiple-carriage geometry and independent carriage seat assignment; current runtime still models one 16-seat carriage.
+- Player boarding synchronization, building interiors with movable 3D furniture, advanced construction operations, terrain/economy systems, and end-to-end stage solvability.
