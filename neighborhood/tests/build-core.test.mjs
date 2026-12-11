@@ -453,3 +453,15 @@ test('scheduled resident rail transit uses both carriage seat groups and keeps b
  assert.ok(Math.hypot(lastWorld.x-(second.x+localSeat.x),lastWorld.z-(second.z+localSeat.z))<1e-10);
  assert.equal(residentRailState(access,tracks,9000,32),null);
 });
+
+
+test('player rail camera anchor follows a valid seat in the lead carriage',()=>{
+ const point=[8,8],heading=Math.PI/2;
+ const seat=residentRailConsistPosition(point,0,heading);
+ assert.ok(seat);
+ assert.equal(seat.carriageIndex,0);
+ assert.equal(seat.seatIndex,0);
+ const center=residentRailCarriagePosition(point,0,heading);
+ assert.ok(Math.hypot(seat.x-center.x,seat.z-center.z)>0);
+ assert.equal(residentRailConsistPosition(point,32,heading),null);
+});
