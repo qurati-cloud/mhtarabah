@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261211-rail-consist-model1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentPopulationCapacity,residentRailBoardingOrder,railCarriageCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261211-rail-consist-model1';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261211-rail-consist-model1';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -472,7 +472,7 @@ function residentPositions(){
  const boardingOrder=residentRailBoardingOrder(residents.length,Math.floor(lastResidentFrame/40000));
  const boardingSeats=new Map(boardingOrder.map((residentIndex,seatIndex)=>[residentIndex,seatIndex]));
  for(const {index,entrance,routes,railAccess,route:defaultRoute} of residents){
-  const seatIndex=boardingSeats.has(index)?boardingSeats.get(index):railCarriageCapacity;
+  const seatIndex=boardingSeats.has(index)?boardingSeats.get(index):railTrainCapacity;
   const transit=residentRailState(railAccess,tracks,lastResidentFrame,seatIndex);
   if(transit){const cell=Math.floor(transit.x)+','+Math.floor(transit.z),occupants=positions.get(cell)||[];occupants.push({...transit,index,sitting:false});positions.set(cell,occupants);continue;}
   // Complete each round trip before choosing another destination.
@@ -522,7 +522,7 @@ function residentPositions(){
  return positions;
 }
 function drawResident({x,z,index,seatIndex,heading,moving,riding}){
- const worldPosition=riding?residentRailWorldPosition([x,z],seatIndex,heading):{x:x+.29,z:z+.29};
+ const worldPosition=riding?residentRailConsistPosition([x,z],seatIndex,heading):{x:x+.29,z:z+.29};
  const [px,py]=project(worldPosition.x,worldPosition.z,surface(board,Math.floor(x),Math.floor(z))??0);
  const bob=moving?Math.sin(lastResidentFrame/82+index)*unit*.035:0;
  dot(px,py,unit*.14,unit*.075,'#23403d4a');
