@@ -195,7 +195,7 @@ test('seated residents render on their reserved bench cell instead of the approa
 
 test('rail seat geometry rejects invalid passenger indices and non-finite headings',()=>{
  for(const index of [-1,railCarriageCapacity,1.5,NaN]){
-  assert.equal(residentRailSeatOffset(index).x,0);
+  assert.equal(residentRailSeatOffset(index),null);
   assert.equal(residentRailSeatPosition(index,0),null);
   assert.equal(residentRailWorldPosition([4,8],index,0),null);
  }
