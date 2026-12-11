@@ -335,8 +335,8 @@ test('rail passenger seat positions rotate with the train heading in both render
   assert.equal(new Set(seats.map(({x,z})=>x.toFixed(8)+','+z.toFixed(8))).size,railCarriageCapacity);
   assert.ok(seats.every(({x,z})=>Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=.361&&Math.abs(z)<=.361));
  }
- assert.deepEqual(residentRailSeatPosition(16,1),{x:0,z:0});
- assert.deepEqual(residentRailSeatPosition(2,NaN),residentRailSeatOffset(2));
+ assert.equal(residentRailSeatPosition(16,1),null);
+ assert.equal(residentRailSeatPosition(2,NaN),null);
 });
 
 test('rail timetable rejects malformed, disconnected and out-of-bounds track routes',()=>{
