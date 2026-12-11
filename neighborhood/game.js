@@ -469,7 +469,7 @@ function residentPositions(){
  const positions=new Map(), occupiedSeats=new Set();
  // Rotate the 16-seat boarding window every complete 40-second timetable.
  // This prevents the first 16 homes in the list from monopolizing the train.
- const boardingOrder=residentRailBoardingOrder(residents.length,Math.floor(lastResidentFrame/40000));
+ const boardingOrder=residentRailConsistBoardingOrder(residents.length,Math.floor(lastResidentFrame/40000));
  const boardingSeats=new Map(boardingOrder.map((residentIndex,seatIndex)=>[residentIndex,seatIndex]));
  for(const {index,entrance,routes,railAccess,route:defaultRoute} of residents){
   const seatIndex=boardingSeats.has(index)?boardingSeats.get(index):railTrainCapacity;
@@ -586,9 +586,13 @@ function draw(){
  }
  const scheduledTrain=!ride?railTransitState(tracks,lastResidentFrame):null;
  if(scheduledTrain){
-  const [tx,tz]=scheduledTrain.point,[px,py]=project(tx+.5,tz+.5,surface(board,Math.floor(tx),Math.floor(tz))??0);
-  poly([[px-unit*.55,py],[px,py-unit*.43],[px+unit*.55,py],[px,py+unit*.34]],'#b14f3a','#763c33');
-  for(const offset of [-.18,0,.18])dot(px+offset*unit,py-unit*.03,unit*.065,unit*.055,'#f2d5a0');
+  for(let carriage=0;carriage<railCarriageCount;carriage++){
+   const center=residentRailCarriagePosition(scheduledTrain.point,carriage,scheduledTrain.heading);
+   if(!center)continue;
+   const [px,py]=project(center.x,center.z,surface(board,Math.floor(scheduledTrain.point[0]),Math.floor(scheduledTrain.point[1]))??0);
+   poly([[px-unit*.49,py],[px,py-unit*.36],[px+unit*.49,py],[px,py+unit*.29]],carriage?'#a96743':'#b14f3a','#763c33');
+   for(const offset of [-.18,0,.18])dot(px+offset*unit,py-unit*.02,unit*.06,unit*.05,'#f2d5a0');
+  }
  }
  if(ride){
   const [x,z,y]=ride.point;
