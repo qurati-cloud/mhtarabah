@@ -258,6 +258,21 @@ test('single-carriage boarding rotates fairly across the full resident populatio
  assert.deepEqual(residentRailBoardingOrder(32,NaN),[]);
 });
 
+test('boarding rotation is frequency-fair for every supported population size',()=>{
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ for(let population=1;population<=residentPopulationCapacity;population++){
+  const cycleLength=population<=railCarriageCapacity?1:population/gcd(population,railCarriageCapacity);
+  const rides=Array(population).fill(0);
+  for(let cycle=0;cycle<cycleLength;cycle++){
+   const order=residentRailBoardingOrder(population,cycle);
+   assert.equal(order.length,Math.min(population,railCarriageCapacity),'population '+population+', cycle '+cycle);
+   assert.equal(new Set(order).size,order.length);
+   for(const resident of order)rides[resident]++;
+  }
+  assert.ok(rides.every(count=>count===rides[0]),'unequal ride frequency for population '+population+': '+rides);
+ }
+});
+
 test('resident carriage seat offsets are deterministic, distinct and bounded',()=>{
  const seats=Array.from({length:16},(_,index)=>residentRailSeatOffset(index));
  assert.equal(new Set(seats.map(({x,z})=>x+','+z)).size,16);
