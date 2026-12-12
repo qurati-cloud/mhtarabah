@@ -260,6 +260,12 @@ export function residentIsSeated(person) {
  return Boolean(person && (person.sitting === true || person.riding === true));
 }
 
+// World-space base offset for a resident standing on terrain or occupying a seat.
+// Benches have a raised physical surface; train passengers use the same seated anchor.
+export function residentGroundOffset(person) {
+ return residentIsSeated(person) ? .55 : 0;
+}
+
 // Walking animation is presentation-only. A moving train must not animate a seated rider.
 export function residentWalkCycle(person,time,period=110) {
  if(!person || person.moving!==true || residentIsSeated(person) ||
