@@ -12,20 +12,66 @@ export function stageGoal(n){n=normalizeStage(n);if(n===1)return null;const step
 export function groundColor(theme,x,z){const palettes=[['#9caf77','#aabe85'],['#658b59','#729c60'],['#d4b47b','#e4c48b'],['#d5c299','#e4d5b3'],['#d9e7e9','#eef5f6'],['#919e9b','#a7b2ac']];const colors=palettes[theme]||palettes[0];return colors[(x+z)%2];}
 export const skies=['#a9d5d6','#a9c9d0','#ead2a6','#a7dceb','#c9dcea','#b6cddd'];
 
- 
-// Conservative structural feasibility check for every generated stage.
-// Limits are upper bounds of the 24x24 board, not a claim of automated playthrough.
-const stageCapacity={bridge:24,homes:288,roads:576,trees:576,rails:576};
+// Deterministic construction witness for every generated objective set.
+// It allocates non-overlapping board cells and reserves each home's entrance.
+// This verifies that the authored counts can coexist on the actual 24x24 layout;
+// it is not a substitute for a full interactive playthrough/pathfinding test.
+const sceneryCells=new Set(['2,3','3,3','15,7','16,7','14,3','2,13','5,12','16,13','6,3','6,4','13,8']);
+const cellId=([x,z])=>x+','+z;
+function dryCandidates(){
+ const cells=[];
+ for(let z=0;z<24;z++)for(let x=0;x<24;x++){
+  if(x>=7&&x<=9)continue;
+  if(x>=17&&z>=15)continue; // avoid elevated terrain in every non-city theme
+  if(sceneryCells.has(cellId([x,z])))continue;
+  cells.push([x,z]);
+ }
+ return cells;
+}
+function constructionWitness(objectives){
+ const used=new Set(),witness=[];
+ const reserve=point=>{const id=cellId(point);if(used.has(id))return false;used.add(id);return true;};
+ const dry=dryCandidates();
+ for(const objective of objectives.filter(item=>item.kind==='bridge')){
+  let placed=0;
+  for(let z=0;z<24&&placed<objective.count;z++){
+   const cells=[[7,z],[8,z],[9,z]];
+   if(cells.some(point=>used.has(cellId(point))))continue;
+   cells.forEach(reserve);witness.push({kind:'bridge',at:cells});placed++;
+  }
+  if(placed!==objective.count)return null;
+ }
+ for(const objective of objectives.filter(item=>item.kind==='homes')){
+  let placed=0;
+  for(const [x,z] of dry){
+   const home=[x,z],entrance=[x,z+1];
+   if(z>=23||!dry.some(point=>point[0]===entrance[0]&&point[1]===entrance[1]))continue;
+   if(used.has(cellId(home))||used.has(cellId(entrance)))continue;
+   reserve(home);reserve(entrance);witness.push({kind:'homes',at:home,entrance});placed++;
+   if(placed===objective.count)break;
+  }
+  if(placed!==objective.count)return null;
+ }
+ for(const objective of objectives.filter(item=>!['bridge','homes'].includes(item.kind))){
+  let placed=0;
+  for(const point of dry){
+   if(!reserve(point))continue;
+   witness.push({kind:objective.kind,at:point});placed++;
+   if(placed===objective.count)break;
+  }
+  if(placed!==objective.count)return null;
+ }
+ return witness;
+}
 export function stageFeasibility(n){
  n=normalizeStage(n);
- const theme=stageTheme(n),objectives=stageObjectives(n);
+ const theme=stageTheme(n),objectives=stageObjectives(n),witness=constructionWitness(objectives);
  const checks=objectives.map(objective=>({
   kind:objective.kind,count:objective.count,
-  capacity:stageCapacity[objective.kind]||0,
-  valid:Number.isInteger(objective.count)&&objective.count>0&&
-   objective.count<=(stageCapacity[objective.kind]||0)
+  capacity:witness?witness.filter(item=>item.kind===objective.kind).length:0,
+  valid:Boolean(witness)&&witness.filter(item=>item.kind===objective.kind).length===objective.count
  }));
- return {stage:n,theme,playable:theme>=0&&theme<stageThemes.length&&checks.every(check=>check.valid),checks};
+ return {stage:n,theme,playable:theme>=0&&theme<stageThemes.length&&Boolean(witness)&&checks.every(check=>check.valid),checks,witness:witness||[]};
 }
 
 // Keep original primary targets; add complementary tasks in later stages.
