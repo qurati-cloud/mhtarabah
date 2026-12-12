@@ -412,9 +412,10 @@ test('resident rail timetable keeps passenger coordinates synchronized with the 
   const expectedSeat=residentRailConsistPathPosition(train.route,train.distance,0);
  assert.ok(expectedSeat);
  assert.deepEqual([passenger.seatPosition.x,passenger.seatPosition.z],[expectedSeat.x,expectedSeat.z]);
- assert.equal(passenger.seatPosition.carriageIndex,expectedSeat.carriageIndex);
- assert.equal(passenger.seatPosition.seatIndex,expectedSeat.seatIndex);
- assert.equal(passenger.seatPosition.heading,expectedSeat.heading);
+ assert.equal(passenger.carriageIndex,expectedSeat.carriageIndex);
+ assert.equal(passenger.localSeatIndex,expectedSeat.seatIndex);
+ assert.equal(passenger.heading,expectedSeat.heading);
+ assert.deepEqual(Object.keys(passenger.seatPosition).sort(),['x','z']);
  assert.equal(residentRailState(access,tracks,4000).activity,'walking');
  const afterArrival=residentRailState(access,tracks,30000);
  assert.equal(afterArrival.activity,'home');assert.equal(afterArrival.riding,false);
