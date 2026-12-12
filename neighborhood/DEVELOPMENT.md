@@ -1073,3 +1073,11 @@
 - Added regression coverage for seated residents, train passengers, walkers, and invalid input.
 - No route, timetable, player save, child profile, permission, or economy data changed.
 - PWA cache advanced to `mh-tarabah-pwa-v399-resident-ride-seated1`; visual browser/device validation remains outstanding.
+
+
+## 2026-12-12 — Shared resident world-space render anchor
+- Added `residentRenderPosition` as the single validated world-space anchor for both top-down and immersive resident rendering.
+- Riders use the exact seat coordinate; fallback seat calculation remains available for legacy runtime records. Top-down elevation now samples the seat cell rather than the locomotive/path head cell, preventing vertical drift for trailing-carriage passengers on grades and curves.
+- Added regression coverage for exact seat anchors, calculated fallback anchors, walking residents, and invalid rider records.
+- Updated game module references and PWA cache to `mh-tarabah-pwa-v400-resident-render-anchor1`.
+- No saved player, child profile, permissions, currency, or progression schema changed. Chromium/device visual validation remains pending.
