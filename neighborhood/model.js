@@ -405,7 +405,7 @@ export function railTransitState(tracks,time){
  else {route=tracks;progress=0;moving=false;}
  const distance=(route.length-1)*progress,index=Math.min(route.length-2,Math.floor(distance));
  const a=route[index],b=route[index+1]||a,t=distance-index;
- return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:moving?Math.atan2(a[0]-b[0],a[1]-b[1]):0,moving,phase,route,distance};
+ return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:moving?Math.atan2(b[0]-a[0],b[1]-a[1]):0,moving,phase,route,distance};
 }
 
 // Sample a rail polyline by travelled world distance. This lets each carriage
