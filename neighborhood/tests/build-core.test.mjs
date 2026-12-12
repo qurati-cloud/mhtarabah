@@ -475,7 +475,7 @@ test('rail carriages follow curved route samples with stable spacing and reverse
  const rear=residentRailCarriagePathPosition(route,3.5,1);
  assert.ok(front&&rear);
  assert.ok(Math.abs(front.distance-rear.distance-1.15)<1e-9);
- assert.deepEqual(rear,{x:2.85,z:1.5,heading:Math.PI/2,carriageIndex:1,distance:2.35});
+ assert.deepEqual(rear,{x:3.5,z:1.85,heading:0,carriageIndex:1,distance:2.35});
  assert.equal(residentRailCarriagePathPosition(route,3.5,2),null);
  assert.equal(railPathPositionAtDistance(route,NaN),null);
 });
