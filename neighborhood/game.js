@@ -1,8 +1,8 @@
 import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js';
-import {createImmersive} from './immersive.js?v=20261212-rail-player-seat1';
+import {createImmersive} from './immersive.js?v=20261212-rail-seat-choice1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261212-rail-player-seat1';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261212-rail-seat-choice1';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -45,7 +45,7 @@ for(const [id,value] of Object.entries(saved.marks||{})){
 const rewards=new Set(Array.isArray(saved.rewards)?saved.rewards.filter(id=>['bench','fountain'].includes(id)):[]);
 const rotatable=['rail','curve','roof','arch','steps'];
 const markColors={start:'#66ca8d',finish:'#b788e8',star:'#ffcf57',hurdle:'#d56c4f'};
-let rotation=0, markTool, racing, ride, tracks=[], fixedStep=0, mapJump=false;
+let rotation=0, markTool, racing, ride, tracks=[], fixedStep=0, mapJump=false, playerRailSeat=0;
 let homes=[], activeHome, residents=[], lastResidentFrame=0;
 let immersive, firstPerson=false;
 const roomIcons={rug:'▰',plant:'🪴',lamp:'🏮',bed:'🛏️',table:'🪑',chair:'💺',bookshelf:'📚'};
@@ -293,10 +293,18 @@ for(const button of document.querySelectorAll('[data-mark]')){
   for(const option of document.querySelectorAll('[data-mark]'))option.setAttribute('aria-pressed',String(option===button));
  };
 }
+const railSeatControl=el('rail-seat');
+for(let seat=0;seat<railTrainCapacity;seat++){
+ const option=document.createElement('option');option.value=String(seat);
+ option.textContent='العربة '+(Math.floor(seat/16)+1)+' · المقعد '+(seat%16+1);
+ railSeatControl.append(option);
+}
+railSeatControl.addEventListener('change',()=>{const value=Number(railSeatControl.value);if(Number.isInteger(value)&&value>=0&&value<railTrainCapacity)playerRailSeat=value;});
 el('ride-rail').onclick=()=>{
  if(ride||racing||!tracks.length||!stations.some(p=>same(p,player)))return;
  const cells=same(player,stations[0])?tracks:[...tracks].reverse();
- ride={cells,frame:undefined,point:[...cells[0],surface(board,...cells[0])??0],heading:0,seatIndex:0};route=[];
+ ride={cells,frame:undefined,point:[...cells[0],surface(board,...cells[0])??0],heading:0,seatIndex:playerRailSeat};route=[];
+ el('status').textContent='تم اختيار العربة '+(Math.floor(playerRailSeat/16)+1)+' والمقعد '+(playerRailSeat%16+1)+'.';
  setTool('walk');
 };
 el('race-start').onclick=()=>{
