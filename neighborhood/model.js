@@ -260,6 +260,13 @@ export function residentIsSeated(person) {
  return Boolean(person && (person.sitting === true || person.riding === true));
 }
 
+// Walking animation is presentation-only. A moving train must not animate a seated rider.
+export function residentWalkCycle(person,time,period=110) {
+ if(!person || person.moving!==true || residentIsSeated(person) ||
+    !Number.isFinite(time) || !Number.isFinite(period) || period<=0) return 0;
+ return Math.sin(time/period);
+}
+
 // One canonical world-space anchor for both resident renderers. Riders use their
 // assigned seat, including the trailing carriage on curves and grades.
 export function residentRenderPosition(person) {
