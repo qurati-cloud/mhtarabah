@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentRenderPosition, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -139,6 +139,16 @@ test('resident facility lookup skips occupied benches and finds a second availab
  assert.deepEqual(facilityAt(board,[5,6],occupied),{type:'bench',at:[5,7]});
  assert.equal(facilityAt(board,[5,6],new Set(['5,5','5,7'])),null);
  assert.deepEqual(facilityAt(board,[5,6],new Set()),{type:'bench',at:[5,7]});
+});
+
+test('resident render anchor is shared and follows the exact trailing-carriage seat',()=>{
+ const rider={riding:true,x:8,z:8,seatIndex:17,heading:Math.PI/2,seatPosition:{x:6.25,z:8.75}};
+ assert.deepEqual(residentRenderPosition(rider),{x:6.25,z:8.75});
+ const fallback={riding:true,x:8,z:8,seatIndex:17,heading:Math.PI/2};
+ assert.deepEqual(residentRenderPosition(fallback),residentRailConsistPosition([8,8],17,Math.PI/2));
+ assert.deepEqual(residentRenderPosition({x:2,z:3}),{x:2.29,z:3.29});
+ assert.equal(residentRenderPosition({riding:true,x:2,z:3,seatIndex:99,heading:0}),null);
+ assert.equal(residentRenderPosition(null),null);
 });
 
 test('residents and passengers both use seated poses in every renderer',()=>{
