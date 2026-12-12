@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentGroundOffset, residentWalkCycle, residentRenderPosition, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentGroundOffset, residentWalkCycle, residentRenderPosition, residentRenderCell, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -149,6 +149,16 @@ test('resident render anchor is shared and follows the exact trailing-carriage s
  assert.deepEqual(residentRenderPosition({x:2,z:3}),{x:2.29,z:3.29});
  assert.equal(residentRenderPosition({riding:true,x:2,z:3,seatIndex:99,heading:0}),null);
  assert.equal(residentRenderPosition(null),null);
+});
+
+test('train passengers are grouped by their own carriage seat cell for correct draw depth',()=>{
+ const lead={riding:true,x:8.1,z:8.1,seatPosition:{x:8.2,z:8.2}};
+ const rear={riding:true,x:8.1,z:8.1,seatPosition:{x:6.9,z:8.2}};
+ assert.deepEqual(residentRenderCell(lead),[8,8]);
+ assert.deepEqual(residentRenderCell(rear),[6,8]);
+ assert.deepEqual(residentRenderCell({x:3.2,z:4.8}),[3,5]);
+ assert.equal(residentRenderCell({riding:true,x:2,z:2,seatIndex:99,heading:0}),null);
+ assert.equal(residentRenderCell(null),null);
 });
 
 test('residents and passengers both use seated poses in every renderer',()=>{
