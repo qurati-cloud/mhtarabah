@@ -35,6 +35,7 @@ test('all 1000 stages have a concrete non-overlapping construction witness',()=>
   const occupied=new Set();
   for(const item of result.witness){
    assert.ok(['bridge','homes','roads','trees','rails'].includes(item.kind));
+   assert.deepEqual(item.pieces,item.kind==='bridge'?['wood','wood','wood']:item.kind==='homes'?['door','roof']:[({roads:'road',trees:'tree',rails:'rail'})[item.kind]]);
    const cells=item.kind==='bridge'?item.at:[item.at,...(item.kind==='homes'?[item.entrance]:[])];
    for(const point of cells){
     assert.ok(Array.isArray(point)&&point.length===2&&point.every(v=>Number.isInteger(v)&&v>=0&&v<24),'stage '+stage+' invalid witness cell');
