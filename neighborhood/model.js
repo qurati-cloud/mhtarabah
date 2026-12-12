@@ -364,8 +364,35 @@ export function railTransitState(tracks,time){
  else {route=tracks;progress=0;moving=false;}
  const distance=(route.length-1)*progress,index=Math.min(route.length-2,Math.floor(distance));
  const a=route[index],b=route[index+1]||a,t=distance-index;
- return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:moving?Math.atan2(a[0]-b[0],a[1]-b[1]):0,moving,phase};
+ return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:moving?Math.atan2(a[0]-b[0],a[1]-b[1]):0,moving,phase,route,distance};
 }
+
+// Sample a rail polyline by travelled world distance. This lets each carriage
+// follow the same curved track instead of being placed on a straight tangent.
+export function railPathPositionAtDistance(route,distance){
+ if(!validSimpleRailPath(route)||!Number.isFinite(distance))return null;
+ const lengths=[];let total=0;
+ for(let i=1;i<route.length;i++){const d=Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]);lengths.push(d);total+=d;}
+ const d=Math.max(0,Math.min(total,distance));let remaining=d;
+ for(let i=0;i<lengths.length;i++){
+  const a=route[i],b=route[i+1],len=lengths[i];
+  if(remaining<=len||i===lengths.length-1){
+   const t=len?remaining/len:0;
+   return {point:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],heading:Math.atan2(b[0]-a[0],b[1]-a[1]),segment:i,distance:d};
+  }
+  remaining-=len;
+ }
+ return null;
+}
+export function residentRailCarriagePathPosition(route,headDistance,carriageIndex,spacing=1.15){
+ if(!Number.isInteger(carriageIndex)||carriageIndex<0||carriageIndex>=railCarriageCount||!Number.isFinite(spacing)||spacing<=0)return null;
+ const head=railPathPositionAtDistance(route,headDistance);
+ if(!head)return null;
+ const total=route.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-route[i][0],p[1]-route[i][1]),0);
+ const sample=railPathPositionAtDistance(route,Math.max(0,Math.min(total,headDistance-carriageIndex*spacing)));
+ return sample?{x:sample.point[0]+.5,z:sample.point[1]+.5,heading:sample.heading,carriageIndex,distance:sample.distance}:null;
+}
+
 export const railCarriageCapacity=16;
 // Keep a broader neighborhood population than the single-carriage passenger limit.
 export const residentPopulationCapacity=32;
