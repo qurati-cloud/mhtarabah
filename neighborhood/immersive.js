@@ -1,6 +1,6 @@
 import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailConsistPosition,residentRailConsistPathPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,railCarriageCount} from './model.js?v=20261212-rail-seat-local-camera1';
+import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentIsSeated,residentRailConsistPosition,residentRailConsistPathPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,railCarriageCount} from './model.js?v=20261212-resident-ride-seated1';
 
 export function createImmersive(canvas, state, enterCell, useCell){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -206,17 +206,18 @@ export function createImmersive(canvas, state, enterCell, useCell){
      (data.ground(Math.floor(worldPosition.x),Math.floor(worldPosition.z))??0)+(person.riding ? .55 : person.moving?Math.abs(Math.sin(time/110+i))*.06:0),
      worldPosition.z);
     figure.rotation.y=Number.isFinite(person.heading)?person.heading:figure.rotation.y;
-    figure.rotation.z=person.sitting?-.12:0;
-    figure.scale.y=person.sitting?.88:1;
-    figure.userData.cloth.position.y=person.sitting?.27:.39;
-    figure.userData.head.position.y=person.sitting?.58:.79;
+    const seated=residentIsSeated(person);
+    figure.rotation.z=seated?-.12:0;
+    figure.scale.y=seated?.88:1;
+    figure.userData.cloth.position.y=seated?.27:.39;
+    figure.userData.head.position.y=seated?.58:.79;
     const swing=person.moving?Math.sin(time/125+i)*.42:0;
     const [leftArm,leftLeg,rightArm,rightLeg]=figure.userData.limbs;
     leftArm.rotation.x=-swing;rightArm.rotation.x=swing;
-    leftLeg.rotation.x=person.sitting?-1.05:swing;
-    rightLeg.rotation.x=person.sitting?-1.05:-swing;
-    leftLeg.position.z=person.sitting?.17:0;rightLeg.position.z=person.sitting?.17:0;
-    leftArm.rotation.z=person.sitting?-.18:0;rightArm.rotation.z=person.sitting?.18:0;
+    leftLeg.rotation.x=seated?-1.05:swing;
+    rightLeg.rotation.x=seated?-1.05:-swing;
+    leftLeg.position.z=seated?.17:0;rightLeg.position.z=seated?.17:0;
+    leftArm.rotation.z=seated?-.18:0;rightArm.rotation.z=seated?.18:0;
     // Give visits a visible action instead of leaving every non-walker idle.
     // These poses are presentation-only and never affect pathing or saves.
     const visitingFountain=person.activity==='fountain';
