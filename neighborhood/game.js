@@ -530,8 +530,8 @@ function residentPositions(){
  for(const [cell,occupants] of positions)positions.set(cell,spreadResidentPositions(occupants));
  return positions;
 }
-function drawResident({x,z,index,seatIndex,heading,moving,riding}){
- const worldPosition=riding?residentRailConsistPosition([x,z],seatIndex,heading):{x:x+.29,z:z+.29};
+function drawResident({x,z,index,seatIndex,seatPosition,heading,moving,riding}){
+ const worldPosition=riding&&seatPosition?seatPosition:riding?residentRailConsistPosition([x,z],seatIndex,heading):{x:x+.29,z:z+.29};
  const [px,py]=project(worldPosition.x,worldPosition.z,surface(board,Math.floor(x),Math.floor(z))??0);
  const bob=moving?Math.sin(lastResidentFrame/82+index)*unit*.035:0;
  dot(px,py,unit*.14,unit*.075,'#23403d4a');
