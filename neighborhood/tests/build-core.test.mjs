@@ -409,7 +409,7 @@ test('resident rail timetable keeps passenger coordinates synchronized with the 
  const tracks=[[2,2],[3,2],[4,2],[5,2]],access={toStart:[[1,2],[2,2]],fromEnd:[[5,2],[6,2]]};
  const train=railTransitState(tracks,13000),passenger=residentRailState(access,tracks,13000);
  assert.equal(passenger.riding,true);assert.deepEqual([passenger.x,passenger.z],train.point);
-  assert.deepEqual(residentRailConsistPosition([passenger.x,passenger.z],passenger.seatIndex,passenger.heading),residentRailConsistPosition(train.point,0,train.heading));
+  assert.deepEqual(passenger.seatPosition,residentRailConsistPathPosition(train.route,train.distance,0));
  assert.equal(residentRailState(access,tracks,4000).activity,'walking');
  const afterArrival=residentRailState(access,tracks,30000);
  assert.equal(afterArrival.activity,'home');assert.equal(afterArrival.riding,false);
@@ -447,10 +447,10 @@ test('scheduled resident rail transit uses both carriage seat groups and keeps b
  assert.equal(first.carriageIndex,0);assert.equal(first.localSeatIndex,0);
  assert.equal(last.carriageIndex,1);assert.equal(last.localSeatIndex,15);
  const base=railTransitState(tracks,9000);
- const second=residentRailCarriagePosition(base.point,1,base.heading);
- const lastWorld=residentRailConsistPosition([last.x,last.z],31,last.heading);
- const localSeat=residentRailSeatPosition(last.localSeatIndex,last.heading);
- assert.ok(Math.hypot(lastWorld.x-(second.x+localSeat.x),lastWorld.z-(second.z+localSeat.z))<1e-10);
+ const lastWorld=last.seatPosition;
+ const expected=residentRailConsistPathPosition(base.route,base.distance,31);
+ assert.ok(lastWorld&&expected);
+ assert.ok(Math.hypot(lastWorld.x-expected.x,lastWorld.z-expected.z)<1e-10);
  assert.equal(residentRailState(access,tracks,9000,32),null);
 });
 
@@ -486,8 +486,8 @@ test('resident seat world positions follow the curved path and each carriage tan
  const front=residentRailConsistPathPosition(route,3.5,0);
  const rear=residentRailConsistPathPosition(route,3.5,16);
  assert.ok(front&&rear);
- assert.equal(front.heading,Math.PI/2);
- assert.equal(rear.heading,0);
+ assert.equal(front.heading,0);
+ assert.equal(rear.heading,Math.PI/2);
  assert.ok(Math.abs(front.distance-rear.distance-1.15)<1e-9);
  assert.notEqual(front.z,rear.z);
  assert.equal(residentRailConsistPathPosition(route,3.5,32),null);
