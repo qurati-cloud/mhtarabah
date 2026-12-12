@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -464,4 +464,18 @@ test('player rail camera anchor follows a valid seat in the lead carriage',()=>{
  const center=residentRailCarriagePosition(point,0,heading);
  assert.ok(Math.hypot(seat.x-center.x,seat.z-center.z)>0);
  assert.equal(residentRailConsistPosition(point,32,heading),null);
+});
+
+
+test('rail carriages follow curved route samples with stable spacing and reverse direction',()=>{
+ const route=[[1,1],[2,1],[3,1],[3,2],[3,3]];
+ const head=railPathPositionAtDistance(route,3.5);
+ assert.deepEqual(head.point,[3,1.5]);
+ const front=residentRailCarriagePathPosition(route,3.5,0);
+ const rear=residentRailCarriagePathPosition(route,3.5,1);
+ assert.ok(front&&rear);
+ assert.ok(Math.abs(front.distance-rear.distance-1.15)<1e-9);
+ assert.deepEqual(rear,{x:2.85,z:1.5,heading:Math.PI/2,carriageIndex:1,distance:2.35});
+ assert.equal(residentRailCarriagePathPosition(route,3.5,2),null);
+ assert.equal(railPathPositionAtDistance(route,NaN),null);
 });
