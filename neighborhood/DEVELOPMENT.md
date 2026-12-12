@@ -1081,3 +1081,11 @@
 - Added regression coverage for exact seat anchors, calculated fallback anchors, walking residents, and invalid rider records.
 - Updated game module references and PWA cache to `mh-tarabah-pwa-v400-resident-render-anchor1`.
 - No saved player, child profile, permissions, currency, or progression schema changed. Chromium/device visual validation remains pending.
+
+
+## 2026-12-12 — منع حركة المشي عن الركاب الجالسين
+- أضيفت `residentWalkCycle` لتوليد دورة حركة العرض للمشاة فقط؛ تُرجع صفرًا للسكان الجالسين وركاب القطار حتى لو كانت العربة تتحرك.
+- استُخدمت الدالة في المنظور العلوي لمنع اهتزاز الراكب فوق المقعد، وفي المنظور الثلاثي الأبعاد لمنع تأرجح الذراعين أثناء الجلوس.
+- أضيف اختبار انحدار لحالات الراكب المتحرك والساكن الجالس والمشاة والمدخلات غير الصالحة.
+- تحديث مراجع الوحدات وكاش PWA إلى `mh-tarabah-pwa-v401-resident-seated-motion1`.
+- لم تتغير المسارات أو الجداول أو بيانات اللاعبين أو ملفات الحفظ أو الصلاحيات.
