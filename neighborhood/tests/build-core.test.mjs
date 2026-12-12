@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -478,4 +478,17 @@ test('rail carriages follow curved route samples with stable spacing and reverse
  assert.deepEqual(rear,{x:3.5,z:1.85,heading:0,carriageIndex:1,distance:2.35});
  assert.equal(residentRailCarriagePathPosition(route,3.5,2),null);
  assert.equal(railPathPositionAtDistance(route,NaN),null);
+});
+
+
+test('resident seat world positions follow the curved path and each carriage tangent',()=>{
+ const route=[[1,1],[2,1],[3,1],[3,2],[3,3]];
+ const front=residentRailConsistPathPosition(route,3.5,0);
+ const rear=residentRailConsistPathPosition(route,3.5,16);
+ assert.ok(front&&rear);
+ assert.equal(front.heading,Math.PI/2);
+ assert.equal(rear.heading,0);
+ assert.ok(Math.abs(front.distance-rear.distance-1.15)<1e-9);
+ assert.notEqual(front.z,rear.z);
+ assert.equal(residentRailConsistPathPosition(route,3.5,32),null);
 });
