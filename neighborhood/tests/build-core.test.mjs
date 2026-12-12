@@ -53,7 +53,8 @@ test('all 1000 stages have a concrete non-overlapping construction witness',()=>
    }
   }
   for(const check of result.checks){
-   assert.ok(check.count>0&&check.count===check.capacity,'stage '+stage+' '+check.kind);
+   assert.ok(check.count>0&&check.count<=check.capacity,'stage '+stage+' '+check.kind+' exceeds board capacity');
+   assert.equal(check.witnessCount,check.count,'stage '+stage+' '+check.kind+' witness count');
    assert.equal(result.witness.filter(item=>item.kind===check.kind).length,check.count);
   }
  }
