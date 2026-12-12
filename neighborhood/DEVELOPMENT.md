@@ -1115,3 +1115,12 @@
 - This is a presentation/camera correction only: route topology, train timetable, seat assignments, saved boards, child profiles, permissions, and progression data are unchanged.
 - Verified the preceding main-head CI run 49001227644 completed successfully before this change. The new commit requires its own CI run; no result is claimed until that run completes.
 - Remaining priority-one work: validate boarding/alighting transitions visually in Chromium/mobile, improve physical interaction with facilities, and finish the broader building/interior and construction systems.
+
+
+## 2026-12-12 — two-carriage resident regression hardening
+
+- Re-read the current `main` history before editing. The actual head at the start of this run was `1d3ae733aeaab607d6b110f39944345eb43a64ae`; the recent history contains several near-identical train-heading commits, so prior report version labels were not treated as proof of deployed state.
+- Added `tests/resident-rail-consist.test.mjs` with exhaustive checks across population sizes 0–32 and cycles, ensuring the 32-seat/two-carriage mapping has no duplicate or missing resident indices.
+- Added geometry checks for all 32 seat positions under four cardinal headings. This is a pure regression suite; it does not touch player saves, child profiles, permissions, currency, or gameplay persistence.
+- CI is triggered by the test-file commit. No runtime JavaScript or PWA asset changed, so the service-worker cache version was intentionally not bumped.
+- Still open: visual browser/device validation, resident boarding/alighting animation at stations, facility interaction coverage, building interiors/furnishing, advanced build operations, environment/economy systems, multiplayer synchronization, and final performance/audio verification.
