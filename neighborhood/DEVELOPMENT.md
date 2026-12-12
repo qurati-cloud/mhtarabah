@@ -1105,3 +1105,13 @@
 - أضيف اختبار يغطي اختلاف خلية المقعد الخلفي عن خلية رأس القطار، والموضع العادي، والمدخلات غير الصالحة.
 - إصدار الوحدات `20261212-resident-seat-depth1` وكاش PWA `mh-tarabah-pwa-v403-resident-seat-depth1`.
 - لم يتغير مخطط الحفظ أو بيانات اللاعبين/الأطفال أو الصلاحيات. يلزم اعتماد CI واختبار بصري للمنعطفات وتراكب المباني بعد هذا الإصلاح.
+
+
+## 2026-12-12 — Train travel heading and rider camera direction
+- Fixed the heading returned by `railTransitState`: it now follows the direction from the current route point to the next point, matching the path sampler used by the carriages and passenger seats.
+- The previous subtraction order pointed the train heading backwards while moving. This could make the player camera face opposite the direction of travel even though passenger positions followed the route correctly.
+- Added cardinal-direction regression checks for east, west, north, and south travel, including a 180-degree reverse-direction assertion.
+- Updated the game/immersive model module references and PWA cache to `mh-tarabah-pwa-v404-rail-heading1`.
+- This is a presentation/camera correction only: route topology, train timetable, seat assignments, saved boards, child profiles, permissions, and progression data are unchanged.
+- Verified the preceding main-head CI run 49001227644 completed successfully before this change. The new commit requires its own CI run; no result is claimed until that run completes.
+- Remaining priority-one work: validate boarding/alighting transitions visually in Chromium/mobile, improve physical interaction with facilities, and finish the broader building/interior and construction systems.
