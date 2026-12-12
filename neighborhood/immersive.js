@@ -1,6 +1,6 @@
 import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailConsistPosition,residentRailCarriagePosition,railCarriageCount} from './model.js?v=20261212-rail-seat-choice2';
+import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentRailConsistPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,railCarriageCount} from './model.js?v=20261212-rail-seat-choice2';
 
 export function createImmersive(canvas, state, enterCell, useCell){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -241,7 +241,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
   }
   const activeTrain=data.ride||data.train;
   trainBodies.forEach((body,index)=>{
-   const center=activeTrain&&residentRailCarriagePosition(activeTrain.point,index,activeTrain.heading);
+   const center=activeTrain&&residentRailCarriagePathPosition(activeTrain.route,activeTrain.distance,index);
    body.visible=Boolean(center);
    if(center){
     const ty=data.ground(Math.floor(activeTrain.point[0]),Math.floor(activeTrain.point[1]))??0;
