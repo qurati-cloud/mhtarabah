@@ -25,14 +25,37 @@ test('the stage catalog is bounded and every playable stage has valid objectives
   }
 });
 
-test('all 1000 generated stages pass structural objective feasibility checks',()=>{
+test('all 1000 stages have a concrete non-overlapping construction witness',()=>{
  for(let stage=1;stage<=stageCount;stage++){
   const result=stageFeasibility(stage);
   assert.equal(result.stage,stage);
-  assert.equal(result.playable,true,'stage '+stage+' is structurally infeasible: '+JSON.stringify(result.checks));
+  assert.equal(result.playable,true,'stage '+stage+' has no construction witness: '+JSON.stringify(result.checks));
   assert.ok(result.theme>=0&&result.theme<6);
   assert.ok(result.checks.length<=3);
-  for(const check of result.checks)assert.ok(check.count>0&&check.count<=check.capacity,'stage '+stage+' '+check.kind);
+  const occupied=new Set();
+  for(const item of result.witness){
+   assert.ok(['bridge','homes','roads','trees','rails'].includes(item.kind));
+   const cells=item.kind==='bridge'?item.at:[item.at,...(item.kind==='homes'?[item.entrance]:[])];
+   for(const point of cells){
+    assert.ok(Array.isArray(point)&&point.length===2&&point.every(v=>Number.isInteger(v)&&v>=0&&v<24),'stage '+stage+' invalid witness cell');
+    const id=point.join(',');
+    assert.ok(!occupied.has(id),'stage '+stage+' overlapping placement '+id);
+    occupied.add(id);
+    if(item.kind!=='bridge')assert.ok(point[0]<7||point[0]>9,'stage '+stage+' dry placement on water');
+   }
+   if(item.kind==='bridge'){
+    assert.equal(item.at.length,3);
+    assert.deepEqual(item.at.map(point=>point[0]),[7,8,9]);
+   }
+   if(item.kind==='homes'){
+    assert.deepEqual(item.entrance,[item.at[0],item.at[1]+1]);
+    assert.ok(item.at[1]<23);
+   }
+  }
+  for(const check of result.checks){
+   assert.ok(check.count>0&&check.count===check.capacity,'stage '+stage+' '+check.kind);
+   assert.equal(result.witness.filter(item=>item.kind===check.kind).length,check.count);
+  }
  }
 });
 
