@@ -498,9 +498,15 @@ export function residentRailState(access,tracks,time,seatIndex=0){
     !samePoint(access.fromEnd[0],tracks.at(-1)))return null;
  const phase=((time%40000)+40000)%40000;
  const walk=(cells,p)=>{const d=(cells.length-1)*p,i=Math.min(cells.length-2,Math.floor(d)),a=cells[i],b=cells[i+1]||a,t=d-i;return {x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,heading:residentHeading(a,b),moving:true,riding:false,activity:'walking'};};
- if(phase<8000)return walk(access.toStart,phase/8000);
- if(phase<18000){const train=railTransitState(tracks,phase),position=train&&residentRailConsistPathPosition(train.route,train.distance,seatIndex);return position?{x:train.point[0],z:train.point[1],heading:position.heading,moving:train.moving,riding:true,seatIndex,carriageIndex:position.carriageIndex,localSeatIndex:position.seatIndex,seatPosition:{x:position.x,z:position.z},activity:'riding'}:null;}
- if(phase<26000)return walk(access.fromEnd,(phase-18000)/8000);
+ const rideAt=(route,distance,activity,moving)=>{const train=railTransitState(route,0),position=residentRailConsistPathPosition(route,distance,seatIndex);return train&&position?{x:position.x,z:position.z,heading:position.heading,moving,riding:true,seatIndex,carriageIndex:position.carriageIndex,localSeatIndex:position.seatIndex,seatPosition:{x:position.x,z:position.z},activity}:null;};
+ const blend=(from,to,t)=>({x:from.x+(to.x-from.x)*t,z:from.z+(to.z-from.z)*t});
+ // Smoothly move the resident from the platform access path into the assigned seat.
+ if(phase<7300)return walk(access.toStart,phase/8000);
+ if(phase<8000){const from=walk(access.toStart,7300/8000),to=rideAt(tracks,0,'boarding',false);if(!to)return null;const seat=blend(from,to,.0+(phase-7300)/700);return {...to,x:seat.x,z:seat.z,seatPosition:seat,activity:'boarding',moving:true};}
+ if(phase<18000){const train=railTransitState(tracks,phase),position=train&&residentRailConsistPathPosition(train.route,train.distance,seatIndex);return position?{x:position.x,z:position.z,heading:position.heading,moving:train.moving,riding:true,seatIndex,carriageIndex:position.carriageIndex,localSeatIndex:position.seatIndex,seatPosition:{x:position.x,z:position.z},activity:'riding'}:null;}
+ // Smoothly leave the carriage at the destination before walking home.
+ if(phase<18700){const from=rideAt([...tracks].reverse(),0,'alighting',false),to=walk(access.fromEnd,0);if(!from)return null;const seat=blend(from,to,(phase-18000)/700);return {...from,x:seat.x,z:seat.z,seatPosition:seat,activity:'alighting',moving:true};}
+ if(phase<26000)return walk(access.fromEnd,(phase-18700)/7300);
  // Keep the resident visible at home for the remainder of the timetable.
  // Previously null hid commuters from 26s until the next 40s cycle.
  const home=access.fromEnd.at(-1);
