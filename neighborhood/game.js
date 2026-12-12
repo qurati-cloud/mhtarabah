@@ -118,6 +118,7 @@ function refresh(){
  for(const id of ['rail-card','course-card','requests-card'])el(id).hidden=island;
  el('rail-status').textContent=copy(tracks.length?'railReady':'railHelp');
  el('ride-rail').disabled=Boolean(ride||racing)||!tracks.length||!stations.some(p=>same(p,player));
+ railSeatControl.disabled=Boolean(ride||racing);
  el('race-start').disabled=Boolean(racing||ride)||!challengeReady(board,marks);
  el('race-stop').hidden=!racing;
  el('map-jump').hidden=!racing||firstPerson;
