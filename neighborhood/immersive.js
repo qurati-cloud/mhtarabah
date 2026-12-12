@@ -201,9 +201,9 @@ export function createImmersive(canvas, state, enterCell, useCell){
    const person=residents[i];
    figure.visible=Boolean(person);
    if(person){
-    const worldPosition=person.riding?residentRailConsistPosition([person.x,person.z],person.seatIndex,person.heading):{x:person.x+.29,z:person.z+.29};
+    const worldPosition=person.riding&&person.seatPosition?person.seatPosition:person.riding?residentRailConsistPosition([person.x,person.z],person.seatIndex,person.heading):{x:person.x+.29,z:person.z+.29};
     figure.position.set(worldPosition.x,
-     (data.ground(Math.floor(person.x),Math.floor(person.z))??0)+(person.riding ? .55 : person.moving?Math.abs(Math.sin(time/110+i))*.06:0),
+     (data.ground(Math.floor(worldPosition.x),Math.floor(worldPosition.z))??0)+(person.riding ? .55 : person.moving?Math.abs(Math.sin(time/110+i))*.06:0),
      worldPosition.z);
     figure.rotation.y=Number.isFinite(person.heading)?person.heading:figure.rotation.y;
     figure.rotation.z=person.sitting?-.12:0;
@@ -244,9 +244,9 @@ export function createImmersive(canvas, state, enterCell, useCell){
    const center=activeTrain&&residentRailCarriagePathPosition(activeTrain.route,activeTrain.distance,index);
    body.visible=Boolean(center);
    if(center){
-    const ty=data.ground(Math.floor(activeTrain.point[0]),Math.floor(activeTrain.point[1]))??0;
+    const ty=data.ground(Math.floor(center.x),Math.floor(center.z))??0;
     body.position.set(center.x,ty+.22,center.z);
-    body.rotation.y=activeTrain.heading;
+    body.rotation.y=center.heading;
    }
   });
   if(activeTrain&&data.ride){
