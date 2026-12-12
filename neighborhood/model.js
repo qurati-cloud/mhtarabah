@@ -393,6 +393,17 @@ export function residentRailCarriagePathPosition(route,headDistance,carriageInde
  return sample?{x:sample.point[0]+.5,z:sample.point[1]+.5,heading:sample.heading,carriageIndex,distance:sample.distance}:null;
 }
 
+export function residentRailConsistPathPosition(route,headDistance,index,spacing=1.15){
+ const seat=residentRailConsistSeat(index);
+ if(!seat)return null;
+ const carriage=residentRailCarriagePathPosition(route,headDistance,seat.carriageIndex,spacing);
+ if(!carriage)return null;
+ const local=residentRailSeatPosition(seat.seatIndex,carriage.heading);
+ if(!local)return null;
+ return {x:carriage.x+local.x,z:carriage.z+local.z,heading:carriage.heading,
+  carriageIndex:seat.carriageIndex,seatIndex:seat.seatIndex,distance:carriage.distance};
+}
+
 export const railCarriageCapacity=16;
 // Keep a broader neighborhood population than the single-carriage passenger limit.
 export const residentPopulationCapacity=32;
@@ -447,7 +458,7 @@ export function residentRailState(access,tracks,time,seatIndex=0){
  const phase=((time%40000)+40000)%40000;
  const walk=(cells,p)=>{const d=(cells.length-1)*p,i=Math.min(cells.length-2,Math.floor(d)),a=cells[i],b=cells[i+1]||a,t=d-i;return {x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,heading:residentHeading(a,b),moving:true,riding:false,activity:'walking'};};
  if(phase<8000)return walk(access.toStart,phase/8000);
- if(phase<18000){const train=railTransitState(tracks,phase),position=train&&residentRailConsistPosition(train.point,seatIndex,train.heading);return position?{x:train.point[0],z:train.point[1],heading:train.heading,moving:train.moving,riding:true,seatIndex,carriageIndex:position.carriageIndex,localSeatIndex:position.seatIndex,activity:'riding'}:null;}
+ if(phase<18000){const train=railTransitState(tracks,phase),position=train&&residentRailConsistPathPosition(train.route,train.distance,seatIndex);return position?{x:train.point[0],z:train.point[1],heading:position.heading,moving:train.moving,riding:true,seatIndex,carriageIndex:position.carriageIndex,localSeatIndex:position.seatIndex,seatPosition:{x:position.x,z:position.z},activity:'riding'}:null;}
  if(phase<26000)return walk(access.fromEnd,(phase-18000)/8000);
  // Keep the resident visible at home for the remainder of the timetable.
  // Previously null hid commuters from 26s until the next 40s cycle.
