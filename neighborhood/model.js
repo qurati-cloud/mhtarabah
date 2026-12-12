@@ -286,6 +286,15 @@ export function residentRenderPosition(person) {
  return Number.isFinite(person.x)&&Number.isFinite(person.z)?{x:person.x+.29,z:person.z+.29}:null;
 }
 
+// Return the map cell that owns a resident's rendered model. Train passengers
+// must be grouped by their assigned carriage seat, not by the locomotive point;
+// otherwise rear-carriage occupants are painted in the locomotive's depth layer.
+export function residentRenderCell(person) {
+ const position=residentRenderPosition(person);
+ if(!position)return null;
+ return [Math.floor(position.x),Math.floor(position.z)];
+}
+
 // Deterministic one-person seat reservations for resident simulation.
 // The caller owns the Set for one simulation frame; no player save data is involved.
 export function claimFacilitySeat(occupied, facility) {
