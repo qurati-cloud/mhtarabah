@@ -566,3 +566,19 @@ test('resident seat world positions follow the curved path and each carriage tan
  assert.notEqual(front.z,rear.z);
  assert.equal(residentRailConsistPathPosition(route,3.5,32),null);
 });
+
+
+test('train heading follows travel direction in both directions',()=>{
+ const east=[[4,8],[5,8],[6,8]];
+ const west=[...east].reverse();
+ const eastbound=railTransitState(east,13000);
+ const westbound=railTransitState(west,13000);
+ assert.ok(eastbound&&westbound);
+ assert.ok(Math.abs(eastbound.heading-Math.PI/2)<1e-10,'eastbound camera faces east');
+ assert.ok(Math.abs(westbound.heading+Math.PI/2)<1e-10,'westbound camera faces west');
+ const north=railTransitState([[4,8],[4,7],[4,6]],13000);
+ const south=railTransitState([[4,6],[4,7],[4,8]],13000);
+ assert.ok(Math.abs(north.heading-Math.PI)<1e-10,'northbound heading');
+ assert.ok(Math.abs(south.heading)<1e-10,'southbound heading');
+ assert.ok(Math.abs(Math.atan2(Math.sin(eastbound.heading-westbound.heading),Math.cos(eastbound.heading-westbound.heading))-Math.PI)<1e-10);
+});
