@@ -304,7 +304,7 @@ railSeatControl.addEventListener('change',()=>{const value=Number(railSeatContro
 el('ride-rail').onclick=()=>{
  if(ride||racing||!tracks.length||!stations.some(p=>same(p,player)))return;
  const cells=same(player,stations[0])?tracks:[...tracks].reverse();
- ride={cells,frame:undefined,point:[...cells[0],surface(board,...cells[0])??0],heading:0,seatIndex:playerRailSeat};route=[];
+ ride={cells,route:cells,distance:0,frame:undefined,point:[...cells[0],surface(board,...cells[0])??0],heading:0,seatIndex:playerRailSeat};route=[];
  el('status').textContent='تم اختيار العربة '+(Math.floor(playerRailSeat/16)+1)+' والمقعد '+(playerRailSeat%16+1)+'.';
  setTool('walk');
 };
@@ -739,6 +739,7 @@ function animateRail(time){
   player=ride.cells.at(-1);ride=undefined;immersive?.reset();center();update();
   el('status').textContent=copy('railArrival');return;
  }
+ ride.distance=Math.min(ride.cells.length-1,index);
  const a=ride.cells[Math.floor(index)],b=ride.cells[Math.floor(index)+1],t=index%1;
  const ay=surface(board,...a)??0,by=surface(board,...b)??0;
  ride.point=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,ay+(by-ay)*t];
