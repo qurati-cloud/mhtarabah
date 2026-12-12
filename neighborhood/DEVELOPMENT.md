@@ -1124,3 +1124,10 @@
 - Added geometry checks for all 32 seat positions under four cardinal headings. This is a pure regression suite; it does not touch player saves, child profiles, permissions, currency, or gameplay persistence.
 - CI is triggered by the test-file commit. No runtime JavaScript or PWA asset changed, so the service-worker cache version was intentionally not bumped.
 - Still open: visual browser/device validation, resident boarding/alighting animation at stations, facility interaction coverage, building interiors/furnishing, advanced build operations, environment/economy systems, multiplayer synchronization, and final performance/audio verification.
+
+
+## 2026-12-12 — انتقال مرئي متصل لصعود السكان ونزولهم من القطار
+- أضيفت مرحلتا `boarding` و`alighting` في `residentRailState`؛ ينتقل الساكن تدريجيًا من مسار الرصيف إلى موضع مقعده، ثم من المقعد إلى مسار العودة بدل القفز بين الإحداثيات عند حدود الجدول.
+- أضيف اختبار انحدار يقارن المسافات عبر بداية الصعود ونهاية الانتقال وبداية النزول والعودة إلى المشي.
+- لم تتغير دورة القطار أو المسارات أو توزيع المقاعد أو بيانات الحفظ والصلاحيات. إصدار الوحدات 20261212-resident-boarding1 وكاش PWA v405.
+- يلزم تشغيل npm test على commit الجديد ثم اختبار بصري في Chromium والهاتف؛ لم يُدّع اعتماد بصري.
