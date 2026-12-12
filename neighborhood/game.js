@@ -608,7 +608,9 @@ function draw(){
   const [px,py]=project(x+.5,z+.5,y+.36);
   poly([[px-unit*.55,py],[px,py-unit*.46],[px+unit*.55,py],[px,py+unit*.34]],'#b14f3a','#763c33');
   dot(px,py-unit*.23,unit*.24,unit*.13,'#f0cb76');
-  character(x,z,y+.48);
+  const seat=residentRailConsistPosition([x,z],ride.seatIndex,ride.heading);
+  if(seat)character(seat.x-.5,seat.z-.5,y+.48);
+  else character(x,z,y+.48);
  }
 }
 function pick(x,y){
