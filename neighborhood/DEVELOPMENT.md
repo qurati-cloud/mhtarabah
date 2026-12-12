@@ -1066,3 +1066,10 @@
 - اعتماد اختبارات Node على الرأس النهائي، ثم إضافة solver يحاكي شروط التحقق الفعلية لكل نوع هدف بدل الاكتفاء بتخصيص الخلايا.
 - اختبار Chromium بصري للمنظورين والسكان والمحطات.
 - مواصلة الأولوية الأولى، ثم إكمال الأبنية الداخلية والأثاث المجسم ومحرك البناء المتقدم.
+
+
+## 2026-12-12 — Passenger seated-pose consistency
+- Added shared `residentIsSeated` presentation predicate so riding passengers are rendered with seated body/leg poses in both top-down and 3D views, matching the physical seat and camera attachment.
+- Added regression coverage for seated residents, train passengers, walkers, and invalid input.
+- No route, timetable, player save, child profile, permission, or economy data changed.
+- PWA cache advanced to `mh-tarabah-pwa-v399-resident-ride-seated1`; visual browser/device validation remains outstanding.
