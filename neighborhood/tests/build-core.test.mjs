@@ -470,7 +470,7 @@ test('player rail camera anchor follows a valid seat in the lead carriage',()=>{
 test('rail carriages follow curved route samples with stable spacing and reverse direction',()=>{
  const route=[[1,1],[2,1],[3,1],[3,2],[3,3]];
  const head=railPathPositionAtDistance(route,3.5);
- assert.deepEqual(head.point,[3,1.5]);
+ assert.deepEqual(head.point,[3,2.5]);
  const front=residentRailCarriagePathPosition(route,3.5,0);
  const rear=residentRailCarriagePathPosition(route,3.5,1);
  assert.ok(front&&rear);
