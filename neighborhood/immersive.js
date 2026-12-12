@@ -1,6 +1,6 @@
 import {groundColor,skies} from './stages.js';
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentIsSeated,residentRenderPosition,residentRailConsistPosition,residentRailConsistPathPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,railCarriageCount} from './model.js?v=20261212-resident-ride-seated1';
+import {size,key,height,pieces,water,scenery,islandGround,islandTreasure,isRail,railPorts,stations,terrainHeight,residentIsSeated,residentWalkCycle,residentRenderPosition,residentRailConsistPosition,residentRailConsistPathPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,railCarriageCount} from './model.js?v=20261212-resident-ride-seated1';
 
 export function createImmersive(canvas, state, enterCell, useCell){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -212,7 +212,7 @@ export function createImmersive(canvas, state, enterCell, useCell){
     figure.scale.y=seated?.88:1;
     figure.userData.cloth.position.y=seated?.27:.39;
     figure.userData.head.position.y=seated?.58:.79;
-    const swing=person.moving?Math.sin(time/125+i)*.42:0;
+    const swing=residentWalkCycle(person,time+i*125,125)*.42;
     const [leftArm,leftLeg,rightArm,rightLeg]=figure.userData.limbs;
     leftArm.rotation.x=-swing;rightArm.rotation.x=swing;
     leftLeg.rotation.x=seated?-1.05:swing;
