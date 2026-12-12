@@ -66,11 +66,13 @@ function constructionWitness(objectives){
 export function stageFeasibility(n){
  n=normalizeStage(n);
  const theme=stageTheme(n),objectives=stageObjectives(n),witness=constructionWitness(objectives);
- const checks=objectives.map(objective=>({
-  kind:objective.kind,count:objective.count,
-  capacity:witness?witness.filter(item=>item.kind===objective.kind).length:0,
-  valid:Boolean(witness)&&witness.filter(item=>item.kind===objective.kind).length===objective.count
- }));
+ const dryCapacity=dryCandidates().length;
+ const capacity={bridge:24,homes:Math.floor(dryCapacity/2),roads:dryCapacity,trees:dryCapacity,rails:dryCapacity};
+ const checks=objectives.map(objective=>{
+  const witnessCount=witness?witness.filter(item=>item.kind===objective.kind).length:0;
+  return {kind:objective.kind,count:objective.count,capacity:capacity[objective.kind]||0,witnessCount,
+   valid:Boolean(witness)&&objective.count<=(capacity[objective.kind]||0)&&witnessCount===objective.count};
+ });
  return {stage:n,theme,playable:theme>=0&&theme<stageThemes.length&&Boolean(witness)&&checks.every(check=>check.valid),checks,witness:witness||[]};
 }
 
