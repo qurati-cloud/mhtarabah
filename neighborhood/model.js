@@ -260,6 +260,19 @@ export function residentIsSeated(person) {
  return Boolean(person && (person.sitting === true || person.riding === true));
 }
 
+// One canonical world-space anchor for both resident renderers. Riders use their
+// assigned seat, including the trailing carriage on curves and grades.
+export function residentRenderPosition(person) {
+ if(!person || typeof person!=='object')return null;
+ if(person.riding===true){
+  const seat=person.seatPosition;
+  if(seat && Number.isFinite(seat.x) && Number.isFinite(seat.z))return {x:seat.x,z:seat.z};
+  if(Number.isFinite(person.x)&&Number.isFinite(person.z)&&Number.isInteger(person.seatIndex)&&Number.isFinite(person.heading))return residentRailConsistPosition([person.x,person.z],person.seatIndex,person.heading);
+  return null;
+ }
+ return Number.isFinite(person.x)&&Number.isFinite(person.z)?{x:person.x+.29,z:person.z+.29}:null;
+}
+
 // Deterministic one-person seat reservations for resident simulation.
 // The caller owns the Set for one simulation frame; no player save data is involved.
 export function claimFacilitySeat(occupied, facility) {
