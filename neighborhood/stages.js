@@ -37,7 +37,7 @@ function constructionWitness(objectives){
   for(let z=0;z<24&&placed<objective.count;z++){
    const cells=[[7,z],[8,z],[9,z]];
    if(cells.some(point=>used.has(cellId(point))))continue;
-   cells.forEach(reserve);witness.push({kind:'bridge',at:cells});placed++;
+   cells.forEach(reserve);witness.push({kind:'bridge',at:cells,pieces:['wood','wood','wood']});placed++;
   }
   if(placed!==objective.count)return null;
  }
@@ -47,7 +47,7 @@ function constructionWitness(objectives){
    const home=[x,z],entrance=[x,z+1];
    if(z>=23||!dry.some(point=>point[0]===entrance[0]&&point[1]===entrance[1]))continue;
    if(used.has(cellId(home))||used.has(cellId(entrance)))continue;
-   reserve(home);reserve(entrance);witness.push({kind:'homes',at:home,entrance});placed++;
+   reserve(home);reserve(entrance);witness.push({kind:'homes',at:home,entrance,pieces:['door','roof']});placed++;
    if(placed===objective.count)break;
   }
   if(placed!==objective.count)return null;
@@ -56,7 +56,7 @@ function constructionWitness(objectives){
   let placed=0;
   for(const point of dry){
    if(!reserve(point))continue;
-   witness.push({kind:objective.kind,at:point});placed++;
+   witness.push({kind:objective.kind,at:point,pieces:[({roads:'road',trees:'tree',rails:'rail'})[objective.kind]]});placed++;
    if(placed===objective.count)break;
   }
   if(placed!==objective.count)return null;
