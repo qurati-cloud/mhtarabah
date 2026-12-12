@@ -254,6 +254,12 @@ export function residentHeading(from, to, reverse = false) {
  return Math.atan2(dx, dz);
 }
 
+// A rider occupies a real seat just like a resident using a bench.
+// Keep this presentation rule shared by both renderers; it never changes saves or routes.
+export function residentIsSeated(person) {
+ return Boolean(person && (person.sitting === true || person.riding === true));
+}
+
 // Deterministic one-person seat reservations for resident simulation.
 // The caller owns the Set for one simulation frame; no player save data is involved.
 export function claimFacilitySeat(occupied, facility) {
