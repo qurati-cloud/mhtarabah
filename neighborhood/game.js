@@ -1,8 +1,8 @@
 import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedStage,chooseStage,completeStage,stageTheme,groundColor} from './stages.js?v=20261212-stage-witness1';
-import {createImmersive} from './immersive.js?v=20261212-resident-boarding1';
+import {createImmersive} from './immersive.js?v=20261213-resident-activity-cues1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentIsSeated,residentWalkCycle,residentRenderPosition,residentRenderCell,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261212-resident-boarding1';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentIsSeated,residentWalkCycle,residentRenderPosition,residentRenderCell,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261213-resident-activity-cues1';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -541,6 +541,11 @@ function drawResident(person){
  const [px,py]=project(worldPosition.x,worldPosition.z,seatGround);
  const bob=residentWalkCycle(person,lastResidentFrame+index*82,82)*unit*.035;
  dot(px,py,unit*.14,unit*.075,'#23403d4a');
+ // Top-down activity cues mirror the visible fountain/tree poses in the 3D view.
+ if(person.activity==='fountain'){
+  ctx.save();ctx.strokeStyle='#d8f5f2';ctx.lineWidth=Math.max(1,unit*.035);
+  ctx.beginPath();ctx.arc(px,py-unit*.23,unit*(.23+.035*Math.sin(lastResidentFrame/180+index)),0,Math.PI*2);ctx.stroke();ctx.restore();
+ } else if(person.activity==='tree') dot(px,py-unit*.53,unit*.105,unit*.065,'#6f9b57');
  if(residentIsSeated({sitting,riding})){dot(px,py-unit*.13,unit*.15,unit*.105,['#a9534e','#5a846c','#6e6490'][index%3]);dot(px,py-unit*.29,unit*.09,unit*.09,'#bd865f');}
  else {dot(px,py-unit*.19+bob,unit*.13,unit*.19,['#a9534e','#5a846c','#6e6490'][index%3]);dot(px,py-unit*.41+bob,unit*.095,unit*.10,'#bd865f');}
 }
