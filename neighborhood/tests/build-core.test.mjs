@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentRenderPosition, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentWalkCycle, residentRenderPosition, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -156,6 +156,15 @@ test('residents and passengers both use seated poses in every renderer',()=>{
   assert.equal(residentIsSeated({riding:true,activity:'riding'}),true);
   assert.equal(residentIsSeated({moving:true,riding:false}),false);
   assert.equal(residentIsSeated(null),false);
+});
+
+test('walking animation never bobs or swings seated bench users or moving train passengers',()=>{
+ assert.equal(residentWalkCycle({moving:true,riding:true},550),0);
+ assert.equal(residentWalkCycle({moving:true,sitting:true},550),0);
+ assert.equal(residentWalkCycle({moving:false,riding:false},550),0);
+ assert.equal(residentWalkCycle({moving:true,riding:false},0),0);
+ assert.ok(Math.abs(residentWalkCycle({moving:true,riding:false},Math.PI*55)-1)<1e-12);
+ assert.equal(residentWalkCycle({moving:true},550,0),0);
 });
 
 test('resident crowd spacing separates co-located models deterministically without mutating route records',()=>{
