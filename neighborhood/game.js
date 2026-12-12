@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261212-rail-seat-choice2';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261212-rail-seat-choice2';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261212-rail-seat-choice2';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -596,7 +596,7 @@ function draw(){
  const scheduledTrain=!ride?railTransitState(tracks,lastResidentFrame):null;
  if(scheduledTrain){
   for(let carriage=0;carriage<railCarriageCount;carriage++){
-   const center=residentRailCarriagePosition(scheduledTrain.point,carriage,scheduledTrain.heading);
+   const center=residentRailCarriagePathPosition(scheduledTrain.route,scheduledTrain.distance,carriage);
    if(!center)continue;
    const [px,py]=project(center.x,center.z,surface(board,Math.floor(scheduledTrain.point[0]),Math.floor(scheduledTrain.point[1]))??0);
    poly([[px-unit*.49,py],[px,py-unit*.36],[px+unit*.49,py],[px,py+unit*.29]],carriage?'#a96743':'#b14f3a','#763c33');
