@@ -329,7 +329,8 @@ export function claimFacilitySeat(occupied, facility) {
 // Deterministic presentation-only offsets never affect routes or saves.
 export function spreadResidentPositions(occupants, spacing = 0.22) {
  if (!Array.isArray(occupants)) return [];
- if (!Number.isFinite(spacing) || spacing <= 0) return occupants.map(person => ({...person}));
+ const clone = person => person == null ? person : (typeof person === 'object' ? {...person} : person);
+ if (!Number.isFinite(spacing) || spacing <= 0) return occupants.map(clone);
  // Seated residents are fixed to physical seats. A single walker sharing their
  // render cell still needs an offset; otherwise the two models occupy the same
  // pixels. Without an anchored occupant, preserve the original single-person
@@ -338,11 +339,11 @@ export function spreadResidentPositions(occupants, spacing = 0.22) {
  const anchored = occupants.some(person => validPosition(person) && (person.sitting || person.riding));
  const movable = occupants.filter(person => validPosition(person) && !person.sitting && !person.riding);
  const count = movable.length;
- if (!anchored && count < 2) return occupants.map(person => ({...person}));
+ if (!anchored && count < 2) return occupants.map(clone);
  let movingIndex = 0;
  return occupants.map(person => {
-  if (person?.sitting || person?.riding) return {...person};
-  if (!person || !Number.isFinite(person.x) || !Number.isFinite(person.z)) return {...person};
+  if (person?.sitting || person?.riding) return clone(person);
+  if (!person || !Number.isFinite(person.x) || !Number.isFinite(person.z)) return clone(person);
   const index = movingIndex++;
   const angle = index * 2.399963229728653;
   const radial = Math.sqrt((index + 0.5) / Math.max(1,count));
