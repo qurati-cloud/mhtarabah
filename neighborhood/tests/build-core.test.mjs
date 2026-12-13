@@ -327,7 +327,10 @@ test('resident crowd spacing never moves a seated resident away from the reserve
  assert.notDeepEqual(spaced[1],walkerA);
  assert.notDeepEqual(spaced[2],walkerB);
  assert.equal(new Set(spaced.slice(1).map(person=>person.x+','+person.z)).size,2);
- assert.deepEqual(spreadResidentPositions([seated,walkerA]),[seated,walkerA]);
+ const loneWalker=spreadResidentPositions([seated,walkerA]);
+ assert.deepEqual(loneWalker[0],seated);
+ assert.notDeepEqual(loneWalker[1],walkerA);
+ assert.ok(Math.hypot(loneWalker[1].x-seated.x,loneWalker[1].z-seated.z)>0.1);
 });
 
 
