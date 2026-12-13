@@ -128,6 +128,7 @@ test('crowd spacing ignores malformed occupants when calculating deterministic o
  assert.deepEqual(withInvalid.slice(2),pair);
  assert.equal(withInvalid[0],null);
  assert.ok(Number.isNaN(withInvalid[1].x));
+ assert.deepEqual(spreadResidentPositions([null,undefined,7],0),[null,undefined,7]);
  const seated=spreadResidentPositions([{x:4,z:4,sitting:true},{x:4,z:4,moving:true},null]);
  assert.deepEqual(seated[1],spreadResidentPositions([{x:4,z:4,sitting:true},{x:4,z:4,moving:true}])[1]);
 });
