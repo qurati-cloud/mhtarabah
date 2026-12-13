@@ -264,6 +264,23 @@ test('resident route normalization falls back when every generated alternative i
  assert.deepEqual(residentRouteChoices([{path:[],facility:null}],{path:[],facility:null}),[]);
 });
 
+test('crowd spacing moves a lone walker away from a seated resident without moving the seat occupant',()=>{
+ const seated={x:8,z:6,sitting:true,seat:'bench-1'};
+ const walker={x:8,z:6,moving:true};
+ const result=spreadResidentPositions([seated,walker]);
+ assert.deepEqual(result[0],seated);
+ assert.ok(Math.hypot(result[1].x-8,result[1].z-6)>0.1);
+ assert.deepEqual([walker.x,walker.z],[8,6],'input walker is not mutated');
+});
+test('crowd spacing preserves a lone unanchored resident and safely ignores invalid coordinates',()=>{
+ const lone={x:3,z:4,moving:true};
+ assert.deepEqual(spreadResidentPositions([lone]),[lone]);
+ const invalid={x:NaN,z:Infinity,moving:true};
+ const result=spreadResidentPositions([{x:1,z:1,sitting:true},invalid]);
+ assert.ok(Number.isNaN(result[1].x));
+ assert.equal(result[1].z,Infinity);
+});
+
 test('seated residents render on their reserved bench cell instead of the approach tile',()=>{
  const bench={type:'bench',at:[8,6]};
  assert.deepEqual(residentDisplayPosition([7,6],bench,true),{x:8,z:6});
