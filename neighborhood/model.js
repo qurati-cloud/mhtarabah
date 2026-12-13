@@ -334,8 +334,9 @@ export function spreadResidentPositions(occupants, spacing = 0.22) {
  // render cell still needs an offset; otherwise the two models occupy the same
  // pixels. Without an anchored occupant, preserve the original single-person
  // position exactly.
- const anchored = occupants.some(person => person?.sitting || person?.riding);
- const movable = occupants.filter(person => !person?.sitting && !person?.riding);
+ const validPosition = person => person && Number.isFinite(person.x) && Number.isFinite(person.z);
+ const anchored = occupants.some(person => validPosition(person) && (person.sitting || person.riding));
+ const movable = occupants.filter(person => validPosition(person) && !person.sitting && !person.riding);
  const count = movable.length;
  if (!anchored && count < 2) return occupants.map(person => ({...person}));
  let movingIndex = 0;
