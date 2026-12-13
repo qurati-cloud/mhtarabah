@@ -122,6 +122,16 @@ test('resident facility lookup only activates on exposed built facilities beside
 });
 
 
+test('crowd spacing ignores malformed occupants when calculating deterministic offsets',()=>{
+ const pair=spreadResidentPositions([{x:4,z:4,moving:true},{x:4,z:4,moving:true}]);
+ const withInvalid=spreadResidentPositions([null,{x:NaN,z:4,moving:true},{x:4,z:4,moving:true},{x:4,z:4,moving:true}]);
+ assert.deepEqual(withInvalid.slice(2),pair);
+ assert.equal(withInvalid[0],null);
+ assert.ok(Number.isNaN(withInvalid[1].x));
+ const seated=spreadResidentPositions([{x:4,z:4,sitting:true},{x:4,z:4,moving:true},null]);
+ assert.deepEqual(seated[1],spreadResidentPositions([{x:4,z:4,sitting:true},{x:4,z:4,moving:true}])[1]);
+});
+
 test('resident headings face cardinal routes and reverse correctly',()=>{
  assert.equal(residentHeading([2,2],[3,2]),Math.PI/2);
  assert.equal(residentHeading([2,2],[1,2]),-Math.PI/2);
