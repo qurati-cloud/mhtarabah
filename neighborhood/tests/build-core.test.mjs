@@ -4,7 +4,7 @@ import {
   stageCount, normalizeStage, stageGoal, stageObjectives, stageTheme,
   stageKey, unlockedStage, chooseStage, completeStage, stageFeasibility
 } from '../stages.js';
-import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentGroundOffset, residentWalkCycle, residentRenderPosition, residentRenderCell, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
+import { size, levels, key, pieces, loadBoard, height, surface, path, water, facilityAt, rankResidentFacilities, reachableResidentFacilities, availableResidentRoutes, claimFacilitySeat, residentIsSeated, residentGroundOffset, residentWalkCycle, residentRenderPosition, residentRenderCell, residentHeading, spreadResidentPositions, residentRouteChoices, residentDisplayPosition, residentActivity, railTransitState, residentRailState, residentRailSeatOffset, residentRailSeatPosition, residentRailWorldPosition, railCarriageCapacity, residentPopulationCapacity, residentRailBoardingOrder, railCarriageCount, railTrainCapacity, residentRailConsistSeat, residentRailConsistBoardingOrder, residentRailConsistPosition, residentRailCarriagePosition, railPathPositionAtDistance, residentRailCarriagePathPosition, residentRailConsistPathPosition } from '../model.js';
 
 test('the stage catalog is bounded and every playable stage has valid objectives', () => {
   assert.equal(stageCount, 1000);
@@ -100,6 +100,18 @@ test('ground and path rules keep water impassable until a supported crossing is 
   assert.ok(path(bridge, [6, 8], [10, 8]).length > 0);
 });
 
+
+test('reachable resident facilities search past the nearest blocked destinations before applying the cap',()=>{
+ const facilities=Array.from({length:32},(_,index)=>({type:'tree',point:[1,1],id:'blocked-'+index}));
+ facilities.push({type:'bench',point:[2,1],at:[2,0],id:'reachable'});
+ const result=reachableResidentFacilities([0,0],facilities,
+  facility=>facility.id==='reachable'?[[1,0],[2,0]]:[],32);
+ assert.equal(result.length,1);
+ assert.equal(result[0].facility.id,'reachable');
+ assert.deepEqual(result[0].path,[[1,0],[2,0]]);
+ assert.deepEqual(reachableResidentFacilities([0,0],facilities,()=>[],32),[]);
+ assert.deepEqual(reachableResidentFacilities([0,0],facilities,null,32),[]);
+});
 
 test('resident facility lookup only activates on exposed built facilities beside walkable ground',()=>{
  const board=new Map();board.set(key(5,5,0),'bench');
