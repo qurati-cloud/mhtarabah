@@ -329,17 +329,23 @@ export function claimFacilitySeat(occupied, facility) {
 // Deterministic presentation-only offsets never affect routes or saves.
 export function spreadResidentPositions(occupants, spacing = 0.22) {
  if (!Array.isArray(occupants)) return [];
- if (occupants.length < 2 || !Number.isFinite(spacing) || spacing <= 0) return occupants.map(person => ({...person}));
- // A seated resident is anchored to a reserved physical bench. Only spread
- // the remaining walkers/visitors; never nudge the seated model off its seat.
+ if (!Number.isFinite(spacing) || spacing <= 0) return occupants.map(person => ({...person}));
+ // Seated residents are fixed to physical seats. A single walker sharing their
+ // render cell still needs an offset; otherwise the two models occupy the same
+ // pixels. Without an anchored occupant, preserve the original single-person
+ // position exactly.
+ const anchored = occupants.some(person => person?.sitting || person?.riding);
  const movable = occupants.filter(person => !person?.sitting && !person?.riding);
  const count = movable.length;
+ if (!anchored && count < 2) return occupants.map(person => ({...person}));
  let movingIndex = 0;
  return occupants.map(person => {
-  if (person?.sitting || person?.riding || count < 2) return {...person};
+  if (person?.sitting || person?.riding) return {...person};
+  if (!person || !Number.isFinite(person.x) || !Number.isFinite(person.z)) return {...person};
   const index = movingIndex++;
   const angle = index * 2.399963229728653;
-  const radius = spacing * Math.sqrt((index + 0.5) / count);
+  const radial = Math.sqrt((index + 0.5) / Math.max(1,count));
+  const radius = anchored ? spacing * (0.75 + radial * 0.5) : spacing * radial;
   return {...person, x: person.x + Math.cos(angle) * radius, z: person.z + Math.sin(angle) * radius};
  });
 }
