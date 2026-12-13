@@ -2,7 +2,7 @@ import {stageKey,stageGoal,stageObjectives,stageCount,normalizeStage,unlockedSta
 import {createImmersive} from './immersive.js?v=20261213-resident-bench-visit1';
 import {childStorage} from '../auth/child-storage.js';
 const device=childStorage('neighborhood',['mh-neighborhood-']),colorsDevice=childStorage('colors',['mh-colors-v1','mh-colors-lantern']);
-import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentIsSeated,residentWalkCycle,residentRenderPosition,residentRenderCell,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261213-resident-bench-visit1';
+import {size,levels,pieces,key,water,claimFacilitySeat,residentHeading,facilityAt,rankResidentFacilities,reachableResidentFacilities,availableResidentRoutes,residentRouteChoices,residentDisplayPosition,residentActivity,residentIsSeated,residentWalkCycle,residentRenderPosition,residentRenderCell,residentRailState,residentRailSeatPosition,residentRailWorldPosition,residentRailConsistPosition,residentRailCarriagePosition,residentRailCarriagePathPosition,residentPopulationCapacity,residentRailConsistBoardingOrder,railCarriageCount,railTrainCapacity,railTransitState,spreadResidentPositions,start,dock,garden,square,loadBoard,height,surface,path,bridgeReady,gardenReady,squareReady,scenery,pier,pierReady,islandStart,islandGround,islandTreasure,households,marketRoute,market,stations,isRail,railPorts,trainRoute,challengeReady,pointId,valid,terrainHeight,setTerrainTheme} from './model.js?v=20261213-resident-bench-visit1';
 
 const el=id=>document.getElementById(id);
 const copy=id=>document.querySelector('[data-text-key="town:'+id+'"]').textContent;
@@ -99,11 +99,9 @@ function syncHomes(){
   const routes=[];
   const shopping=marketRoute(board,home.entrance);
   if(shopping.length)routes.push({path:shopping,facility:null});
-  const nearby=rankResidentFacilities(home.entrance,facilities,32);
-  for(const facility of nearby){
-   const walk=path(board,home.entrance,facility.point);
-   if(walk.length)routes.push({path:[home.entrance,...walk],facility});
-  }
+  const nearby=reachableResidentFacilities(home.entrance,facilities,
+   facility=>path(board,home.entrance,facility.point),32);
+  for(const {facility,path:walk} of nearby)routes.push({path:[home.entrance,...walk],facility});
   const toStart=path(board,home.entrance,stations[0]),fromEnd=path(board,stations[1],home.entrance);
   const railAccess=toStart.length&&fromEnd.length?{toStart:[home.entrance,...toStart],fromEnd:[stations[1],...fromEnd]}:null;
   return {...home,index,routes,railAccess,route:routes[index%routes.length]||{path:[],facility:null}};
