@@ -206,6 +206,23 @@ export function rankResidentFacilities(origin, facilities, limit = 32) {
   }).slice(0,limit).map(({facility})=>facility);
 }
 
+// Search beyond nearby but unreachable facilities before applying the resident
+// destination cap. This prevents decorative/blocked facilities from starving
+// a resident of a reachable destination farther across the neighborhood.
+export function reachableResidentFacilities(origin, facilities, findPath, limit = 32) {
+ if (!Array.isArray(facilities) || typeof findPath !== 'function' ||
+     !Number.isInteger(limit) || limit < 1) return [];
+ const ranked = rankResidentFacilities(origin, facilities, facilities.length);
+ const reachable = [];
+ for (const facility of ranked) {
+  const route = findPath(facility);
+  if (!Array.isArray(route) || route.length === 0) continue;
+  reachable.push({facility, path:route});
+  if (reachable.length >= limit) break;
+ }
+ return reachable;
+}
+
 // Filter resident destination routes against seats claimed by earlier residents
 // in the same frame. Legacy plain-array routes remain supported.
 export function availableResidentRoutes(routes, occupiedSeats = null) {
