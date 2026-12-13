@@ -1264,3 +1264,15 @@
 ### المتبقي
 - اختبار بصري للزحام والصعود والنزول في المنظورين وعلى الهاتف.
 - استكمال إغلاق الأولوية الأولى، ثم غرفة داخلية ثلاثية الأبعاد حقيقية بدل معاينة الأثاث الرمزية، فمحرك البناء المتقدم والقطع والعمليات الجماعية.
+
+
+## 2026-12-13 — Preserve malformed resident records during crowd spacing
+
+- Reviewed the actual latest main history (head ff2ba3e4f4fc957bc16a1fcff1495924af6b33c1) and inspected the failed CI run 312. The failure was specific: spreading a null array entry produced an empty object, while the regression contract requires preserving null/undefined and primitive malformed entries unchanged.
+- Updated `spreadResidentPositions` to clone valid object records while preserving null, undefined, and primitive entries verbatim. This keeps malformed records from affecting crowd geometry and avoids silently rewriting their shape.
+- Extended the regression to cover null, undefined, primitive values, and the non-positive-spacing fast path. Existing crowd, seated-resident, train-seat, and 1,000-stage tests remain in the suite.
+- Updated both renderer module references, the entry point, and PWA cache to v413. No player/child save data, account permissions, balances, or stage progress were modified.
+- CI run 312 failed at this regression assertion; this fix must be validated by a new CI run. No browser/device test is claimed.
+
+### Remaining
+- Verify the new CI run, then perform browser/mobile visual validation for residents and facilities. Building interiors/furnishing and advanced construction operations remain the next major feature groups.
