@@ -24,6 +24,7 @@ button{border:0;border-radius:13px;padding:14px 22px;background:#ffad47;font-siz
 @media(max-width:550px){.stats{grid-template-columns:repeat(2,1fr)}.stat b{font-size:17px}}
 </style>
 <link rel="stylesheet" href="arcade/arcade.css">
+<style>.arcade-controls.flight-split{direction:ltr;justify-content:space-between}.arcade-controls.flight-split .control{min-width:96px;min-height:56px}.arcade-controls.flight-split button{direction:rtl}</style>
 </head>
 <body class="arcade-page">
 <div style="text-align:center;padding:12px 16px"><h1>✈️ تحدي الطيران</h1></div>
@@ -43,9 +44,10 @@ button{border:0;border-radius:13px;padding:14px 22px;background:#ffad47;font-siz
   <button type="button" id="leave-full" aria-label="الخروج من ملء الشاشة">✕</button>
   <button id="pause" type="button" aria-label="إيقاف مؤقت">⏸</button>
  </div>
- <div class="arcade-controls">
-  <div class="steering"><button id="up" class="control">↑ ارتفاع</button><button id="down" class="control">↓ انخفاض</button></div>
+ <div class="arcade-controls flight-split">
+  <button id="down" class="control">↓ انخفاض</button>
   <button id="start">▶ ابدأ</button>
+  <button id="up" class="control">↑ ارتفاع</button>
  </div>
 </section>
 <div id="message" aria-live="polite"></div>

@@ -12,6 +12,7 @@ async function initialize() {
   ]);
   const app = appApi.initializeApp(firebaseConfig);
   const auth = authApi.getAuth(app);
+  auth.languageCode = 'ar';
   const db = data.initializeFirestore(app, {
     localCache: data.memoryLocalCache()
   });

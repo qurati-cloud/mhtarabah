@@ -114,7 +114,7 @@ function configure({auth, authApi, data, db}) {
         const {user} = await authApi.createUserWithEmailAndPassword(auth, email, password);
         localStorage.setItem('mh-web-registration:' + user.uid, '1');
         await authApi.sendEmailVerification(user);
-        message('أرسلنا رابط التحقّق إلى بريد العائلة.');
+        message('أرسلنا رابط التحقّق إلى بريد العائلة. إذا لم تجده خلال دقائق، فابحث في مجلد الرسائل غير المرغوب فيها (Spam).');
       } else {
         await authApi.signInWithEmailAndPassword(auth, email, password);
       }
@@ -139,14 +139,14 @@ function configure({auth, authApi, data, db}) {
 
   el('sendEmail').onclick = event => busy(event.currentTarget, async () => {
     await authApi.sendEmailVerification(auth.currentUser);
-    message('أرسلنا رابط التحقّق إلى بريد العائلة.');
+    message('أرسلنا رابط التحقّق إلى بريد العائلة. إذا لم تجده خلال دقائق، فابحث في مجلد الرسائل غير المرغوب فيها (Spam).');
   });
   el('checkEmail').onclick = event => busy(event.currentTarget, async () => {
     const user = auth.currentUser;
     await authApi.reload(user);
     await authApi.getIdToken(user, true);
     show(user);
-    if (!user.emailVerified) message('افتح رابط التحقّق في بريدك أولًا.');
+    if (!user.emailVerified) message('افتح رابط التحقّق في بريدك أولًا، وانظر في مجلد Spam إن لم تجده.');
   });
   el('signOut').onclick = event => busy(event.currentTarget, async () => {
     await authApi.signOut(auth);
