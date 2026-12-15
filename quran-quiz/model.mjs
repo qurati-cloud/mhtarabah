@@ -102,10 +102,7 @@ function repeatedPrefix(words, cursor, tokens) {
   return 0;
 }
 
-export function checkSpeech(words, cursor, transcript, confident, provisional = false) {
-  const normalized = normalize(transcript);
-  if (!normalized) return {cursor, outcome: 'uncertain'};
-  const tokens = normalized.split(' ');
+function matchFrom(words, cursor, tokens, confident, provisional) {
   let position = cursor < words.length ? repeatedPrefix(words, cursor, tokens) : 0;
   while (position < tokens.length && cursor < words.length) {
     const word = words[cursor];
@@ -118,11 +115,40 @@ export function checkSpeech(words, cursor, transcript, confident, provisional = 
       }
       if (tokens[position] === word.ambiguousSpelling) return {cursor, outcome: 'uncertain'};
       if (confident && !provisional) word.attempts.push(tokens[position]);
-      return {cursor, outcome: confident ? 'retry' : 'uncertain'};
+      return {cursor, outcome: confident ? 'retry' : 'uncertain', failed: tokens[position]};
     }
     if (!provisional) word.state = word.attempts.length ? 'corrected' : 'firstTry';
     cursor++;
     position += length;
   }
   return {cursor, outcome: 'listening'};
+}
+
+export function checkSpeech(words, cursor, transcript, confident, provisional = false) {
+  const normalized = normalize(transcript);
+  if (!normalized) return {cursor, outcome: 'uncertain'};
+  const tokens = normalized.split(' ');
+  const direct = matchFrom(words, cursor, tokens, false, true);
+  if (direct.cursor > cursor || direct.pending || cursor >= words.length) {
+    return matchFrom(words, cursor, tokens, confident, provisional);
+  }
+  // After a mistake the reciter starts again, and some phones repeat the earlier,
+  // wrong words at the start of every later transcript. Resume from the first
+  // place in the transcript where the expected words continue.
+  let best = 0;
+  let bestCursor = cursor;
+  for (let offset = 1; offset < tokens.length; offset++) {
+    const trial = matchFrom(words, cursor, tokens.slice(offset), false, true);
+    if (trial.cursor > bestCursor) {
+      best = offset;
+      bestCursor = trial.cursor;
+    }
+  }
+  if (!best) return matchFrom(words, cursor, tokens, confident, provisional);
+  if (confident && !provisional) {
+    const said = new Set(words.slice(0, cursor).flatMap(word => [word.expected, word.spelling]));
+    const wrong = tokens.slice(0, best).find(token => !said.has(token));
+    if (wrong && !words[cursor].attempts.includes(wrong)) words[cursor].attempts.push(wrong);
+  }
+  return matchFrom(words, cursor, tokens.slice(best), confident, provisional);
 }
