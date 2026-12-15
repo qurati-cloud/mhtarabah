@@ -1,0 +1,42 @@
+name: Bundle Quran text data
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/quran-data.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify Quran text (Uthmani, Madinah page numbers)
+        run: |
+          curl -fsSL --retry 3 https://api.alquran.cloud/v1/quran/quran-uthmani -o /tmp/quran.json
+          mkdir -p quran-data
+          python3 - <<'PY'
+          import json
+          j = json.load(open('/tmp/quran.json', encoding='utf8'))
+          surahs = j['data']['surahs']
+          assert len(surahs) == 114, len(surahs)
+          total = sum(len(s['ayahs']) for s in surahs)
+          assert total == 6236, total
+          out = {'data': {'surahs': [
+              {'number': s['number'], 'name': s['name'],
+               'ayahs': [{'numberInSurah': a['numberInSurah'], 'text': a['text'],
+                          'page': a['page'], 'juz': a['juz']} for a in s['ayahs']]}
+              for s in surahs]}}
+          assert out['data']['surahs'][-1]['ayahs'][-1]['page'] == 604
+          json.dump(out, open('quran-data/quran-uthmani.json', 'w', encoding='utf8'),
+                    ensure_ascii=False, separators=(',', ':'))
+          PY
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quran-data/quran-uthmani.json
+          git diff --cached --quiet || { git commit -m "Bundle Quran text data for offline search"; git push; }
