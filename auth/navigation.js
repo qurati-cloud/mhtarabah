@@ -32,7 +32,7 @@ nav.id='mh-shared-nav';
 style.textContent+=' #mh-shared-nav{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;flex-shrink:0!important} #mh-shared-nav button{font:bold 15px Tahoma,Arial!important;min-height:42px!important;width:auto!important;margin:0!important;padding:10px 16px!important;border:1px solid #e6ad65!important;border-radius:12px!important;background:#ffdfa9!important;color:#463426!important}';
 
 // Shared compact game layout; deliberately scoped to games only.
-const compactGamePages=new Set(['jump.html','runner.html','runner-online.html','colors.html','neighborhood.html','flight.html','math.html','word-problems.html','submarine.html','games.html']);
+const compactGamePages=new Set(['jump.html','runner.html','runner-online.html','colors.html','neighborhood.html','flight.html','math.html','word-problems.html','submarine.html','games.html','sports.html','sports-play.html']);
 if(compactGamePages.has(location.pathname.split('/').pop())){
  document.body.classList.add('mh-compact-game');
  const compact=document.createElement('style');
