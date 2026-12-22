@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffb45f"><title>ألعاب رياضية</title><link rel="stylesheet" href="sports/style.css?v=1"></head>
+<body class="sp-body">
+<main class="sp-hub">
+ <h1 data-text-key="sports:title">ألعاب رياضية</h1>
+ <section class="sp-summary" aria-live="polite">
+  <div><small id="rank-label"></small><b id="rank"></b></div><div><small id="stars-label"></small><b id="stars"></b></div><div><small id="points-label"></small><b id="points"></b></div>
+ </section>
+ <a id="daily" class="sp-daily" hidden><span id="daily-text"></span><b id="daily-name"></b></a>
+ <section class="sp-cards" id="cards">
+  <a class="sp-card" href="sports-play.html?game=football" data-game="football" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/football.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:football:title">كرة قدم</strong>
+   <small data-text-key="sports:football:card">مباراة ثلاثة ضد ثلاثة</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=shots" data-game="shots" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/shots.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:shots:title">تسديدات</strong>
+   <small data-text-key="sports:shots:card">سدّد من أماكن مختلفة</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=cars" data-game="cars" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/cars.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:cars:title">سباق سيارات</strong>
+   <small data-text-key="sports:cars:card">منعطفات وانطلاقات سريعة</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=horses" data-game="horses" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/horses.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:horses:title">سباق أحصنة</strong>
+   <small data-text-key="sports:horses:card">اقفز عن الحواجز وانطلق</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=swim" data-game="swim" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/swim.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:swim:title">سباحة</strong>
+   <small data-text-key="sports:swim:card">اسبح واغطس تحت الجذوع</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=ski" data-game="ski" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/ski.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:ski:title">تزلج</strong>
+   <small data-text-key="sports:ski:card">مرّ بين الأعلام وطِر عن المنحدرات</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=climb" data-game="climb" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/climb.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:climb:title">تسلق</strong>
+   <small data-text-key="sports:climb:card">اسبق الضباب إلى القمة</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=tennis" data-game="tennis" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/tennis.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:tennis:title">تنس</strong>
+   <small data-text-key="sports:tennis:card">تبادل الكرة ووجّه ضرباتك</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=table" data-game="table" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/table.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:table:title">كرة الطاولة</strong>
+   <small data-text-key="sports:table:card">سرعة وتركيز وضربات خارقة</small>
+   <span class="sp-card-meta"></span>
+  </a>
+  <a class="sp-card" href="sports-play.html?game=archery" data-game="archery" data-editable-card>
+   <span class="icon" aria-hidden="true"><img src="sports/cards/archery.webp" alt="" loading="lazy" width="480" height="300"></span>
+   <strong data-text-key="sports:archery:title">رماية بالقوس</strong>
+   <small data-text-key="sports:archery:card">شد القوس وأصب المركز</small>
+   <span class="sp-card-meta"></span>
+  </a>
+ </section>
+ <section class="sp-shop">
+  <h2 data-text-key="sports:shop:title">اللاعب واللباس</h2>
+  <div class="sp-who" id="who">
+   <button type="button" data-who="mohammad"><span class="sp-face boy" aria-hidden="true"></span><span data-text-key="sports:mohammad">محمد</span></button>
+   <button type="button" data-who="habiba"><span class="sp-face girl" aria-hidden="true"></span><span data-text-key="sports:habiba">حبيبة</span></button>
+  </div>
+  <p data-text-key="sports:shop:hint">العب واجمع النقاط لتفتح ألوان لباس جديدة.</p>
+  <div id="outfits" class="sp-outfits"></div><p id="shop-status" role="status"></p>
+ </section>
+ <button type="button" id="manage" hidden data-text-key="sports:manage">إعدادات الألعاب الرياضية</button>
+ <dialog id="settings">
+  <h2 data-text-key="sports:manage:title">إعدادات الألعاب الرياضية</h2>
+  <form id="settings-form">
+   <label><span data-text-key="sports:manage:time">مدة اللعب (٠٫٥ إلى ٢)</span><input name="time" type="number" min="0.5" max="2" step="0.1" required></label>
+   <label><span data-text-key="sports:manage:difficulty">الصعوبة (٠٫٥ إلى ١٫٥)</span><input name="difficulty" type="number" min="0.5" max="1.5" step="0.1" required></label>
+   <label><span data-text-key="sports:manage:reward">مضاعف النقاط (٠٫١ إلى ٥)</span><input name="reward" type="number" min="0.1" max="5" step="0.1" required></label>
+   <h3 data-text-key="sports:manage:order">الترتيب والظهور</h3><ol id="settings-games"></ol>
+   <h3 data-text-key="sports:manage:prices">أسعار الألوان</h3><div id="settings-prices"></div>
+   <div class="sp-row"><button class="sp-main" data-text-key="sports:manage:save">حفظ</button><button type="button" id="settings-close" data-text-key="sports:manage:close">إغلاق</button></div>
+   <p id="settings-status" role="status"></p>
+  </form>
+  <div hidden><span data-text-key="sports:manage:saved">حُفظت الإعدادات.</span><span data-text-key="sports:manage:error">تعذر حفظ الإعدادات.</span></div>
+ </dialog>
+</main>
+<script type="module" src="sports/hub.js?v=1"></script>
+<script type="module" src="auth/navigation.js?v=20261222sports"></script>
+</body></html>

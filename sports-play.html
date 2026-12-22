@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffb45f"><title>ألعاب رياضية</title><link rel="stylesheet" href="sports/style.css?v=1"></head>
+<body class="sp-body">
+<main class="sp-lobby" id="lobby">
+ <a class="sp-back" href="sports.html" data-text-key="sports:all">كل الألعاب الرياضية</a>
+ <h1 id="title"></h1>
+ <img id="art" alt="" width="480" height="300">
+ <p id="how"></p>
+ <button type="button" id="play" class="sp-main sp-big" data-text-key="sports:play">العب</button>
+ <div class="sp-row"><span class="sp-pill" id="best"></span><span class="sp-pill" id="star-count"></span></div>
+ <h2 data-text-key="sports:levels">المراحل</h2>
+ <div id="levels" class="sp-levels"></div><p id="lobby-status" role="status"></p>
+</main>
+<div id="stage" class="sp-stage" hidden><div id="screen"></div><div id="ui" class="sp-ui"></div>
+ <section id="result" class="sp-result" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+  <h2 id="result-title"></h2><div id="result-stars" class="sp-stars" aria-hidden="true"></div><p id="result-score"></p><p id="result-extra"></p>
+  <div class="sp-row"><button type="button" id="next" class="sp-main"></button><button type="button" id="again"></button><button type="button" id="leave"></button></div>
+ </section>
+</div>
+<script type="module" src="sports/main.js?v=1"></script>
+<script type="module" src="auth/navigation.js?v=20261222sports"></script>
+</body></html>
