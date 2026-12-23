@@ -2,12 +2,12 @@ import {industryFlat,industryBlocked,freightFlat} from './industry.mjs?v=360-rah
 import {animalFlat,animalBlocked} from './animals.mjs?v=353-rahhala';
 import {sportFlat,sportBlocked} from './sport.mjs?v=352-rahhala';
 import {transportFlat,stationBlocked} from './transport.mjs?v=351-rahhala';
-import {seaWater,seaGround,coast,islandAt} from './marine.mjs?v=350-rahhala';
-import {natureFlat,biomeAt,natureBlocked} from './nature.mjs?v=349-rahhala';
+import {seaWater,seaGround,coast,islandAt} from './marine.mjs?v=370-rahhala';
+import {natureFlat,biomeAt,natureBlocked} from './nature.mjs?v=370-rahhala';
 import {insideCore,coreBounds,outerRoads,regions,inWorld} from './atlas.mjs?v=347-rahhala';
-export const river={x:300,half:12},lake={x:-350,z:300,rx:43,rz:31};
-export const tunnels=[{x:570,z:-730,axis:'z',length:32},{x:-800,z:520,axis:'x',length:30}];
-export const terrainSites=[{title:'terrainBridge',x:320,z:87},{title:'terrainLake',x:-350,z:340},{title:'terrainFalls',x:-350,z:259},{title:'terrainTunnelNorth',x:570,z:-750},{title:'terrainTunnelWest',x:-820,z:520},{title:'terrainMountain',x:760,z:-920}].map(p=>({...p,outer:true,travel:true}));
+import {river,lake,tunnels,terrainSites} from './features.mjs?v=370-rahhala';
+import {townBlocked} from './towns.mjs?v=370-rahhala';
+export {river,lake,tunnels,terrainSites};
 const peaks=[[795,-920,115,27],[-770,-760,135,23],[980,650,145,19],[-900,790,140,16],[430,-300,100,9],[-560,850,130,12]],pads=[...regions,...terrainSites];
 const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
 const near=(v,lines)=>{let d=Infinity;for(const x of lines)d=Math.min(d,Math.abs(x-v));return d;};
@@ -30,7 +30,7 @@ export function groundHeight(x,z){
 export function surfaceHeight(x,z){return isBridge(x,z)?0:Math.max(0,groundHeight(x,z));}
 export function terrainBlocked(x,z,margin=0){
  if(!inWorld(x,z,margin))return true;if(insideCore(x,z))return false;
- if(seaWater(x,z,margin)||natureBlocked(x,z,margin)||stationBlocked(x,z,margin)||sportBlocked(x,z,margin)||animalBlocked(x,z,margin)||industryBlocked(x,z,margin))return true;
+ if(seaWater(x,z,margin)||natureBlocked(x,z,margin)||stationBlocked(x,z,margin)||sportBlocked(x,z,margin)||animalBlocked(x,z,margin)||industryBlocked(x,z,margin)||townBlocked(x,z,margin))return true;
  if(Math.abs(x-river.x)<river.half+1+margin&&(!isBridge(x,z)||near(z,outerRoads.horizontal)>3.2-margin))return true;
  if(lakeRatio(x,z)<1+(margin+1)/Math.min(lake.rx,lake.rz))return true;
  for(const t of tunnels){const a=t.axis==='z'?z-t.z:x-t.x,b=t.axis==='z'?x-t.x:z-t.z;if(Math.abs(a)<t.length/2+margin&&Math.abs(b)>3.35-margin&&Math.abs(b)<7+margin)return true;}

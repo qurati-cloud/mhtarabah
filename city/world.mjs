@@ -1,19 +1,21 @@
 import {industryPlaces,industryPoints,shiftPoints} from './industry.mjs?v=360-rahhala';
 import {animalPlaces,animalPoints} from './animals.mjs?v=364-rahhala';
-import {animalModels} from './animals-world.mjs?v=353-rahhala';
+import {animalModels} from './animals-world.mjs?v=370-rahhala';
 import {sportDestinations,sportPoints} from './sport.mjs?v=352-rahhala';
-import {sportModels} from './sport-world.mjs?v=352-rahhala';
+import {sportModels} from './sport-world.mjs?v=370-rahhala';
 import {stations,transportPoints} from './transport.mjs?v=351-rahhala';
-import {transportModels} from './transport-world.mjs?v=360-rahhala';
-import {seaSites,seaPoints} from './marine.mjs?v=350-rahhala';
-import {marineModels} from './marine-world.mjs?v=350-rahhala';
-import {natureAreas,naturePoints} from './nature.mjs?v=349-rahhala';
-import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=368-rahhala';
+import {transportModels} from './transport-world.mjs?v=370-rahhala';
+import {seaSites,seaPoints} from './marine.mjs?v=370-rahhala';
+import {marineModels} from './marine-world.mjs?v=370-rahhala';
+import {natureAreas,naturePoints} from './nature.mjs?v=370-rahhala';
+import {surfaceHeight,terrainBlocked,terrainVehicleBlocked,terrainSites,gradeBlocked} from './terrain.mjs?v=370-rahhala';
 import {coreBounds,worldBounds,regions} from './atlas.mjs?v=347-rahhala';
-import {createOuterWorld} from './outer-world.mjs?v=360-rahhala';
+import {createOuterWorld} from './outer-world.mjs?v=370-rahhala';
+import {townPoints} from './towns.mjs?v=370-rahhala';
+import {townLife} from './town-world.mjs?v=370-rahhala';
 import {airports} from './aviation.mjs?v=351-rahhala';
 import {buildProperty} from './property-world.mjs?v=339-city';
-import {buildFarm} from './farm-world.mjs?v=345-rahhala';
+import {buildFarm} from './farm-world.mjs?v=370-rahhala';
 import {rect,overlaps} from './vehicle-physics.mjs?v=325-city';
 import {buildDistricts,cityRoads} from './districts.mjs?v=331-city';
 import {roofVisible} from './roof-visibility.mjs?v=329-city';
@@ -57,7 +59,8 @@ export function createWorld(scene) {
   const width=coreBounds.x*2, depth=coreBounds.z*2;
   const marine=marineModels(scene),transport=transportModels(scene),sports=sportModels(scene),animals=animalModels(),outerWorld=createOuterWorld(scene,marine,transport,sports,animals);
   const locations=[{title:'home',x:-9,z:-5.5},{title:'park',x:-11,z:12},{title:'airfield',x:19,z:-14},...regions,...terrainSites,...natureAreas,...seaSites,...stations,...sportDestinations,...animalPlaces,...industryPlaces];
-  items.push(...naturePoints,...seaPoints,...transportPoints,...sportPoints,...animalPoints,...industryPoints,...shiftPoints);
+  items.push(...naturePoints,...seaPoints,...transportPoints,...sportPoints,...animalPoints,...industryPoints,...shiftPoints,...townPoints);
+  const towns=townLife(scene,cameraWalls);
   const mark = (kind, x, z, extra = {}) => items.push({kind, x, z, ...extra});
   const wall = (x, z, w, d, color, height = 2.65) => {
     const mesh = box(scene, x, height / 2, z, w, height, d, color);
@@ -929,7 +932,7 @@ export function createWorld(scene) {
       p.model.arms.forEach((arm,j)=>arm.rotation.x=Math.sin(time*6+j*Math.PI)*.18);
     });
   }
-  return {outerWorld,marine,transport,sports,animals,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,manualHomeDoor,releaseHomeDoor,familyStairBusy(item){return family.some(p=>p.climb?.item.flight===item.flight);},farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings,player,floor){classrooms.forEach(c=>c.update(session,time,settings,player,floor));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
+  return {towns,outerWorld,marine,transport,sports,animals,surfaceHeight,gradeBlocked,items,marker,cartRig,mother,updateFamily,manualHomeDoor,releaseHomeDoor,familyStairBusy(item){return family.some(p=>p.climb?.item.flight===item.flight);},farm,property,supermarketWork,serviceAt,updatePedestrians,floors,house,facade,interiors,locations,bounds,classroom:{update(session,time,settings,player,floor){classrooms.forEach(c=>c.update(session,time,settings,player,floor));}},cameraWalls,updateRoofs,updateLamps,vehicleAt,vehicleBlocked,updateTraffic,obstructed(x,z,floor=1) {
     const building=property.at(x,z);
     if(floor>1&&building)return property.blocked(building,x,z,floor);
     if(floors.blocked(x,z,floor)) return true;

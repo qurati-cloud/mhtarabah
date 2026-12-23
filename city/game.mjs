@@ -1,7 +1,7 @@
 import {sportSites,startSport,tickSport,sportStep,sportHeight,roadHandling} from './sport.mjs?v=352-rahhala';
 import {stations,transportRoute,transportPose,transportSpeed} from './transport.mjs?v=351-rahhala';
-import {ports,modes,marineStep,marineAllowed,canDock,findSpecies,seaWater,coast} from './marine.mjs?v=350-rahhala';
-import {biomeAt} from './nature.mjs?v=349-rahhala';
+import {ports,modes,marineStep,marineAllowed,canDock,findSpecies,seaWater,coast} from './marine.mjs?v=370-rahhala';
+import {biomeAt} from './nature.mjs?v=370-rahhala';
 import {safePosition,regionAt,outerRoads,coreBounds} from './atlas.mjs?v=347-rahhala';
 import {openCityStorage} from './save.mjs?v=347-rahhala';
 import {bindEnvironment} from './environment.mjs?v=342-city';
@@ -12,10 +12,10 @@ import {avatarIds,playerScale,classroomActive} from './family.mjs?v=358-rahhala'
 import {districtLabels} from './districts.mjs?v=331-city';
 import * as THREE from '../runner/vendor/three.module.min.js';
 import {mountCityCharacter} from './character.mjs?v=335-city';
-import {createWorld} from './world.mjs?v=364-rahhala';
+import {createWorld} from './world.mjs?v=370-rahhala';
 import {sweep} from './vehicle-physics.mjs?v=325-city';
 
-import {bindLife} from './life.mjs?v=369-rahhala';
+import {bindLife} from './life.mjs?v=370-rahhala';
 import {stairPoint} from './floors.mjs?v=335-city';
 import {bindTelevision} from './television.mjs?v=304';
 
@@ -97,7 +97,7 @@ async function initialize() {
       velocity=0;
       position.set(point.x,0,point.z);
       world.outerWorld.update(position,environment.quality);
-      savePosition();camera.position.set(point.x,world.surfaceHeight(point.x,point.z)+3.9,point.z+7.25);
+      const town=biomeAt(point.x,point.z)?.town;if(town){viewAngle=Math.PI;facing=0;}savePosition();camera.position.set(point.x,world.surfaceHeight(point.x,point.z)+3.9,point.z+(town?-7.25:7.25));
       return true;
     }});
 
@@ -215,7 +215,7 @@ async function initialize() {
   function savePosition(){if(sportMode||transitMode||marineMode||floor!==1||mounted||animation||jump>.1||storage.writable?.()===false)return;const p=safePosition({x:position.x,z:position.z,facing},(x,z)=>world.obstructed(x,z,1)||world.vehicleAt(x,z));if(!p)return;const raw=JSON.stringify(p);if(raw!==positionRaw&&storage.setItem('mh-city-position-v1',raw)!==false)positionRaw=raw;}
   addEventListener('pagehide',savePosition);document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition();});
   const mini=byId('city-minimap'),miniCtx=mini.getContext('2d');let miniTick=-1;
-  function updateMiniMap(){if(Math.floor(time*4)===miniTick)return;miniTick=Math.floor(time*4);const size=mini.width,scale=size/140,c=size/2;miniCtx.fillStyle='#dae7c9';miniCtx.fillRect(0,0,size,size);miniCtx.strokeStyle='#78888b';miniCtx.lineWidth=4;const roads=Math.abs(position.x)<coreBounds.x&&Math.abs(position.z)<coreBounds.z?{vertical:[-111,-55,0,55,111],horizontal:[-87,-58,-22,0,62,87]}:outerRoads;for(const v of roads.vertical){const x=c+(v-position.x)*scale;if(x>=0&&x<=size){miniCtx.beginPath();miniCtx.moveTo(x,0);miniCtx.lineTo(x,size);miniCtx.stroke();}}for(const v of roads.horizontal){const y=c+(v-position.z)*scale;if(y>=0&&y<=size){miniCtx.beginPath();miniCtx.moveTo(0,y);miniCtx.lineTo(size,y);miniCtx.stroke();}}for(const p of world.locations){const x=c+(p.x-position.x)*scale,y=c+(p.z-position.z)*scale;if(x<4||x>size-4||y<4||y>size-4)continue;if(p.title.startsWith('sport_')||p.title==='animal_horse'){miniCtx.font='17px sans-serif';miniCtx.textAlign='center';miniCtx.textBaseline='middle';miniCtx.fillStyle='#000';miniCtx.fillText(text('mapIcon_'+p.title),x,y);continue;}miniCtx.fillStyle='#31584b';miniCtx.fillRect(x-2,y-2,4,4);}miniCtx.save();miniCtx.translate(c,c);miniCtx.rotate(-facing);miniCtx.fillStyle='#bc4d35';miniCtx.beginPath();miniCtx.moveTo(0,8);miniCtx.lineTo(-5,-5);miniCtx.lineTo(5,-5);miniCtx.closePath();miniCtx.fill();miniCtx.restore();const region=biomeAt(position.x,position.z)??regionAt(position.x,position.z),label=text(marineMode||seaWater(position.x,position.z)?'seaWorld':region?.title??'regionCore');byId('city-region').textContent=label;mini.setAttribute('aria-label',text('miniMap')+' · '+label);}
+  function updateMiniMap(){if(Math.floor(time*4)===miniTick)return;miniTick=Math.floor(time*4);const size=mini.width,scale=size/140,c=size/2;miniCtx.fillStyle='#dae7c9';miniCtx.fillRect(0,0,size,size);miniCtx.strokeStyle='#78888b';miniCtx.lineWidth=4;const roads=Math.abs(position.x)<coreBounds.x&&Math.abs(position.z)<coreBounds.z?{vertical:[-111,-55,0,55,111],horizontal:[-87,-58,-22,0,62,87]}:outerRoads;for(const v of roads.vertical){const x=c+(v-position.x)*scale;if(x>=0&&x<=size){miniCtx.beginPath();miniCtx.moveTo(x,0);miniCtx.lineTo(x,size);miniCtx.stroke();}}for(const v of roads.horizontal){const y=c+(v-position.z)*scale;if(y>=0&&y<=size){miniCtx.beginPath();miniCtx.moveTo(0,y);miniCtx.lineTo(size,y);miniCtx.stroke();}}for(const p of world.locations){const x=c+(p.x-position.x)*scale,y=c+(p.z-position.z)*scale;if(x<4||x>size-4||y<4||y>size-4)continue;if(p.title.startsWith('sport_')||p.title==='animal_horse'||['nature_cedar','nature_medina','nature_harbor','nature_caravan','seaPalm','seaFort'].includes(p.title)){miniCtx.font='17px sans-serif';miniCtx.textAlign='center';miniCtx.textBaseline='middle';miniCtx.fillStyle='#000';miniCtx.fillText(text('mapIcon_'+p.title),x,y);continue;}miniCtx.fillStyle='#31584b';miniCtx.fillRect(x-2,y-2,4,4);}miniCtx.save();miniCtx.translate(c,c);miniCtx.rotate(-facing);miniCtx.fillStyle='#bc4d35';miniCtx.beginPath();miniCtx.moveTo(0,8);miniCtx.lineTo(-5,-5);miniCtx.lineTo(5,-5);miniCtx.closePath();miniCtx.fill();miniCtx.restore();const region=biomeAt(position.x,position.z)??regionAt(position.x,position.z),label=text(marineMode||seaWater(position.x,position.z)?'seaWorld':region?.title??'regionCore');byId('city-region').textContent=label;mini.setAttribute('aria-label',text('miniMap')+' · '+label);}
 
 
   function select(name) {
@@ -261,6 +261,7 @@ async function initialize() {
       if(item.kind==='industryWork'){const next=life.nextIndustryWork();if(next?.site!==item.siteId||next.stage!==item.stage)continue;}
       if(item.kind==='industryMachine'&&life.nextIndustryWork()?.site===item.siteId&&life.nextIndustryWork()?.stage==='process')continue;
       if(item.kind==='natureStop'&&(life.natureTarget?.areaId!==item.areaId||life.natureTarget?.index!==item.index))continue;
+      if(item.kind==='townChest'&&life.foundChests.includes(item.id))continue;
       if(item.kind.startsWith('cart-')&&life.jobPoint()===item.kind.slice(5))continue;
       if(item.kind==='checkoutCart'&&life.jobPoint()==='cashDesk')continue;
       if((item.kind==='parkCollect' && !item.litter.visible) || (item.kind==='parkBin' && life.parkComplete)) continue;
@@ -647,6 +648,7 @@ async function initialize() {
   function bindFullscreen() {
     const game = byId('game');
     const button = byId('fullscreen');
+    const rememberSize = value => { try { localStorage.setItem('mh-rahhala-size', value); } catch {} };
     const isExpanded = () => game.classList.contains('is-expanded');
     function update() {
       const active = document.fullscreenElement === game || isExpanded();
@@ -659,12 +661,14 @@ async function initialize() {
     button.onclick = async event => {
       if (event.detail) button.blur();
       if (document.fullscreenElement === game) await document.exitFullscreen();
-      else if (isExpanded()) game.classList.remove('is-expanded');
+      else if (isExpanded()) { game.classList.remove('is-expanded'); rememberSize('small'); }
       else {
         try {
           if (!game.requestFullscreen) throw new Error('Fullscreen unavailable');
           await game.requestFullscreen();
+          rememberSize('full');
         } catch {
+          rememberSize('full');
           game.classList.add('is-expanded');
         }
       }
@@ -676,6 +680,8 @@ async function initialize() {
       game.classList.remove('is-expanded');
       update();
     });
+    let size='full';try{size=localStorage.getItem('mh-rahhala-size')||'full';}catch{}
+    if(size==='full')game.classList.add('is-expanded');
     update();
   }
 
@@ -1151,7 +1157,7 @@ async function initialize() {
     world.house.visible=floor!==0 || transition?.next===1;
     const orbitRadius = sportMode?(sportMode.area.id==='wheel'?11:8):transitMode?12:marineMode?(marineMode.mode==='ship'?11:6):flight ? (flight.role==='pilot'?flying?21:2.45:2.65) : floor===0 ? 2.7 : insideHouse || interior || apartmentBuilding ? 4.8 : 7.8;
     environment.update(dt,wallDt,time,position,Boolean(insideHouse||interior||apartmentBuilding||flight),!audio.paused||television.open||life.open);
-    world.updatePedestrians?.(dt,time,position,environment.quality);
+    world.updatePedestrians?.(dt,time,position,environment.quality);world.towns.update(dt,time,position,environment.quality,life.foundChests);
     world.outerWorld.update(position,environment.quality);world.outerWorld.updateIndustry?.(position,time,life.industryView(),animation?.work&&animation.item.kind==='industryWork'?{site:animation.item.siteId,stage:animation.item.stage,phase:Math.min(1,(time-animation.start)/animation.duration)}:null);world.animals.update(life.animalView(),time);updateMiniMap();
     const cameraElevation = (insideHouse && floor<3)||interior ? Math.min(elevation,.37) : elevation;
     const orbitDepth = Math.cos(cameraElevation) * orbitRadius;
