@@ -273,3 +273,10 @@ button:focus-visible { outline:3px solid #b46b16; outline-offset:2px }
 .city-menu-dialog .city-notice{position:static;inset:auto;font-size:.8rem;padding:8px;background:#f0ead9}
 @media(max-width:380px){.city-dock{gap:4px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) 44px}.city-dock-map canvas{width:26px;height:26px}}
 @media(max-height:450px) and (orientation:landscape){.city-dock{padding-block:3px}.city-dock button{min-height:42px}.city-stage .controls{padding-block:4px}.city-stage .joystick{width:76px}}
+
+.city-map-activities{flex-basis:100%}.city-map-activities strong{display:block;margin-bottom:6px}.city-map-activities>div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.city-map-activities button{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 2px;min-height:62px;background:#fff3cf;border:2px solid #e0a63c;border-radius:12px;color:#3c2c10}
+.city-map-activities span{font-size:1.5rem;line-height:1.2}.city-map-activities small{font-size:.74rem;line-height:1.25;font-weight:700}
+.city-map-activities [aria-current]{background:#ffd467;border-color:#9e541a}
+.city-map-pin.city-map-activity{z-index:2;width:31px;height:31px;min-height:31px;font-size:1.1rem;line-height:1;background:#fff3cf;border:2px solid #d98a1f;box-shadow:0 1px 4px #0005}
+.city-map-pin.city-map-activity[aria-current]{outline:3px solid #b84432;background:#ffd467;z-index:4}

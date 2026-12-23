@@ -99,7 +99,7 @@ export function createSession({canvas,stage,ui,id,level,save,settings,onEnd,onEx
  const top=el('div','sp-top',ui),scoreBox=el('b','sp-score',el('span','sp-chip',top)),comboBox=el('span','sp-chip sp-combo',top),info=el('span','sp-chip sp-info',top);
  const bar=el('span','sp-tools',top),pauseB=el('button','sp-tool',bar,'❚❚'),muteB=el('button','sp-tool',bar,save.mute?'🔇':'🔊');
  pauseB.type=muteB.type='button';pauseB.setAttribute('aria-label',t('paused'));muteB.setAttribute('aria-label','🔊');
- const banner=el('div','sp-banner',ui),pops=el('div','sp-pops',ui),meters=el('div','sp-meters',ui),pads=el('div','sp-pads',ui),knob=el('div','sp-stick',ui);el('i','',knob);
+ const banner=el('div','sp-banner',ui),pops=el('div','sp-pops',ui),meters=el('div','sp-meters',ui),pads=el('div','sp-pads',ui),leftPads=el('div','sp-left',ui),knob=el('div','sp-stick',ui);el('i','',knob);
  banner.setAttribute('role','status');
  let bannerTimer=0;
  const say=(text,time=1.1,cls='')=>{banner.textContent=text;banner.className='sp-banner show '+cls;bannerTimer=time;};
@@ -109,26 +109,28 @@ export function createSession({canvas,stage,ui,id,level,save,settings,onEnd,onEx
   if(pos){v.project(camera);s.style.left=clamp((v.x+1)*50,8,92)+'%';s.style.top=clamp((1-v.y)*50,12,80)+'%';}else{s.style.left='50%';s.style.top='38%';}
   setTimeout(()=>s.remove(),900);while(pops.children.length>7)pops.firstChild.remove();
  }
+ const touch=matchMedia('(pointer:coarse)').matches;
+ const restStick=()=>{if(input.stick&&touch){knob.style.cssText='display:block';knob.classList.add('rest');}else knob.style.display='none';knob.firstChild.style.transform='';};
  const input={x:0,y:0,down:false,px:0,py:0,keys:new Set(),handlers:{},stick:true};
  let pid=null,ox=0,oy=0,sx=0,sy=0;
  const norm=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2,cx:e.clientX-r.left,cy:e.clientY-r.top,t:performance.now()};};
  const live=()=>state==='play'||state==='count';
- canvas.onpointerdown=e=>{sound.start();if(pid!==null||!live())return;pid=e.pointerId;try{canvas.setPointerCapture(pid);}catch{}const n=norm(e);ox=n.cx;oy=n.cy;sx=sy=0;input.down=true;input.px=n.x;input.py=n.y;
-  if(input.stick){knob.style.cssText=`display:block;left:${ox}px;top:${oy}px`;knob.firstChild.style.transform='';}if(state==='play')input.handlers.down?.(n);};
+ canvas.onpointerdown=e=>{sound.start();if(pid!==null||!live())return;pid=e.pointerId;try{canvas.setPointerCapture(pid);}catch{}const n=norm(e);const k0=input.stick&&touch?knob.getBoundingClientRect():null,c0=canvas.getBoundingClientRect(),kx=k0?k0.left-c0.left+k0.width/2:0,ky=k0?k0.top-c0.top+k0.height/2:0,near=k0&&Math.hypot(n.cx-kx,n.cy-ky)<95;ox=near?kx:n.cx;oy=near?ky:n.cy;sx=sy=0;input.down=true;input.px=n.x;input.py=n.y;
+  if(input.stick){knob.classList.remove('rest');knob.style.cssText=`display:block;left:${ox}px;top:${oy}px`;knob.firstChild.style.transform='';if(near)canvas.onpointermove(e);}if(state==='play')input.handlers.down?.(n);};
  canvas.onpointermove=e=>{if(e.pointerId!==pid&&!(pid===null&&e.pointerType==='mouse'))return;const n=norm(e);input.handlers.move?.({...n,dx:n.x-input.px,dy:n.y-input.py,held:pid!==null});input.px=n.x;input.py=n.y;
   if(pid===null)return;let dx=n.cx-ox,dy=n.cy-oy;const d=Math.hypot(dx,dy),R=52;if(d>R){ox+=dx*(1-R/d);oy+=dy*(1-R/d);dx*=R/d;dy*=R/d;}sx=dx/R;sy=-dy/R;if(input.stick){knob.style.left=ox+'px';knob.style.top=oy+'px';knob.firstChild.style.transform=`translate(${dx}px,${dy}px)`;}};
- const up=e=>{if(e.pointerId!==pid)return;pid=null;input.down=false;sx=sy=0;knob.style.display='none';if(state==='play')input.handlers.up?.(norm(e));else input.handlers.cancel?.();};
- canvas.onpointerup=up;canvas.onpointercancel=e=>{if(e.pointerId===pid){pid=null;input.down=false;sx=sy=0;knob.style.display='none';input.handlers.cancel?.();}};
+ const up=e=>{if(e.pointerId!==pid)return;pid=null;input.down=false;sx=sy=0;restStick();if(state==='play')input.handlers.up?.(norm(e));else input.handlers.cancel?.();};
+ canvas.onpointerup=up;canvas.onpointercancel=e=>{if(e.pointerId===pid){pid=null;input.down=false;sx=sy=0;restStick();input.handlers.cancel?.();}};
  const buttons={};
- function button(key,label,icon,keys,{press,release,cls=''}={}){
-  const b=el('button','sp-pad '+cls,pads);b.type='button';el('span','',b,icon);const small=el('small','',b,label);
-  const o={el:b,held:false,label:x=>{if(small.textContent!==x)small.textContent=x;},on(){if(o.held||state!=='play')return;o.held=true;b.classList.add('on');press?.();},off(){if(!o.held)return;o.held=false;b.classList.remove('on');release?.();}};
+ function button(key,label,icon,keys,{press,release,cls='',left=false}={}){
+  const b=el('button','sp-pad '+cls,left?leftPads:pads);b.type='button';el('span','',b,icon);const small=el('small','',b,label);const cap=keys?.includes('Space')?t('key_space'):keys?.includes('Enter')?t('key_enter'):/^Key/.test(keys?.[0]||'')?keys[0][3]:'';if(cap)el('kbd','',b,cap);
+  const o={el:b,held:false,show(on){if(b.hidden===on)b.hidden=!on;if(!on)o.off();},label:x=>{if(small.textContent!==x)small.textContent=x;},on(){if(o.held||state!=='play')return;o.held=true;b.classList.add('on');press?.();},off(){if(!o.held)return;o.held=false;b.classList.remove('on');release?.();}};
   b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch{}o.on();};b.onpointerup=b.onpointercancel=()=>o.off();b.oncontextmenu=e=>e.preventDefault();
   o.keys=keys;buttons[key]=o;return o;
  }
  function meter(label,color){const m=el('div','sp-meter',meters);const s=el('small','',m,label),i=el('i','',el('div','',m));i.style.background=color;return {set(k){i.style.width=clamp(k,0,1)*100+'%';m.classList.toggle('full',k>=1);},label:x=>s.textContent=x,el:m};}
  const DIR={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1]};
- const kd=e=>{if(e.code==='Escape'){e.preventDefault();state==='pause'?resume():pause();return;}if(state==='pause'||state==='end')return;if(DIR[e.code]||e.code==='Space')e.preventDefault();input.keys.add(e.code);if(e.repeat)return;for(const b of Object.values(buttons))if(b.keys?.includes(e.code))b.on();if(state==='play')input.handlers.key?.(e.code,DIR[e.code]);};
+ const kd=e=>{if(e.code==='Escape'){e.preventDefault();state==='pause'?resume():pause();return;}if(state==='pause'||state==='end')return;if(DIR[e.code]||['Space','Enter','NumpadEnter'].includes(e.code))e.preventDefault();input.keys.add(e.code);if(e.repeat)return;for(const b of Object.values(buttons))if(b.keys?.includes(e.code))b.on();if(state==='play')input.handlers.key?.(e.code,DIR[e.code]);};
  const ku=e=>{input.keys.delete(e.code);for(const b of Object.values(buttons))if(b.keys?.includes(e.code))b.off();};
  addEventListener('keydown',kd);addEventListener('keyup',ku);
  let state='count',count=3.2,score=0,combo=0,shown=0,time=0,shake=0,game,raf=0,last=0,ended=false,slow=0,frames=0;
@@ -156,6 +158,7 @@ export function createSession({canvas,stage,ui,id,level,save,settings,onEnd,onEx
  function step(dt){
   const k=input.keys;let ax=sx,ay=sy;
   if(k.has('ArrowLeft')||k.has('KeyA'))ax=-1;if(k.has('ArrowRight')||k.has('KeyD'))ax=1;if(k.has('ArrowUp')||k.has('KeyW'))ay=1;if(k.has('ArrowDown')||k.has('KeyS'))ay=-1;
+  if(buttons.left?.held)ax=-1;if(buttons.right?.held)ax=1;
   input.x=ax;input.y=ay;
   if(state==='count'){const b=Math.ceil(count);count-=dt;const c=Math.ceil(count);if(count<=0){state='play';say(t('go'),.8);sound.whistle();game.start?.();}else if(c!==b||banner.textContent===''){say(num(Math.min(3,c)),1);sound.tick();}game.idle?.(dt);}
   else if(state==='play'){if(slow>0){slow-=dt;dt*=.35;}time+=dt;game.update(dt);}
@@ -180,7 +183,7 @@ export function createSession({canvas,stage,ui,id,level,save,settings,onEnd,onEx
   if(++frames>40&&real<.3){slowFrames=real>.03?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>45&&ratio>.8){ratio=Math.max(.8,ratio*.75);slowFrames=0;resize();}}
  }
  const session={ctx,get state(){return state;},step,draw,pause,resume,buttons,
-  begin(create){game=create(ctx);session.game=game;resize();say(t('ready'),1);raf=requestAnimationFrame(frame);},
+  begin(create){document.activeElement?.blur?.();game=create(ctx);session.game=game;restStick();resize();say(t('ready'),1);raf=requestAnimationFrame(frame);},
   stopLoop(){cancelAnimationFrame(raf);},
   destroy(){dead=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);removeEventListener('keyup',ku);removeEventListener('resize',resize);document.removeEventListener('visibilitychange',hidden);
    canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null;

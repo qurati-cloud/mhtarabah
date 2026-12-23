@@ -108,7 +108,7 @@ export default kind=>c=>{
  let nitro=0,boostT=0,stun=0,energy=1,air=1,under=false,spin=0,spun=0,marker=0,strokeCd=0,finished=false,place0=0,lap=0,dustT=0,comboGap=0,lane=0;
  const meterA=car?c.meter(t('nitro'),'#18c5b5'):horse?c.meter(t('stamina'),'#f0a330'):swim?c.meter(t('air'),'#4ab8f0'):null;
  if(car)c.button('main',t('boost'),'⚡',['Space'],{press(){if(nitro>=.34){nitro-=.34;boostT=1.7;c.sound.whoosh();c.shake(.25);}}});
- if(horse){c.button('jump',t('jump'),'⤒',['Space','ArrowUp'],{press(){if(me.y<=.01){me.vy=7.4;c.sound.whoosh();}}});c.button('run',t('gallop'),'»',['ShiftLeft','ShiftRight','KeyX']);}
+ if(horse){c.button('jump',t('jump'),'⤒',['Space','ArrowUp'],{press(){if(me.y<=.01){me.vy=7.4;c.sound.whoosh();}}});c.button('run',t('gallop'),'»',['Enter','NumpadEnter','ShiftLeft','ShiftRight','KeyX']);}
  let ring;
  if(swim){
   ring=document.createElement('div');ring.className='sp-timing';ring.append(document.createElement('b'),document.createElement('i'));document.querySelector('.sp-pads').before(ring);
@@ -116,9 +116,10 @@ export default kind=>c=>{
    if(e<.16){me.v=Math.min(K.speed*1.75,me.v+3.1);c.add(15,me.obj.position,t('perfect'));c.burst(me.obj.position,10,[0xffffff,0x9fe3ff],3,.1);}
    else if(e<.36){me.v=Math.min(K.speed*1.5,me.v+1.7);c.add(6,me.obj.position,t('good'));}else{me.v*=.86;c.miss();}
    c.sound.splash();}});
-  c.button('dive',t('dive'),'⤓',['ArrowDown','ShiftLeft','KeyX']);
+  c.button('dive',t('dive'),'⤓',['Enter','NumpadEnter','ArrowDown','ShiftLeft','KeyX']);
  }
  if(ski)c.button('main',t('spin'),'⟳',['Space'],{press(){if(me.y>.35&&spin<=0){spin=.55;}}});
+ input.stick=false;c.button('left',t('left'),'◀',null,{left:true});c.button('right',t('right'),'▶',null,{left:true});
  const rank=()=>1+rivals.filter(r=>(r.done||1e9)<(me.done||1e9)||(!me.done&&!r.done&&r.s>me.s)).length;
  const world=new THREE.Vector3(),eye=new THREE.Vector3(),look=new THREE.Vector3();
  function hurt(strength=.45,time=.55){if(stun>0)return;me.v*=strength;stun=time;c.miss();c.shake(.7);c.sound.bad();c.say(t('crash'),.6,'bad');c.burst(me.obj.position,14,[0xffffff,0xff7a59],5);}
