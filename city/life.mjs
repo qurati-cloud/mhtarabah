@@ -1151,10 +1151,32 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       else open(area.id,()=>paragraph(text('districtNextStop')+' '+area.stops[adventure.index]));
     }
   }
+  // Activities get a picture and a name on the map so children can find them.
+  const activityTitles=[...sportDestinations.map(a=>a.title),'animal_horse'];
+  const activityIcon=title=>activityTitles.includes(title)?text('mapIcon_'+title):'';
+  function spreadPins(pins,width,height){
+    for(let turn=0;turn<60;turn++)for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){
+      const a=pins[i],b=pins[j],dx=(b.left-a.left)*width/100||.1,dy=(b.top-a.top)*height/100||.1,d=Math.hypot(dx,dy),gap=33;
+      if(d>=gap)continue;const push=(gap-d)/d/2;
+      a.left-=dx*push*100/width;b.left+=dx*push*100/width;a.top-=dy*push*100/height;b.top+=dy*push*100/height;
+    }
+    for(const p of pins){p.marker.style.left=Math.max(5,Math.min(95,p.left))+'%';p.marker.style.top=Math.max(6,Math.min(94,p.top))+'%';}
+  }
   function map(goal=null, overview=mapMode(goal,position())) {
     const mode=overview===true?mapMode(goal,position())==='world'?'world':'city':overview===false?'center':overview;
     open('cityMap',()=>{
       mapBounds=mapExtent(mode);
+      const activities=document.createElement('section');activities.className='city-map-activities';
+      const heading=document.createElement('strong');heading.textContent=text('mapActivities');activities.append(heading);
+      const chips=document.createElement('div');activities.append(chips);
+      for(const title of activityTitles){
+        const point=locations.find(p=>p.title===title);if(!point)continue;
+        const chip=document.createElement('button'),icon=document.createElement('span'),name=document.createElement('small');
+        chip.type='button';icon.textContent=activityIcon(title);icon.setAttribute('aria-hidden','true');name.textContent=text(title);chip.append(icon,name);
+        if(goal===point)chip.setAttribute('aria-current','location');
+        chip.onclick=()=>{map(point,'world');[...content.querySelectorAll('button')].find(b=>b.textContent===text('navigationStart'))?.scrollIntoView({block:'nearest'});};chips.append(chip);
+      }
+      content.append(activities);
       const atlas=document.createElement('div');atlas.className='city-map-board';
       atlas.dataset.overview=String(mode==='city');atlas.dataset.mode=mode;
       if(mode==='world'){const sea=document.createElement('i');sea.className='city-map-sea';sea.style.left=(50+44*coast/mapBounds.x)+'%';atlas.append(sea);for(const a of islands){const isle=document.createElement('i');isle.className='city-map-island';isle.style.left=(50+44*a.x/mapBounds.x)+'%';isle.style.top=(50+44*a.z/mapBounds.z)+'%';isle.style.width=(88*a.r/mapBounds.x)+'%';isle.style.height=(88*a.r/mapBounds.z)+'%';atlas.append(isle);}}
@@ -1173,11 +1195,14 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       const places=mode==='world'?[center,...locations.filter(point=>point.outer)]:mode==='city'?[center,...locations.filter(point=>!point.outer&&(point.travel||Math.abs(point.x)>47||Math.abs(point.z)>43))]:
         locations.map(point=>point===taxiStand?taxiLocation:point).filter(point=>Math.abs(point.x)<=47&&Math.abs(point.z)<=43);
       const legend=document.createElement('ul');legend.className='city-map-legend';
+      const activityPins=[];
       places.forEach((point,index)=>{
+        const picture=activityIcon(point.title);
         const marker=document.createElement('button');
         marker.type='button';marker.className='city-map-pin';
         marker.textContent=number.format(index+1);marker.setAttribute('aria-label',text(point.title));
         marker.dataset.name=text(point.title);
+        if(picture){marker.classList.add('city-map-activity');marker.textContent=picture;}
         if(goal===point) marker.setAttribute('aria-current','location');
         marker.onclick=()=>map(point,mode);
         const row=document.createElement('li'), label=document.createElement('button');
@@ -1185,6 +1210,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
         label.onclick=marker.onclick;
         row.append(label);legend.append(row);
         place(marker,point);atlas.append(marker);
+        if(picture)activityPins.push({marker,left:parseFloat(marker.style.left),top:parseFloat(marker.style.top)});
       });
       const carePlace=[null,'clinic','pharmacy','home',null][state.care];
       const adventurePlace=adventure&&locations.find(place=>place.title===adventure.area.id);
@@ -1193,6 +1219,7 @@ export function bindLife(panel,{text,locations,bounds,position,motherNearby,trav
       mapDot.setAttribute('aria-label',text('youAreHere'));atlas.append(mapDot);
       mapLabel=document.createElement('p');
       content.append(atlas,mapLabel);
+      if(activityPins.length)spreadPins(activityPins,atlas.clientWidth||320,atlas.clientHeight||225);
       if(destination) {
         if(Math.abs(destination.x)<=mapBounds.x&&Math.abs(destination.z)<=mapBounds.z){const target=document.createElement('span');target.className='city-map-pin taxi-map-destination';
         target.textContent='◆';target.title=text(destination.title);place(target,destination);atlas.append(target);}

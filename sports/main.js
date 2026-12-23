@@ -9,9 +9,10 @@ export let session=null;
 const set=(k,x)=>{if(el(k).textContent!==x)el(k).textContent=x;};
 function render(){
  const g=save.games[id],open=unlockedLevel(g.stars),off=settings.hidden.includes(id);
- set('title',title(id));document.title=title(id);set('how',off?t('missing'):t('how_'+id));el('play').disabled=off;set('best',t('best')+' '+num(g.best));set('star-count','★ '+num(gameStars(g))+'/'+num(LEVELS*3));
+ set('title',title(id));document.title=title(id);set('how',off?t('missing'):t('how_'+id));set('keys',off?'':t('keys_'+id));document.querySelectorAll('[data-who]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.who===save.who)));el('play').disabled=off;set('best',t('best')+' '+num(g.best));set('star-count','★ '+num(gameStars(g))+'/'+num(LEVELS*3));
  el('levels').replaceChildren(...g.stars.map((s,i)=>{const b=document.createElement('button'),n=document.createElement('b'),m=document.createElement('small');b.type='button';n.textContent=num(i+1);m.textContent=i<open?'★'.repeat(s)+'☆'.repeat(3-s):'🔒';b.append(n,m);b.setAttribute('aria-pressed',String(level===i+1));b.setAttribute('aria-label',t('level')+' '+num(i+1)+' '+t('stars')+' '+num(s));b.classList.toggle('locked',i>=open);b.disabled=off;b.onclick=()=>{if(i>=open){el('lobby-status').textContent=t('locked');return;}level=i+1;play();};return b;}));
 }
+document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{save.who=b.dataset.who;store(save);render();});
 el('art').src='sports/cards/'+id+'.webp';el('art').onerror=e=>e.target.hidden=true;
 render();let texts=window.mhGameTextValues;setInterval(()=>{if(window.mhGameTextValues!==texts){texts=window.mhGameTextValues;render();}},700);
 loadSettings().then(s=>{settings=s;render();}).catch(e=>console.warn('Sports settings unavailable',e));
@@ -34,6 +35,6 @@ function onEnd(r){
  const done=finish(save,id,level,r,dayNumber(),settings);save=done.save;store(save);
  set('result-title',t(r.stars?'win':'try'));el('result-stars').replaceChildren(...[0,1,2].map(i=>{const s=document.createElement('span');s.textContent='★';if(i<r.stars)s.className='on';s.style.animationDelay=i*.22+'s';return s;}));
  set('result-score',t('score')+': '+num(r.score)+(done.record?' · '+t('record'):''));set('result-extra',t('earned')+': '+num(done.earned)+(done.daily?' · '+t('daily'):''));
- const more=r.stars>0&&level<LEVELS;el('next').hidden=!more;set('next',t('next'));set('again',t('again'));set('leave',t('exit'));el('again').className=more?'':'sp-main';el('result').hidden=false;(more?el('next'):el('again')).focus();
+ const more=r.stars>0&&level<LEVELS;el('next').hidden=!more;set('next',t('next'));set('again',t('again'));set('leave',t('exit'));el('again').className=more?'':'sp-main';el('result').hidden=false;setTimeout(()=>{if(!el('result').hidden)(more?el('next'):el('again')).focus();},900);
 }
 el('play').onclick=()=>play();el('next').onclick=()=>{level++;play();};el('again').onclick=()=>play();el('leave').onclick=leave;
