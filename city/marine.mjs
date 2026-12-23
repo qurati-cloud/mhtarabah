@@ -1,7 +1,7 @@
 import {inWorld} from './atlas.mjs?v=347-rahhala';
 export const coast=1200;
-export const islands=[{id:'pearl',x:1340,z:-125,r:34},{id:'coral',x:1360,z:180,r:38}];
-export const ports=[{id:'main',title:'seaHarbor',x:1190,z:0,wx:1211,wz:0},{id:'pearl',title:'seaPearl',x:1318,z:-125,wx:1298,wz:-125},{id:'coral',title:'seaCoral',x:1336,z:180,wx:1313,wz:180}].map(p=>({...p,outer:true,travel:p.id==='main'}));
+export const islands=[{id:'pearl',x:1340,z:-125,r:34},{id:'coral',x:1360,z:180,r:38},{id:'palm',x:1350,z:-420,r:36},{id:'fort',x:1370,z:520,r:36}];
+export const ports=[{id:'main',title:'seaHarbor',x:1190,z:0,wx:1211,wz:0},{id:'pearl',title:'seaPearl',x:1318,z:-125,wx:1298,wz:-125},{id:'coral',title:'seaCoral',x:1336,z:180,wx:1313,wz:180},{id:'palm',title:'seaPalm',x:1327,z:-420,wx:1305,wz:-420},{id:'fort',title:'seaFort',x:1347,z:520,wx:1325,wz:520}].map(p=>({...p,outer:true,travel:p.id==='main'}));
 export const seaSites=[...ports,{title:'seaBeach',x:1188,z:35,outer:true,travel:true},{title:'seaDiveSite',x:1240,z:40,outer:true,travel:false}];
 export const seaPoints=ports.map(p=>({kind:'seaPort',portId:p.id,x:p.x,z:p.z,range:3,life:true}));
 export const species=[{id:'fish',x:1233,z:20,y:-3.4},{id:'turtle',x:1250,z:47,y:-4.4},{id:'coral',x:1266,z:18,y:-6},{id:'star',x:1245,z:-12,y:-6.5},{id:'dolphin',x:1280,z:70,y:-2.2}];

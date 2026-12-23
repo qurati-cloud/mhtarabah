@@ -1,6 +1,6 @@
 import * as THREE from '../runner/vendor/three.module.min.js';
-import {natureAreas,natureStructures,biomeAt,natureBlocked} from './nature.mjs?v=349-rahhala';
-import {surfaceHeight,terrainBlocked,roadDistance} from './terrain.mjs?v=368-rahhala';
+import {natureAreas,natureStructures,biomeAt,natureBlocked} from './nature.mjs?v=370-rahhala';
+import {surfaceHeight,terrainBlocked,roadDistance} from './terrain.mjs?v=370-rahhala';
 import {sectorAt} from './atlas.mjs?v=347-rahhala';
 export function natureBuilder(){
  const mats=new Map(),cube=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(1,1,7),sphere=new THREE.SphereGeometry(1,9,6),cylinder=new THREE.CylinderGeometry(1,1,1,9);
@@ -26,7 +26,7 @@ export function natureBuilder(){
  }
  return function buildNature(g,i,j,rects,rand){
  const owns=(x,z)=>{const s=sectorAt(x,z);return s.i===i&&s.j===j;};
- for(const a of natureAreas)for(const b of natureStructures(a))if(owns(b.x,b.z))structure(g,b,a.id);
+ for(const a of natureAreas)if(!a.town)for(const b of natureStructures(a))if(owns(b.x,b.z))structure(g,b,a.id);
  for(const r of rects){const a=biomeAt((r.x0+r.x1)/2,(r.z0+r.z1)/2);if(!a)continue;const n=a.id==='forest'?48:a.id==='snow'?20:a.id==='oasis'?9:15;for(let k=0;k<n;k++){const x=r.x0+rand()*(r.x1-r.x0),z=r.z0+rand()*(r.z1-r.z0);if(!biomeAt(x,z)||roadDistance(x,z)<6||terrainBlocked(x,z)||natureBlocked(x,z,2)||natureAreas.some(p=>Math.hypot(x-p.x,z-p.z)<40))continue;tree(g,x,z,a.id,2.7+rand()*2.8);}}
  };
 }
