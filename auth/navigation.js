@@ -7,6 +7,9 @@ const isHome=location.pathname===home.pathname||location.pathname===home.pathnam
 if(!isHome)nav.append(button('الصفحة الرئيسية',()=>location.href=home.href));
 const back=button('→',()=>{try{const prev=new URL(document.referrer);if(prev.origin===home.origin&&prev.pathname.startsWith(home.pathname.replace('index.html',''))&&prev.pathname!==location.pathname){history.back();return}}catch{}location.href=home.href});
 back.setAttribute('aria-label','الرجوع إلى الصفحة السابقة');
+// Share this page: its title and address only (query strings are left out so nothing private travels).
+const noShare=/(^|\/)(login|admin|library-admin|parental|delete-account)\.html$/.test(location.pathname);
+if(!noShare){const share=button('📤 مشاركة',async()=>{const url=location.origin+location.pathname+location.hash,title=document.title;try{if(navigator.share){await navigator.share({title,url});return}}catch(e){if(e?.name==='AbortError')return}let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch{try{const t=document.createElement('textarea');t.value=url;document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}catch{}}share.textContent=ok?'✓ نُسخ الرابط':'تعذرت المشاركة';setTimeout(()=>{share.textContent='📤 مشاركة'},2500)});share.id='mh-share';share.setAttribute('aria-label','مشاركة هذه الصفحة');nav.append(share);}
 const account=button('تسجيل الدخول',()=>location.href=login.href);nav.append(account);
 const family=button('العائلة',()=>{panel.hidden=!panel.hidden});family.hidden=true;nav.append(family);
 const panel=document.createElement('div');panel.hidden=true;panel.style.cssText='flex-basis:100%;max-width:650px;text-align:center';nav.append(panel);
